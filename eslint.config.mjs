@@ -61,6 +61,14 @@ export default tseslint.config(
   },
 
   {
+    // Ambient declaration files — `declare var` is required for globalThis typing
+    files: ['packages/*/src/**/*.d.ts'],
+    rules: {
+      'no-var': 'off',
+    },
+  },
+
+  {
     // Test files — relax some rules
     files: ['packages/*/src/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
     rules: {

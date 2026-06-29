@@ -2,11 +2,9 @@ import React from 'react';
 import {
   GovernanceMarketplace,
   telemetry,
-} from '@hari/core';
-import type {
-  AuthorityHierarchy,
-  PreconditionTemplate,
-  GovernancePattern,
+  type AuthorityHierarchy,
+  type PreconditionTemplate,
+  type GovernancePattern,
 } from '@hari/core';
 import {
   Store,

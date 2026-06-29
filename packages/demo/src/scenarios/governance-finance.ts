@@ -1,6 +1,6 @@
 import { v4 as uuid } from 'uuid';
-import type { IntentPayloadInput } from '@hari/core';
 import type {
+  IntentPayloadInput,
   SituationalView,
   QuestionIntent,
   AuthorityContext,

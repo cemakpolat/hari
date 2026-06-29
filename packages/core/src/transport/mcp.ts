@@ -27,9 +27,12 @@
 
 import { BaseAgentBridge } from './base';
 import type { TransportOptions, WhatIfQuery, WhatIfResult } from './types';
-import type { IntentPayload, IntentModification } from '../schemas/intent';
+import {
+  IntentPayloadSchema,
+  type IntentPayload,
+  type IntentModification,
+} from '../schemas/intent';
 import type { CapabilityManifest } from '../compiler/version';
-import { IntentPayloadSchema } from '../schemas/intent';
 
 // ── MCP constants ─────────────────────────────────────────────────────────────
 

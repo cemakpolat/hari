@@ -1,8 +1,7 @@
 import React from 'react';
 import type { DecisionRecord } from '@hari/core';
 import { useTheme } from '../ThemeContext';
-import { VirtualDecisionTimeline } from './VirtualDecisionTimeline';
-import type { TimelineGroupBy } from './VirtualDecisionTimeline';
+import { VirtualDecisionTimeline, type TimelineGroupBy } from './VirtualDecisionTimeline';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DecisionRecordViewer

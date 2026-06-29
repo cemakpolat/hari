@@ -23,6 +23,9 @@ export interface WorkflowRendererProps {
   onStepChange?: (stepIndex: number, stepId: string) => void;
 }
 
+// Stable fallback used to keep hook order consistent when the payload is invalid.
+const EMPTY_WORKFLOW_DATA = WorkflowDataSchema.parse({ steps: [] });
+
 // ── Status styling ─────────────────────────────────────────────────────────
 
 function useStatusConfig() {
@@ -160,19 +163,7 @@ export function WorkflowRenderer({
   const statusConfig = useStatusConfig();
   const m = useMessages();
   const result = WorkflowDataSchema.safeParse(data);
-
-  if (!result.success) {
-    return (
-      <div style={{ color: theme.colors.danger, fontSize: '0.8rem', padding: '1rem', fontFamily: theme.typography.familyMono }}>
-        <strong>{m.workflowInvalidData}</strong>
-        <pre style={{ marginTop: '0.5rem', fontSize: '0.7rem' }}>
-          {JSON.stringify(result.error.flatten(), null, 2)}
-        </pre>
-      </div>
-    );
-  }
-
-  const wf = result.data;
+  const wf = result.success ? result.data : EMPTY_WORKFLOW_DATA;
 
   const [currentIndex, setCurrentIndex] = useState(
     Math.min(wf.currentStepIndex, wf.steps.length - 1),
@@ -217,6 +208,17 @@ export function WorkflowRenderer({
     if (confirmed) handleNext();
     else if (!isFirst) handlePrev();
   }, [handleNext, handlePrev, isFirst]);
+
+  if (!result.success) {
+    return (
+      <div style={{ color: theme.colors.danger, fontSize: '0.8rem', padding: '1rem', fontFamily: theme.typography.familyMono }}>
+        <strong>{m.workflowInvalidData}</strong>
+        <pre style={{ marginTop: '0.5rem', fontSize: '0.7rem' }}>
+          {JSON.stringify(result.error.flatten(), null, 2)}
+        </pre>
+      </div>
+    );
+  }
 
   // Shared visually-hidden live region markup (announced when currentIndex changes)
   const stepAnnouncement = currentStep

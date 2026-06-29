@@ -11,7 +11,8 @@ services:
     environment:
       - OLLAMA_HOST=0.0.0.0:11434
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:11434/api/tags"]
+      # The ollama image does not ship curl; use the CLI instead.
+      test: ["CMD", "ollama", "list"]
       interval: 5s
       timeout: 3s
       retries: 5
@@ -21,8 +22,8 @@ services:
 
   ws-server:
     build:
-      context: packages/dev-services
-      dockerfile: Dockerfile.ws
+      context: .
+      dockerfile: packages/dev-services/Dockerfile.ws
     container_name: hari-ws-server
     ports:
       - "3001:3001"
@@ -36,15 +37,16 @@ services:
     networks:
       - hari-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      # node:alpine does not ship curl; use node's http module.
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3001/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 5
 
   sse-server:
     build:
-      context: packages/dev-services
-      dockerfile: Dockerfile.sse
+      context: .
+      dockerfile: packages/dev-services/Dockerfile.sse
     container_name: hari-sse-server
     ports:
       - "3002:3002"
@@ -58,15 +60,15 @@ services:
     networks:
       - hari-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3002/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 5
 
   mcp-server:
     build:
-      context: packages/dev-services
-      dockerfile: Dockerfile.mcp
+      context: .
+      dockerfile: packages/dev-services/Dockerfile.mcp
     container_name: hari-mcp-server
     ports:
       - "3003:3003"
@@ -80,7 +82,26 @@ services:
     networks:
       - hari-network
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3003/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  governance-server:
+    build:
+      context: .
+      dockerfile: packages/dev-services/Dockerfile.governance
+    container_name: hari-governance-server
+    ports:
+      - "3005:3005"
+    environment:
+      - GOVERNANCE_PORT=3005
+      - NODE_ENV=development
+    # No Ollama dependency: the governance/audit server is self-contained.
+    networks:
+      - hari-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3005/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 5s
       timeout: 3s
       retries: 5

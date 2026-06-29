@@ -1,7 +1,6 @@
 import React from 'react';
 import { compileIntent, useIntentStore, useUIStore, IntentPayloadSchema, checkSchemaVersion, telemetry, governanceMetrics } from '@hari/core';
-import { useAgentBridge, ThemeProvider, lightTheme } from '@hari/ui';
-import type { Theme } from '@hari/ui';
+import { useAgentBridge, ThemeProvider, lightTheme, type Theme } from '@hari/ui';
 import { registry } from './registry';
 import { SCENARIOS, ScenarioSidebar } from './components/ScenarioSidebar';
 import { TransportHeader } from './components/TransportHeader';

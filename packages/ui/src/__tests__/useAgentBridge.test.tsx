@@ -2,9 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAgentBridge } from '../hooks/useAgentBridge';
-import { MockAgentBridge } from '@hari/core';
-import { useIntentStore, useUIStore } from '@hari/core';
-import type { IntentPayload } from '@hari/core';
+import { MockAgentBridge, useIntentStore, useUIStore, type IntentPayload } from '@hari/core';
 
 // ─── Reset stores between tests ───────────────────────────────────────────────
 beforeEach(() => {

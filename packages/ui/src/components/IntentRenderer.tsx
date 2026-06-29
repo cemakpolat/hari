@@ -1,6 +1,5 @@
 import React from 'react';
-import type { CompiledView, AgentAction } from '@hari/core';
-import { useUIStore, useIntentStore } from '@hari/core';
+import { useUIStore, useIntentStore, type CompiledView, type AgentAction } from '@hari/core';
 import { BlastRadiusBadge } from './BlastRadiusBadge';
 import { ExplainPanel } from './ExplainPanel';
 import { AmbiguityControls } from './AmbiguityControls';

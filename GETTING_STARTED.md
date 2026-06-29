@@ -228,10 +228,10 @@ See the **Governance Demo**, **Deploy Approval**, **Finance Escalation**, and **
 
 | What | Where |
 |---|---|
-| Full developer guide | [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) |
-| Backend integration | [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) |
+| Full developer guide | [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) |
+| Backend integration | [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md) |
 | Perception contract spec | [docs/PERCEPTION-CONTRACT.md](docs/PERCEPTION-CONTRACT.md) |
-| Anti-patterns to avoid | [ANTI-PATTERNS.md](ANTI-PATTERNS.md) |
+| Anti-patterns to avoid | [docs/ANTI-PATTERNS.md](docs/ANTI-PATTERNS.md) |
 | All documentation | [docs/guides/README.md](docs/guides/README.md) |
 
 ---

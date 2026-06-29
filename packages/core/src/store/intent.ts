@@ -1,10 +1,8 @@
 import { create } from 'zustand';
 import { produce } from 'immer';
-import type { IntentPayload } from '../schemas/intent';
-import type { IntentModification } from '../schemas/intent';
+import type { IntentPayload, IntentModification } from '../schemas/intent';
 import type { AmbiguityControl } from '../schemas/ambiguity';
-import type { IntentSnapshot } from '../schemas/snapshot';
-import { computeIntentDiff, generateSnapshotId } from '../schemas/snapshot';
+import { computeIntentDiff, generateSnapshotId, type IntentSnapshot } from '../schemas/snapshot';
 import type { Collaborator } from '../schemas/presence';
 
 // ─────────────────────────────────────────────────────────────────────────────

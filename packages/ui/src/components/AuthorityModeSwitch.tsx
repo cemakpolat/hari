@@ -1,14 +1,12 @@
 import React from 'react';
-import type {
-  AuthorityMode,
-  AuthorityContext,
-  AuthorityEscalationReason,
-} from '@hari/core';
 import {
   AUTHORITY_HIERARCHY,
   hasAuthority,
   getAuthorityCapabilities,
   getRecommendedDensity,
+  type AuthorityMode,
+  type AuthorityContext,
+  type AuthorityEscalationReason,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';

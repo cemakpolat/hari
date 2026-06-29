@@ -18,9 +18,8 @@
 
 import { BaseAgentBridge } from './base';
 import type { TransportOptions, WhatIfQuery, WhatIfResult } from './types';
-import type { IntentModification } from '../schemas/intent';
+import { IntentPayloadSchema, type IntentModification } from '../schemas/intent';
 import type { CapabilityManifest } from '../compiler/version';
-import { IntentPayloadSchema } from '../schemas/intent';
 
 export interface SSETransportOptions extends TransportOptions {
   /** URL for the EventSource (SSE) stream, e.g. 'https://your-agent/hari/stream' */

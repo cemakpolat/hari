@@ -1,7 +1,6 @@
 import React from 'react';
-import type { AgentBridge, IntentPayload } from '@hari/core';
+import type { AgentBridge, IntentPayload, CompiledView } from '@hari/core';
 import { DensitySelector, ALL_THEMES, type Theme } from '@hari/ui';
-import type { CompiledView } from '@hari/core';
 import type { TransportType } from './transport-config';
 import {
   MessagesSquare, Puzzle, Wrench, Play, Zap, ShoppingBag, Bot,

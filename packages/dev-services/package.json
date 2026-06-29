@@ -24,6 +24,9 @@
   },
   "scripts": {
     "build": "tsup",
+    "dev": "node scripts/dev-all.mjs",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist",
     "dev:ws": "tsx src/ws-server.ts",
     "dev:sse": "tsx src/sse-server.ts",
     "dev:mcp": "tsx src/mcp-server.ts",

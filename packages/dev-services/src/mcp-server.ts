@@ -1,12 +1,12 @@
 import { createServer } from 'http';
-import { WebSocket, WebSocketServer } from 'ws';
+import { WebSocketServer, type WebSocket } from 'ws';
 import {
   generateIntentModification,
   generateRandomModification,
   isOllamaHealthy,
   ensureModelAvailable,
 } from './agent.js';
-import { getScenario, SCENARIOS, listScenarios, ScenarioId } from './scenarios.js';
+import { getScenario, SCENARIOS, listScenarios, type ScenarioId } from './scenarios.js';
 
 const PORT = parseInt(process.env.PORT || '3003', 10);
 

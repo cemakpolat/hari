@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { AuthorityModeSchema } from './authority';
+import { AuthorityModeSchema, type AuthorityMode } from './authority';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Real-Time Collaboration Schemas
@@ -363,7 +363,7 @@ export interface CollaborationClientOptions {
   participantId: string;
   participantName?: string;
   /** Initial authority mode */
-  initialAuthorityMode: import('./authority').AuthorityMode;
+  initialAuthorityMode: AuthorityMode;
   /** Called on unrecoverable error */
   onError?: (err: Error) => void;
   /** Lock TTL in ms — default 60 000 */

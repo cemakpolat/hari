@@ -1,6 +1,5 @@
 import React from 'react';
-import type { AgentBridge, WhatIfResult as BridgeWhatIfResult } from '@hari/core';
-import type { IntentPayload } from '@hari/core';
+import type { AgentBridge, WhatIfResult as BridgeWhatIfResult, IntentPayload } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HypotheticalOverlay

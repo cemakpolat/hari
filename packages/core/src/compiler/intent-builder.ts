@@ -1,5 +1,11 @@
-import type { IntentPayloadInput, WellKnownIntentType, DensityMode, LayoutHint } from '../schemas/intent';
-import { IntentPayloadSchema, isWellKnownIntentType } from '../schemas/intent';
+import {
+  IntentPayloadSchema,
+  isWellKnownIntentType,
+  type IntentPayloadInput,
+  type WellKnownIntentType,
+  type DensityMode,
+  type LayoutHint,
+} from '../schemas/intent';
 import type { AgentActionInput } from '../schemas/action';
 import type { AmbiguityControl } from '../schemas/ambiguity';
 import type { ExplainabilityContext } from '../schemas/explainability';

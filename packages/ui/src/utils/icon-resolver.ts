@@ -1,4 +1,4 @@
-import React from 'react';
+import type React from 'react';
 import {
   Globe, Smartphone, Network, ShieldCheck, User, Package, CreditCard, Bell, Database,
   Zap, MessageSquare, Server, Monitor, Lock, ClipboardList, Wrench, FileText, Rocket,

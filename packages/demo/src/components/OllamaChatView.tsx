@@ -1,10 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { v4 as uuid } from 'uuid';
-import {
-  compileIntent,
-  IntentPayloadSchema,
-} from '@hari/core';
-import type { IntentPayloadInput } from '@hari/core';
+import { compileIntent, IntentPayloadSchema, type IntentPayloadInput } from '@hari/core';
 import {
   IntentRenderer,
   IntentErrorBoundary,
@@ -303,7 +299,7 @@ data: {
 ### type: "sensor_overview"
 domain: "iot"
 data: {
-  "sensors": [{ "id": "string", "name": "string", "location": "string", "type": "temperature|humidity|co2|power", "value": number, "unit": "string", "status": "ok|warning|critical|offline", "threshold": {"warn": number, "critical": number}, "trend": "rising|falling|stable", "lastSeen": "MUST be a full ISO 8601 timestamp e.g. \"${new Date().toISOString()}\" — NEVER a relative string like '2 minutes ago'", "battery": number_or_null }]
+  "sensors": [{ "id": "string", "name": "string", "location": "string", "type": "temperature|humidity|co2|power", "value": number, "unit": "string", "status": "ok|warning|critical|offline", "threshold": {"warn": number, "critical": number}, "trend": "rising|falling|stable", "lastSeen": "MUST be a full ISO 8601 timestamp e.g. "${new Date().toISOString()}" — NEVER a relative string like '2 minutes ago'", "battery": number_or_null }]
 }
 
 ### type: "kanban"
@@ -354,7 +350,7 @@ CRITICAL: For diagrams, ALWAYS structure the response as:
 Diagram sub-kinds — CRITICAL: use the field "kind" NOT "type":
 
 1. Mermaid flowchart:
-{ "kind": "mermaid", "id": "d1", "title": "string", "markup": "flowchart LR\n  A[\"Node with spaces\"]\n  B[\"Another Node\"]\n  C[\"Third Node\"]\n  A --> B --> C" }
+{ "kind": "mermaid", "id": "d1", "title": "string", "markup": "flowchart LR\n  A["Node with spaces"]\n  B["Another Node"]\n  C["Third Node"]\n  A --> B --> C" }
 MERMAID SYNTAX RULES FOR PROPER RENDERING:
 - Always put node IDs on the LEFT of the arrow and node labels/text in square brackets []: A["Label Here"]
 - Node IDs must be single words (no spaces): use A, B, C, DB, Cache, Queue, etc.
@@ -2421,10 +2417,10 @@ function MarkdownText({ text, color = '#1e293b' }: { text: string; color?: strin
     }
 
     // Unordered list
-    if (/^[\-\*\+]\s/.test(line)) {
+    if (/^[-*+]\s/.test(line)) {
       const items: string[] = [];
-      while (i < lines.length && /^[\-\*\+]\s/.test(lines[i])) {
-        items.push(lines[i].replace(/^[\-\*\+]\s/, ''));
+      while (i < lines.length && /^[-*+]\s/.test(lines[i])) {
+        items.push(lines[i].replace(/^[-*+]\s/, ''));
         i++;
       }
       elements.push(

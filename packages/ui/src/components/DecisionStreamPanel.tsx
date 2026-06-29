@@ -14,13 +14,12 @@
 
 import React, { useEffect } from 'react';
 import { useTheme } from '../ThemeContext';
-import { useDecisionStream } from '../hooks/useDecisionStream';
-import type {
-  UseDecisionStreamOptions,
-  DecisionStreamStatus,
+import {
+  useDecisionStream,
+  type UseDecisionStreamOptions,
+  type DecisionStreamStatus,
 } from '../hooks/useDecisionStream';
-import { VirtualDecisionTimeline } from './VirtualDecisionTimeline';
-import type { TimelineGroupBy } from './VirtualDecisionTimeline';
+import { VirtualDecisionTimeline, type TimelineGroupBy } from './VirtualDecisionTimeline';
 
 // ── Status indicator ──────────────────────────────────────────────────────────
 

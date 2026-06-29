@@ -9,13 +9,13 @@ import {
   BlockCommentSchema,
   DocumentEditOperationSchema,
   StampedOperationSchema,
+  type DocumentSection,
 } from '@hari/core';
 import {
   useDocumentCollaboration,
   createBroadcastTransport,
+  type CollabTransport,
 } from '../hooks/useDocumentCollaboration';
-import type { CollabTransport } from '../hooks/useDocumentCollaboration';
-import type { DocumentSection } from '@hari/core';
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 

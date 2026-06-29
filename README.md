@@ -258,10 +258,14 @@ recording to any bridge).
 
 ```bash
 git clone <repo>
-cd agent-ui-kit
+cd hari
 pnpm install
 pnpm dev   # http://localhost:5173
 ```
+
+The demo starts with the `MockAgentBridge` transport, so it works with no
+backend services running. To exercise the SSE/WS/MCP/governance transports,
+see [Running the Full Stack](#running-the-full-stack).
 
 Tests:
 
@@ -310,27 +314,52 @@ The governance model in short:
 | Every decision creates a record | Use `createDecisionRecord()` — auto-linked |
 | Uncertainty is always visible | Hidden uncertainty destroys trust |
 
-See [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) for integration patterns.
+See [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) for integration patterns.
 
 ---
 
 ## Running the Full Stack
 
 ```bash
-# Terminal 1 — backend services
+# Terminal 1 — all four backend services in one process
 cd packages/dev-services
-pnpm dev   # SSE :3001, WS :3002, MCP :3003, Governance :3004
+pnpm dev   # WS :3001, SSE :3002, MCP :3003, Governance :3005
 
 # Terminal 2 — demo UI
 pnpm --filter @hari/demo dev   # http://localhost:5173
 ```
 
-Or with Docker:
+Services can also be started individually:
 
 ```bash
-docker-compose up
+pnpm --filter @hari/dev-services dev:ws           # ws://localhost:3001
+pnpm --filter @hari/dev-services dev:sse          # http://localhost:3002
+pnpm --filter @hari/dev-services dev:mcp          # ws://localhost:3003
+pnpm --filter @hari/dev-services dev:governance   # http://localhost:3005
+```
+
+Or with Docker (builds and starts WS, SSE, MCP, governance, and Ollama):
+
+```bash
+docker-compose up --build
 pnpm --filter @hari/demo dev
 ```
+
+> **Note on the MCP server:** `mcp-server.ts` speaks JSON-RPC over a plain
+> WebSocket. It is MCP-*inspired* (tools/resources naming) but does not
+> implement the standard MCP transports (stdio / Streamable HTTP), so
+> off-the-shelf MCP clients cannot connect to it directly. Use HARI's own
+> `MCPAgentBridge`.
+
+### Troubleshooting
+
+| Symptom | Cause / Fix |
+|---|---|
+| Agent responses look canned / repetitive | Ollama is not running. The SSE/WS/MCP servers log `Ollama is not available; will run in fallback mode` and serve scripted scenario data. Start Ollama (`ollama serve`) or `docker-compose up ollama`. |
+| Nothing on :3004 | The governance server listens on **:3005** (`GOVERNANCE_PORT` to change). |
+| Decision stream / collaboration panels empty | The governance server (:3005) isn't running. Start it with `pnpm --filter @hari/dev-services dev:governance`. |
+| Audit records disappear after restart | The audit store is **in-memory by design** (dev backend). Swap in a persistent store for production use. |
+| Port already in use | Each server accepts `PORT` (governance: `GOVERNANCE_PORT`) as an env override. |
 
 ---
 
@@ -353,7 +382,7 @@ pnpm --filter @hari/demo dev
 | Temporal lens + what-if projections | ✅ |
 | Audit backend | ✅ |
 | Real-time collaboration | ✅ |
-| Core tests: 610 | ✅ All passing |
+| Tests: 1,502 (655 core + 847 UI) | ✅ All passing |
 
 ---
 
@@ -363,13 +392,13 @@ pnpm --filter @hari/demo dev
 |---|---|
 | [WHY-HARI.md](WHY-HARI.md) | **Read this first** — why HARI must exist, the canonical story, the synchronizer |
 | [docs/PERCEPTION-CONTRACT.md](docs/PERCEPTION-CONTRACT.md) | Normative v1 spec — what is a valid perception, what is forbidden |
-| [CONFORMANCE.md](CONFORMANCE.md) | What "HARI-compatible" means — MUST/SHOULD requirements |
+| [docs/CONFORMANCE.md](docs/CONFORMANCE.md) | What "HARI-compatible" means — MUST/SHOULD requirements |
 | [VERSIONING.md](VERSIONING.md) | Stability guarantees, breaking change policy, what never changes |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | **Feature freeze rules** — what is accepted/rejected, how to submit bug fixes |
-| [ANTI-PATTERNS.md](ANTI-PATTERNS.md) | 8 misuse patterns, why each fails, runtime warning reference |
+| [docs/ANTI-PATTERNS.md](docs/ANTI-PATTERNS.md) | 8 misuse patterns, why each fails, runtime warning reference |
 | [examples/README.md](examples/README.md) | **Reference integrations** — OpenAI, Ollama, and multi-agent backend orchestration |
 | [docs/HARI-WITH-LLMS.md](docs/HARI-WITH-LLMS.md) | The 4-stage flow, bad LLM behaviors, prompting, model compatibility |
-| [HARI_DOCTRINE.md](HARI_DOCTRINE.md) | Design philosophy, principles |
-| [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | Component integration, custom renderers, governance extension |
-| [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) | Backend patterns for OpenAI, Claude, Ollama |
-| [ACCOMPLISHMENTS.md](ACCOMPLISHMENTS.md) | Complete build history across all phases |
+| [docs/HARI_DOCTRINE.md](docs/HARI_DOCTRINE.md) | Design philosophy, principles |
+| [docs/DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) | Component integration, custom renderers, governance extension |
+| [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md) | Backend patterns for OpenAI, Claude, Ollama |
+| [docs/ACCOMPLISHMENTS.md](docs/ACCOMPLISHMENTS.md) | Complete build history across all phases |

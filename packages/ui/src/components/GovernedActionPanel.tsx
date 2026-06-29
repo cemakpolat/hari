@@ -1,11 +1,4 @@
 import React from 'react';
-import type {
-  GovernedAction,
-  AuthorityMode,
-  Precondition,
-  DecisionOutcome,
-  AuthorityRequestDisplay,
-} from '@hari/core';
 import {
   arePreconditionsMet,
   getUnmetPreconditions,
@@ -13,6 +6,11 @@ import {
   hasAuthority,
   getAuthorityCapabilities,
   AUTHORITY_HIERARCHY,
+  type GovernedAction,
+  type AuthorityMode,
+  type Precondition,
+  type DecisionOutcome,
+  type AuthorityRequestDisplay,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';

@@ -17,8 +17,18 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { DocumentDataSchema, normalizeDocumentData, normalizeListItemText } from '@hari/core';
-import type { DocumentBlock, DocumentSection, DocumentData, TableRowAction, ListItem, PDFBlock, ExcelBlock } from '@hari/core';
+import {
+  DocumentDataSchema,
+  normalizeDocumentData,
+  normalizeListItemText,
+  type DocumentBlock,
+  type DocumentSection,
+  type DocumentData,
+  type TableRowAction,
+  type ListItem,
+  type PDFBlock,
+  type ExcelBlock,
+} from '@hari/core';
 import {
   BarChart as RBarChart, Bar,
   LineChart as RLineChart, Line,
@@ -30,7 +40,7 @@ import {
 } from 'recharts';
 import { Document, Page } from 'react-pdf';
 import * as XLSX from 'xlsx';
-import { LocaleContext, UILocale, isRtlLocale, useMessages, getMessages } from '../i18n';
+import { LocaleContext, isRtlLocale, useMessages, getMessages, type UILocale } from '../i18n';
 
 // ── Shimmer keyframe (injected once at module init) ─────────────────────────────────
 
@@ -1976,7 +1986,7 @@ function LazySectionLoader({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [eager, mounted]);
 
   if (mounted) return <>{children}</>;

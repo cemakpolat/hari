@@ -1,12 +1,10 @@
 import React from 'react';
-import type {
-  UncertaintySummary,
-  UncertaintyIndicator,
-} from '@hari/core';
 import {
   getUncertaintyLevel,
   hasCriticalUncertainty,
   getAssumptionsByCriticality,
+  type UncertaintySummary,
+  type UncertaintyIndicator,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';

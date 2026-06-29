@@ -168,35 +168,37 @@ export const WithServerError: Story = {
   },
 };
 
-export const InteractiveWithLog: Story = {
-  render: () => {
-    const [log, setLog] = useState<string[]>([]);
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', maxWidth: '900px' }}>
-        <FormRenderer
-          formId="interactive-form"
-          sections={CONTACT_FORM_SECTIONS}
-          showSubmitButton
-          onSubmit={(values: Record<string, unknown>) =>
-            setLog((prev) => [`Submitted: ${JSON.stringify(values)}`, ...prev])
-          }
-          onChange={(values: Record<string, unknown>) =>
-            setLog((prev) => [`Changed: ${JSON.stringify(values)}`, ...prev.slice(0, 9)])
-          }
-        />
-        <div>
-          <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.5rem' }}>
-            Event Log
-          </div>
-          <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: '#475569', lineHeight: 1.6 }}>
-            {log.length === 0 ? (
-              <span style={{ color: '#94a3b8' }}>Interact with the form…</span>
-            ) : (
-              log.map((e, i) => <div key={i}>{e}</div>)
-            )}
-          </div>
+function InteractiveWithLogDemo() {
+  const [log, setLog] = useState<string[]>([]);
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', maxWidth: '900px' }}>
+      <FormRenderer
+        formId="interactive-form"
+        sections={CONTACT_FORM_SECTIONS}
+        showSubmitButton
+        onSubmit={(values: Record<string, unknown>) =>
+          setLog((prev) => [`Submitted: ${JSON.stringify(values)}`, ...prev])
+        }
+        onChange={(values: Record<string, unknown>) =>
+          setLog((prev) => [`Changed: ${JSON.stringify(values)}`, ...prev.slice(0, 9)])
+        }
+      />
+      <div>
+        <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.5rem' }}>
+          Event Log
+        </div>
+        <div style={{ fontFamily: 'monospace', fontSize: '0.7rem', color: '#475569', lineHeight: 1.6 }}>
+          {log.length === 0 ? (
+            <span style={{ color: '#94a3b8' }}>Interact with the form…</span>
+          ) : (
+            log.map((e, i) => <div key={i}>{e}</div>)
+          )}
         </div>
       </div>
-    );
-  },
+    </div>
+  );
+}
+
+export const InteractiveWithLog: Story = {
+  render: () => <InteractiveWithLogDemo />,
 };

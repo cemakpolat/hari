@@ -17,13 +17,10 @@ import {
   validateIntent,
   summarizeValidation,
   createMockIntent,
-  TestPrompt,
-  TestResult,
+  type TestPrompt,
+  type TestResult,
 } from '../services/OllamaTestAgent';
-import {
-  compileIntent,
-  IntentPayloadSchema,
-} from '@hari/core';
+import { compileIntent, IntentPayloadSchema, type IntentPayloadInput } from '@hari/core';
 import {
   Play,
   Pause,
@@ -37,7 +34,6 @@ import {
   ChevronUp,
   Monitor,
 } from 'lucide-react';
-import type { IntentPayloadInput } from '@hari/core';
 import { IntentRenderer, IntentErrorBoundary } from '@hari/ui';
 import { registry } from '../registry';
 

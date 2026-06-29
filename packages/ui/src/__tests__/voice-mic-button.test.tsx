@@ -19,9 +19,9 @@ import { VoiceMicButton } from '../components/VoiceMicButton';
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
 function deleteSpeechRecognition() {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   delete (window as any).SpeechRecognition;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   delete (window as any).webkitSpeechRecognition;
 }
 
@@ -38,7 +38,7 @@ function installMockRecognition() {
     stop = vi.fn();
     abort = vi.fn();
   }
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   (window as any).SpeechRecognition = MockRecognition;
 }
 

@@ -16,8 +16,7 @@
 // Unknown fields are left in place and will be stripped by Zod's parse.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { checkSchemaVersion } from '../compiler/version';
-import type { VersionCompatibility } from '../compiler/version';
+import { checkSchemaVersion, type VersionCompatibility } from '../compiler/version';
 
 /** Raw, unvalidated payload object received from the transport layer. */
 export type RawPayload = Record<string, unknown>;

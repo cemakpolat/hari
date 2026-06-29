@@ -1,12 +1,4 @@
 import React from 'react';
-import type {
-  ApprovalChain,
-  ApprovalStep,
-  ApprovalStepStatus,
-  ApprovalDelegate,
-  ConditionalApproval,
-  WorkflowExpiry,
-} from '@hari/core';
 import {
   getActiveStep,
   isChainApproved,
@@ -14,6 +6,12 @@ import {
   getCompletedSteps,
   isDelegationActive,
   getUnsatisfiedConditions,
+  type ApprovalChain,
+  type ApprovalStep,
+  type ApprovalStepStatus,
+  type ApprovalDelegate,
+  type ConditionalApproval,
+  type WorkflowExpiry,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 

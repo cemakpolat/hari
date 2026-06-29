@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AgentActionSchema, BlastRadiusSchema, type AgentAction } from './action';
-import { AuthorityModeSchema } from './authority';
+import { AuthorityModeSchema, type AuthorityMode } from './authority';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Governed Action — Actions as Decisions, Not Buttons
@@ -278,7 +278,7 @@ export interface CreateDecisionRecordOptions {
   governedAction: GovernedAction;
   outcome: DecisionOutcome;
   deciderId: string;
-  authorityMode: import('./authority').AuthorityMode;
+  authorityMode: AuthorityMode;
   situationId?: string;
   perceptionId?: string;
   questionId?: string;

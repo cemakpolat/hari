@@ -1,6 +1,10 @@
 import React from 'react';
-import { ComponentRegistryManager, GENERIC_DOMAIN, FALLBACK_INTENT } from '@hari/core';
-import type { DocumentSection } from '@hari/core';
+import {
+  ComponentRegistryManager,
+  GENERIC_DOMAIN,
+  FALLBACK_INTENT,
+  type DocumentSection,
+} from '@hari/core';
 import {
   FlightCardExecutive,
   FlightCardOperator,

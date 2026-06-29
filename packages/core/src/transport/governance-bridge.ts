@@ -9,22 +9,26 @@ import type {
 } from './types';
 import type { IntentPayload, IntentModification } from '../schemas/intent';
 import type { CapabilityManifest } from '../compiler/version';
-import type { AuthorityContext } from '../schemas/authority';
-import type { AuthorityMode } from '../schemas/authority';
+import {
+  AUTHORITY_HIERARCHY,
+  type AuthorityContext,
+  type AuthorityMode,
+} from '../schemas/authority';
 import {
   type GovernedAction,
   type DecisionRecord,
   getUnmetPreconditions,
 } from '../schemas/governed-action';
-import { AUTHORITY_HIERARCHY } from '../schemas/authority';
-import { GovernanceAuditClient } from '../audit/client';
+import { GovernanceAuditClient, type DecisionQueryFilter } from '../audit/client';
 import { CollaborationClient } from '../collaboration/client';
 import type {
   DecisionLock,
   CollaborationClientOptions,
+  AuthoritySyncEvent,
+  EscalationNotification,
+  ConflictRecord,
 } from '../schemas/collaboration';
 import type { SituationalView } from '../schemas/situational-view';
-import type { DecisionQueryFilter } from '../audit/client';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GovernanceAgentBridge (Phase 5.1)
@@ -90,11 +94,11 @@ export interface GovernanceBridgeEvents {
   /** A decision lock was denied (another participant holds it) */
   'governance:lock-denied': { actionId: string; reason: string };
   /** Collaboration authority sync received */
-  'governance:authority-sync': import('../schemas/collaboration').AuthoritySyncEvent;
+  'governance:authority-sync': AuthoritySyncEvent;
   /** An escalation notification was received from another participant */
-  'governance:escalation': import('../schemas/collaboration').EscalationNotification;
+  'governance:escalation': EscalationNotification;
   /** A decision conflict was detected between participants */
-  'governance:conflict': import('../schemas/collaboration').ConflictRecord;
+  'governance:conflict': ConflictRecord;
 }
 
 type GovernanceEventName = keyof GovernanceBridgeEvents;

@@ -15,15 +15,18 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
-import { normalizeListItemText } from '@hari/core';
-import type { DocumentSection, DocumentBlock, BlockCommentMap } from '@hari/core';
-import type {
-  UseDocumentCollaborationOptions,
-  CollaboratorPresenceInfo,
-} from '../hooks/useDocumentCollaboration';
+import {
+  normalizeListItemText,
+  type DocumentSection,
+  type DocumentBlock,
+  type BlockCommentMap,
+  type BlockComment,
+} from '@hari/core';
 import {
   useDocumentCollaboration,
   createBroadcastTransport,
+  type UseDocumentCollaborationOptions,
+  type CollaboratorPresenceInfo,
 } from '../hooks/useDocumentCollaboration';
 
 // ── Public props ──────────────────────────────────────────────────────────────
@@ -250,7 +253,7 @@ interface CollabBlockProps {
   totalBlocks: number;
   collab: ReturnType<typeof useDocumentCollaboration>;
   editable: boolean;
-  blockComments: import('@hari/core').BlockComment[];
+  blockComments: BlockComment[];
 }
 
 function CollabBlock({
@@ -861,7 +864,7 @@ function CommentThread({
   onResolve,
   editable,
 }: {
-  comment: import('@hari/core').BlockComment;
+  comment: BlockComment;
   onResolve: () => void;
   editable: boolean;
 }) {

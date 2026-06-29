@@ -1,6 +1,5 @@
 import React from 'react';
-import type { DensityMode } from '@hari/core';
-import { useUIStore } from '@hari/core';
+import { useUIStore, type DensityMode } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DensitySelector

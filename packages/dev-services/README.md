@@ -6,7 +6,8 @@ Backend services implementing the HARI transport layer for local development and
 
 - **WebSocket Server** (port 3001) — Real-time bidirectional intent updates
 - **SSE Server** (port 3002) — Server-Sent Events stream + POST endpoints
-- **MCP Server** (port 3003) — Model Context Protocol with LLM agent integration
+- **MCP Server** (port 3003) — MCP-inspired JSON-RPC over WebSocket with LLM agent integration (not a standard MCP transport; use HARI's `MCPAgentBridge`)
+- **Governance Server** (port 3005) — REST audit API + decision/collaboration WebSockets (in-memory store)
 - **Ollama** (port 11434) — Local LLM for agent decision-making
 
 ## Quick Start
@@ -15,12 +16,13 @@ Backend services implementing the HARI transport layer for local development and
 
 ```bash
 # From workspace root
-docker-compose up
+docker-compose up --build
 
 # Services will be available:
-# - http://localhost:3001 (WebSocket)
-# - http://localhost:3002 (SSE) 
-# - http://localhost:3003 (MCP)
+# - ws://localhost:3001   (WebSocket)
+# - http://localhost:3002 (SSE)
+# - ws://localhost:3003   (MCP)
+# - http://localhost:3005 (Governance)
 # - http://localhost:11434 (Ollama)
 ```
 
@@ -30,18 +32,19 @@ docker-compose up
 # Terminal 1: Install dependencies
 pnpm install
 
-# Terminal 2: Start Ollama (requires local Ollama setup)
+# Terminal 2 (optional): Start Ollama — without it, servers run in
+# deterministic fallback mode and serve scripted scenario data
 ollama serve
 
-# Terminal 3: Build and start WebSocket server
+# Terminal 3: Start ALL services (WS :3001, SSE :3002, MCP :3003, Governance :3005)
 cd packages/dev-services
-pnpm run dev:ws
+pnpm dev
 
-# Terminal 4: Start SSE server
-pnpm run dev:sse
-
-# Terminal 5: Start MCP server
-pnpm run dev:mcp
+# ...or start them individually:
+pnpm run dev:ws           # ws://localhost:3001
+pnpm run dev:sse          # http://localhost:3002
+pnpm run dev:mcp          # ws://localhost:3003
+pnpm run dev:governance   # http://localhost:3005
 ```
 
 ## Usage

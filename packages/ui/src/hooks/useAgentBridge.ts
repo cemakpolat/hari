@@ -14,9 +14,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React from 'react';
-import type { AgentBridge, ConnectionState } from '@hari/core';
-import { useIntentStore, telemetry } from '@hari/core';
-import type { CapabilityManifest, IntentModification } from '@hari/core';
+import {
+  useIntentStore,
+  telemetry,
+  type AgentBridge,
+  type ConnectionState,
+  type CapabilityManifest,
+  type IntentModification,
+} from '@hari/core';
 
 export interface UseAgentBridgeResult {
   connectionState: ConnectionState;

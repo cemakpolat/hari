@@ -4,8 +4,9 @@ import {
   SSEAgentBridge,
   MCPAgentBridge,
   buildCapabilityManifest,
+  type AgentBridge,
+  type IntentPayload,
 } from '@hari/core';
-import type { AgentBridge } from '@hari/core';
 import {
   makeIotMutator,
   makeCloudopsMutator,
@@ -23,7 +24,7 @@ const REGISTERED_INTENT_TYPES = ['comparison', 'diagnostic_overview', 'sensor_ov
 
 export const capabilityManifest = buildCapabilityManifest(REGISTERED_DOMAINS, REGISTERED_INTENT_TYPES);
 
-export const LIVE_MUTATORS: Record<string, (() => (intent: import('@hari/core').IntentPayload) => import('@hari/core').IntentPayload) | undefined> = {
+export const LIVE_MUTATORS: Record<string, (() => (intent: IntentPayload) => IntentPayload) | undefined> = {
   iot: makeIotMutator, cloudops: makeCloudopsMutator, travel: makeTravelMutator,
 };
 export const LIVE_UPDATE_INTERVAL_MS = 2000;

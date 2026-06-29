@@ -1,28 +1,25 @@
 import React from 'react';
-import type {
-  SituationalView,
-  QuestionIntent,
-  QuestionStatus,
-  AuthorityMode,
-  AuthorityContext,
-  AuthorityEscalationReason,
-  GovernedAction,
-  DecisionOutcome,
-  DecisionRecord,
-  TemporalLens,
-  UncertaintySummary,
-  CompiledView,
-} from '@hari/core';
 import {
   computeViewStatus,
   isViewExpired,
   isViewStale,
+  type SituationalView,
+  type QuestionIntent,
+  type QuestionStatus,
+  type AuthorityMode,
+  type AuthorityContext,
+  type AuthorityEscalationReason,
+  type GovernedAction,
+  type DecisionOutcome,
+  type DecisionRecord,
+  type TemporalLens,
+  type UncertaintySummary,
+  type CompiledView,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';
 import { QuestionIntentBar } from './QuestionIntentBar';
-import { TrustSurface } from './TrustSurface';
-import type { ApprovalState } from './TrustSurface';
+import { TrustSurface, type ApprovalState } from './TrustSurface';
 import { UncertaintyIndicators } from './UncertaintyIndicators';
 import { TemporalLensOverlay } from './TemporalLensOverlay';
 import { AuthorityModeSwitch } from './AuthorityModeSwitch';
