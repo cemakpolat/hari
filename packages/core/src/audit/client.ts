@@ -99,6 +99,17 @@ export interface GovernanceIdentity {
   maxAuthority?: AuthorityMode;
 }
 
+/** A waiting request in the list. Open it with openRequest() to decide on it. */
+export interface PendingApprovalSummary {
+  requestId: string;
+  label: string;
+  question: string;
+  reversibility: GovernedAction['reversibility'];
+  requestedBy: string;
+  requestedAt: string;
+  expiresAt: string;
+}
+
 export interface PendingApprovalRequest {
   requestId: string;
   action: GovernedAction;
@@ -107,7 +118,7 @@ export interface PendingApprovalRequest {
   requestedBy: string;
   requestedAt: string;
   expiresAt: string;
-  /** How long until the server accepts an approval from you. Starts when you first fetch the request. */
+  /** How long until the server accepts an approval from you. Starts when you open the request. */
   approvableInMs: number;
 }
 
@@ -188,9 +199,20 @@ export class GovernanceAuditClient {
    * Requests from agents that are waiting for a human decision.
    * Throws on failure: an outage must not look like an empty list.
    */
-  async listPendingRequests(): Promise<PendingApprovalRequest[]> {
+  async listPendingRequests(): Promise<PendingApprovalSummary[]> {
     const body = await this.request('GET', '/api/requests', 'listPendingRequests');
-    return (JSON.parse(body) as { requests: PendingApprovalRequest[] }).requests;
+    return (JSON.parse(body) as { requests: PendingApprovalSummary[] }).requests;
+  }
+
+  /**
+   * Everything needed to decide on a request. Call it when the person starts
+   * reading: it starts their waiting time. Only one request is open per person,
+   * so opening another one ends this one's. Throws on failure.
+   */
+  async openRequest(requestId: string): Promise<PendingApprovalRequest> {
+    return JSON.parse(
+      await this.request('GET', `/api/requests/${encodeURIComponent(requestId)}`, 'openRequest'),
+    ) as PendingApprovalRequest;
   }
 
   // ── Situational Views ───────────────────────────────────────────────────────

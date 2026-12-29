@@ -7,5 +7,6 @@ export type {
   DecisionReplay,
   GovernanceIdentity,
   PendingApprovalRequest,
+  PendingApprovalSummary,
   ReplayStep,
 } from './client';

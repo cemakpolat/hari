@@ -18,7 +18,7 @@ const makeAction = (over: Record<string, unknown> = {}): GovernedAction =>
     ...over,
   });
 
-function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number } = {}) {
+async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean } = {}) {
   const action = opts.action ?? makeAction();
   const now = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -38,28 +38,30 @@ function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: nu
   const server = {
     decisions: [] as DecisionRecord[],
     online: true,
-    /** Answer the next polls never */
-    freeze: false,
+    /** How often the request was opened */
+    opened: 0,
     decisionResponse: () => new Response('{}', { status: 201 }),
   };
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     if (!server.online) throw new Error('network down');
-    if (server.freeze) return new Promise<Response>(() => {});
     if (url.endsWith('/api/me')) return Response.json(opts.me ?? { id: 'alice', maxAuthority: 'approve' });
     if (url.endsWith('/api/decisions')) {
       server.decisions.push(JSON.parse(init.body as string) as DecisionRecord);
       return server.decisionResponse();
     }
+    const common = { requestId: ID, requestedBy: 'deploy-bot', requestedAt: now, expiresAt };
+    if (url.endsWith(`/api/requests/${ID}`)) {
+      server.opened += 1;
+      return Response.json({ ...common, action, perception, approvableInMs: opts.approvableInMs ?? 0 });
+    }
     // Always still listed, like a poll that was under way when the decision was made
     return Response.json({
-      requests: [{
-        requestId: ID, action, perception, requestedBy: 'deploy-bot', requestedAt: now, expiresAt,
-        approvableInMs: opts.approvableInMs ?? 0,
-      }],
+      requests: [{ ...common, label: action.action.label, question: perception.originatingQuestion, reversibility: action.reversibility }],
     });
   }));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   render(<ApprovalQueue serverUrl="http://gov.test" token="t" pollIntervalMs={20} />);
+  if (opts.open !== false) await click(`Open request: ${action.action.label}`);
   return { action, perception, server };
 }
 
@@ -74,14 +76,14 @@ afterEach(() => {
 
 describe('ApprovalQueue', () => {
   it('shows exactly what will run and who asked', async () => {
-    setup();
+    await setup();
     expect(await screen.findByText('Parameters')).toBeInTheDocument();
     expect(screen.getAllByText(/invoices_2019/)[0]).toBeVisible();
     expect(screen.getByText('deploy-bot')).toBeInTheDocument();
   });
 
   it('shows the question, evidence, unknowns and recommendation separately', async () => {
-    setup();
+    await setup();
     expect(await screen.findByRole('heading', { name: 'Can the 2019 invoices go?' })).toBeInTheDocument();
     expect(screen.getByText('Evidence').nextSibling).toHaveTextContent('No reads for 90 days (source: pg_stat, 40% confident)');
     expect(screen.getByText('Not known').nextSibling).toHaveTextContent('Whether finance has a copy');
@@ -89,16 +91,26 @@ describe('ApprovalQueue', () => {
   });
 
   it('counts down until the server accepts an approval', async () => {
-    const { server } = setup({ approvableInMs: 300 });
-    await screen.findByText('Parameters');
-    server.freeze = true; // the mock would restart the wait on every poll
+    const { server } = await setup({ approvableInMs: 300 });
     await click('Drop table');
     expect(screen.getByRole('button', { name: /Wait 1s/ })).toBeDisabled();
     expect(await screen.findByRole('button', { name: 'Yes, approve' })).toBeEnabled();
+    expect(server.opened).toBe(1); // polling the list does not open anything
+  });
+
+  it('shows only a summary until the person opens a request', async () => {
+    const { server } = await setup({ open: false });
+    expect(await screen.findByText('Can the 2019 invoices go?')).toBeInTheDocument();
+    await act(() => new Promise((r) => setTimeout(r, 80))); // several polls
+    expect(screen.queryByText('Parameters')).not.toBeInTheDocument();
+    expect(server.opened).toBe(0);
+    await click('Open request: Drop table');
+    expect(await screen.findByText('Parameters')).toBeInTheDocument();
+    expect(server.opened).toBe(1);
   });
 
   it('approves the request with hashes of what is displayed, and it stays gone', async () => {
-    const { action, perception, server } = setup();
+    const { action, perception, server } = await setup();
     await click('Drop table');
     await click('Yes, approve');
     expect(await screen.findByText(/Approved\. The agent can now run it once/)).toBeInTheDocument();
@@ -111,7 +123,7 @@ describe('ApprovalQueue', () => {
   });
 
   it('can reject an action whose unmet preconditions block approval', async () => {
-    const { server } = setup({ action: makeAction({ preconditions: [{ description: 'backup', status: 'unmet' }] }) });
+    const { server } = await setup({ action: makeAction({ preconditions: [{ description: 'backup', status: 'unmet' }] }) });
     expect(await screen.findByRole('button', { name: 'Drop table' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: 'No backup' } });
     await click('Reject');
@@ -119,7 +131,7 @@ describe('ApprovalQueue', () => {
   });
 
   it('keeps the request and gives the reason when the server refuses', async () => {
-    const { server } = setup();
+    const { server } = await setup();
     server.decisionResponse = () => Response.json({ error: 'Request is already rejected' }, { status: 409 });
     await click('Drop table');
     await click('Yes, approve');
@@ -128,7 +140,7 @@ describe('ApprovalQueue', () => {
   });
 
   it('an outage does not look like an empty queue', async () => {
-    const { server } = setup();
+    const { server } = await setup();
     await screen.findByText('Parameters');
     server.online = false;
     expect(await screen.findByText('The list may be out of date')).toBeInTheDocument();
@@ -137,7 +149,7 @@ describe('ApprovalQueue', () => {
   });
 
   it('ignores an understated authority claim and offers escalation instead', async () => {
-    const { server } = setup({
+    const { server } = await setup({
       action: makeAction({ requiredAuthority: 'observe' }),
       me: { id: 'ivan', maxAuthority: 'intervene' },
     });
@@ -147,7 +159,7 @@ describe('ApprovalQueue', () => {
   });
 
   it('uses override only after a justification, and records it', async () => {
-    const { server } = setup({
+    const { server } = await setup({
       action: makeAction({ preconditions: [{ description: 'backup', status: 'unmet' }] }),
       me: { id: 'olga', maxAuthority: 'override' },
     });
@@ -161,14 +173,14 @@ describe('ApprovalQueue', () => {
   });
 
   it('lowering the authority mode removes the approve button', async () => {
-    setup({ me: { id: 'olga', maxAuthority: 'override' } });
+    await setup({ me: { id: 'olga', maxAuthority: 'override' } });
     await screen.findByRole('button', { name: 'Drop table' });
     fireEvent.click(screen.getByRole('radio', { name: /Observe/ }));
     expect(screen.queryByRole('button', { name: 'Drop table' })).not.toBeInTheDocument();
   });
 
   it('a second click right after a decision does nothing', async () => {
-    const { server } = setup();
+    const { server } = await setup();
     await click('Defer');
     await screen.findByText(/Deferred\. It stays/);
     expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled();
@@ -177,12 +189,12 @@ describe('ApprovalQueue', () => {
   });
 
   it('refuses an agent token', async () => {
-    setup({ me: { id: 'deploy-bot', role: 'agent' } });
+    await setup({ me: { id: 'deploy-bot', role: 'agent' }, open: false });
     expect(await screen.findByText('This is an agent token')).toBeInTheDocument();
   });
 
   it('shows characters that could disguise a value', async () => {
-    setup({ action: makeAction({ action: { id: 'x', label: 'X', payload: { table: 'a\u202Eb' } } }) });
+    await setup({ action: makeAction({ action: { id: 'x', label: 'X', payload: { table: 'a\u202Eb' } } }) });
     expect((await screen.findByText('Parameters')).nextSibling).toHaveTextContent('a\\u202eb');
   });
 });

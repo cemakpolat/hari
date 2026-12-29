@@ -5,11 +5,13 @@ import {
   MockAgentBridge,
   hasAuthority,
   visibleJson,
+  visibleText,
   type AuthorityMode,
   type DecisionOutcome,
   type DecisionRecord,
   type GovernanceIdentity,
   type PendingApprovalRequest,
+  type PendingApprovalSummary,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import { AuthorityModeSwitch } from './AuthorityModeSwitch';
@@ -21,8 +23,8 @@ import { EmptyState } from './primitives/EmptyState';
 // ─────────────────────────────────────────────────────────────────────────────
 // ApprovalQueue
 //
-// The requests that agents are waiting on, each with approve / reject / defer /
-// escalate. The server makes the final check on every decision; this screen's
+// The requests that agents are waiting on. The person opens one at a time, which
+// starts its waiting time, and can approve / reject / defer / escalate. The server makes the final check on every decision; this screen's
 // job is to show the human exactly what they are deciding on.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -52,7 +54,8 @@ function timeLeft(expiresAt: string): string {
 export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: ApprovalQueueProps) {
   const { theme } = useTheme();
   const [me, setMe] = React.useState<GovernanceIdentity | null>(null);
-  const [requests, setRequests] = React.useState<(PendingApprovalRequest & { approvableAt: number })[]>([]);
+  const [requests, setRequests] = React.useState<PendingApprovalSummary[]>([]);
+  const [opened, setOpened] = React.useState<(PendingApprovalRequest & { approvableAt: number }) | null>(null);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<{ variant: AlertVariant; text: string } | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -60,13 +63,15 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
   /** Finished here, but possibly still in a poll response that was already under way */
   const finished = React.useRef(new Set<string>());
 
+  const audit = React.useMemo(() => new GovernanceAuditClient({ baseUrl: serverUrl, authToken: token }), [serverUrl, token]);
+
   React.useEffect(() => {
-    const audit = new GovernanceAuditClient({ baseUrl: serverUrl, authToken: token });
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     let identity: GovernanceIdentity | null = null;
     setMe(null);
     setRequests([]);
+    setOpened(null);
     setLoadError(null);
     setNotice(null);
     setChosen(null);
@@ -77,8 +82,7 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
         const list = identity.role === 'agent' ? [] : await audit.listPendingRequests();
         if (!alive) return;
         setMe(identity);
-        // Durations, not timestamps, from the server: the two clocks may differ
-        setRequests(list.map((r) => ({ ...r, approvableAt: Date.now() + r.approvableInMs })));
+        setRequests(list);
         setLoadError(null);
       } catch (err) {
         if (alive) setLoadError(message(err));
@@ -90,7 +94,7 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
       alive = false;
       clearTimeout(timer);
     };
-  }, [serverUrl, token, pollIntervalMs]);
+  }, [audit, pollIntervalMs]);
 
   const maxAuthority = me?.maxAuthority ?? 'observe';
   // Override is never the default: it takes an explicit step with a justification
@@ -108,6 +112,17 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
     }),
     [serverUrl, token, authority],
   );
+
+  const open = async ({ requestId, label }: PendingApprovalSummary) => {
+    setNotice(null);
+    try {
+      const request = await audit.openRequest(requestId);
+      // A duration, not a timestamp, from the server: the two clocks may differ
+      setOpened({ ...request, approvableAt: Date.now() + request.approvableInMs });
+    } catch (err) {
+      setNotice({ variant: 'danger', text: `${visibleText(label)}: cannot be opened. ${message(err)}` });
+    }
+  };
 
   const decide = async (request: PendingApprovalRequest, outcome: DecisionOutcome, typedRationale?: string) => {
     const { action, requestId, perception } = request;
@@ -176,8 +191,45 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
         <EmptyState title="Nothing is waiting" description="New requests from agents appear here automatically." />
       )}
 
-      {waiting.map((request) => {
-        const { requestId, action, perception, requestedBy, expiresAt, approvableAt } = request;
+      {waiting.length > 1 && (
+        <div style={{ fontSize: '0.8rem', color: theme.colors.textSecondary }}>
+          Open one request at a time. The time to consider it starts when you open it, and starts again if you open another one in between.
+        </div>
+      )}
+
+      {waiting.map((summary) => {
+        const { requestId, requestedBy, expiresAt } = summary;
+        if (opened?.requestId !== requestId) {
+          const label = visibleText(summary.label);
+          return (
+            <section key={requestId} aria-label={`Request: ${label}`} style={{
+              display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem', padding: '0.75rem',
+              border: `1px solid ${theme.colors.border}`, borderRadius: theme.radius.md, backgroundColor: theme.colors.surface,
+            }}>
+              <div style={{ flex: '1 1 16rem', minWidth: 0, overflowWrap: 'anywhere' }}>
+                <strong>{label}</strong>
+                {summary.reversibility === 'irreversible' && <span style={{ color: theme.colors.dangerText, fontSize: '0.8rem' }}> · Irreversible</span>}
+                <div style={{ fontSize: '0.85rem' }}>{visibleText(summary.question)}</div>
+                <div style={{ fontSize: '0.75rem', color: theme.colors.textSecondary }}>
+                  Requested by {requestedBy} · Expires in {timeLeft(expiresAt)}
+                </div>
+              </div>
+              <button
+                aria-label={`Open request: ${label}`}
+                disabled={busyId !== null}
+                onClick={() => void open(summary)}
+                style={{
+                  padding: '0.5rem 1rem', borderRadius: theme.radius.sm, border: `1px solid ${theme.colors.accent}`,
+                  backgroundColor: theme.colors.accent, color: theme.colors.accentText, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                Open
+              </button>
+            </section>
+          );
+        }
+        const request = opened;
+        const { action, perception, approvableAt } = request;
         // The server never accepts less than 'approve', whatever the agent claims, so show that
         const shown = hasAuthority(action.requiredAuthority, 'approve') ? action : { ...action, requiredAuthority: 'approve' as const };
         return (

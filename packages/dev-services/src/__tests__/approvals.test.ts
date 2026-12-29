@@ -105,8 +105,10 @@ const bridge = () =>
 
 const waitForRequest = async (table: string) => {
   for (let i = 0; i < 100; i++) {
-    const found = (await bridge().audit.listPendingRequests()).find((r) => r.action.action.payload?.table === table);
-    if (found) return found;
+    for (const { requestId } of await bridge().audit.listPendingRequests()) {
+      const request = await bridge().audit.openRequest(requestId);
+      if (request.action.action.payload?.table === table) return request;
+    }
     await new Promise((r) => setTimeout(r, 20));
   }
   throw new Error('request never arrived');
@@ -226,14 +228,16 @@ test('the record holds what the server knows, not what the client claims', async
   assert.ok((decision.deliberationTimeMs as number) < 60_000);
 });
 
-test('nobody approves a request they were not given, or too early', async () => {
+test('nobody approves a request they did not open, or too early', async () => {
   const base = await start(TOKENS, { GOVERNANCE_IRREVERSIBLE_DELAY_MS: '700' });
   const action = makeAction();
   const perception = makePerception();
   const { requestId } = (await api('POST', '/api/requests', BOT, { action, perception }, base)).body as { requestId: string };
   const approve = (token = ALICE, over = {}) => post(requestId, perception, action, over, token, base);
 
-  assert.equal(await approve(), 409, 'never shown');
+  const list = (await api('GET', '/api/requests', ALICE, undefined, base)).body.requests as object[];
+  assert.deepEqual(Object.keys(list[0]).filter((k) => ['action', 'perception', 'approval'].includes(k)), []);
+  assert.equal(await approve(), 409, 'seeing the list is not opening');
   const shown = await api('GET', `/api/requests/${requestId}`, ALICE, undefined, base);
   assert.ok((shown.body.approvableInMs as number) > 0);
   assert.equal(await approve(), 409, 'too early');
@@ -242,6 +246,30 @@ test('nobody approves a request they were not given, or too early', async () => 
   // Alice's reading time does not count for Olga
   assert.equal(await approve(OLGA, { deciderId: 'olga', decidedAt: 'override' }), 409);
   assert.equal(await approve(), 201);
+});
+
+test('waiting times cannot overlap: opening another request starts again', async () => {
+  const base = await start(TOKENS, { GOVERNANCE_IRREVERSIBLE_DELAY_MS: '700' });
+  const action = makeAction();
+  const perception = makePerception();
+  const submitHere = async () =>
+    ((await api('POST', '/api/requests', BOT, { action, perception }, base)).body as { requestId: string }).requestId;
+  const [first, second] = [await submitHere(), await submitHere()];
+  const open = async (id: string) =>
+    (await api('GET', `/api/requests/${id}`, ALICE, undefined, base)).body.approvableInMs as number;
+  const approve = (id: string) => post(id, perception, action, {}, ALICE, base);
+  const wait = () => new Promise((r) => setTimeout(r, 750));
+
+  await open(first);
+  await wait();
+  assert.equal(await open(first), 0, 'opening it again does not restart the wait');
+  assert.ok((await open(second)) > 0, 'time spent on the first does not count');
+  assert.equal(await approve(second), 409, 'too early');
+  assert.equal(await approve(first), 409, 'no longer open');
+  await wait();
+  assert.equal(await approve(second), 201);
+  assert.ok((await open(first)) > 0, 'going back starts again');
+  assert.equal(await approve(first), 409);
 });
 
 test('an agent can ask for a longer wait, also for reversible actions', async () => {
