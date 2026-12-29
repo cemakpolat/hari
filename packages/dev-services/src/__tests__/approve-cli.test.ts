@@ -69,7 +69,8 @@ async function propose(action = makeAction(), perception = makePerception()) {
   while ((await audit.listPendingRequests()).length === 0) await new Promise((r) => setTimeout(r, 20));
   return { result };
 }
-const isRejected = (err: unknown) => err instanceof ApprovalDeniedError && err.status === 'rejected';
+const isRejected = (reason?: string) => (err: unknown) =>
+  err instanceof ApprovalDeniedError && err.status === 'rejected' && err.reason === reason;
 
 test('approving takes a reason, the wait and a confirmation; then the agent acts', async () => {
   const { result } = await propose();
@@ -107,7 +108,7 @@ test('agent text cannot control the terminal or pass for the client', async () =
   const t = cli(ALICE);
   await t.on('kip >', 'f');
   await t.on('kip >', 'r');
-  await t.on('Reason (optional)', '');
+  await t.on('the agent will see it)', '');
   await t.on('Recorded: rejected');
   assert.equal(await t.exit, 0);
   // eslint-disable-next-line no-control-regex
@@ -116,7 +117,7 @@ test('agent text cannot control the terminal or pass for the client', async () =
   for (const line of t.output().split('\n')) {
     if (line.includes('PRECONDITIONS')) assert.match(line, /^ {2}\| /);
   }
-  await assert.rejects(result, isRejected);
+  await assert.rejects(result, isRejected());
 });
 
 test('the client says what authority allows; override needs the flag and a reason', async () => {
@@ -153,13 +154,13 @@ test('a decision the server refuses is reported, not hidden', async () => {
   await slow.on('kip >');
   const fast = cli(OLGA);
   await fast.on('kip >', 'r');
-  await fast.on('Reason (optional)', 'Not today');
+  await fast.on('the agent will see it)', 'Not today');
   await fast.on('Recorded: rejected');
   await slow.on('', 'r');
-  await slow.on('Reason (optional)', '');
+  await slow.on('the agent will see it)', '');
   await slow.on('Decision not confirmed: recordDecision: HTTP 409 Request is already rejected');
   assert.equal(await slow.exit, 1);
-  await assert.rejects(result, isRejected);
+  await assert.rejects(result, isRejected('Not today'));
 });
 
 test('agent and invalid tokens cannot open the client', async () => {

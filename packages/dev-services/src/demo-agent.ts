@@ -82,6 +82,6 @@ await Promise.all(actions.map(async (action, i) => {
     await gate.run(action, perceptions[i], (a) => console.log(`[agent] approved, would now run: ${a.action.label}`, a.action.payload));
   } catch (err) {
     if (!(err instanceof ApprovalDeniedError)) throw err;
-    console.log(`[agent] not running ${action.action.label}: ${err.status}`);
+    console.log(`[agent] not running ${action.action.label}: ${err.status}${err.reason ? ` (${err.reason})` : ''}`);
   }
 }));

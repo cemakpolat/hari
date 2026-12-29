@@ -24,6 +24,9 @@ These are not optional settings. They are part of the perception contract
 
 ## Examples
 
+To try human approval with Claude, see
+[packages/dev-services/examples/claude](../packages/dev-services/examples/claude/README.md).
+
 ### `openai/` — OpenAI Integration
 
 Connects GPT-4o-mini (or any OpenAI model) to the HARI perception pipeline.
