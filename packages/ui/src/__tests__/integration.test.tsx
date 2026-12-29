@@ -34,8 +34,8 @@ import {
   ComponentRegistryManager,
   GENERIC_DOMAIN,
   FALLBACK_INTENT,
+  type IntentPayload,
 } from '@hari/core';
-import type { IntentPayload } from '@hari/core';
 import { useAgentBridge } from '../hooks/useAgentBridge';
 
 // ─── Minimal test registry ────────────────────────────────────────────────────
@@ -180,7 +180,7 @@ describe('Dynamic rendering pipeline (real timers)', () => {
       act(() => {
         bridge.pushUpdate((c) => ({ ...c, data: { ...c.data, label } }));
       });
-      // eslint-disable-next-line no-await-in-loop
+       
       await waitFor(() => expect(screen.getByTestId('label').textContent).toBe(label));
     }
 

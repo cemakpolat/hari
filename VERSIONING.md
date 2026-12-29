@@ -195,7 +195,7 @@ Changes to them constitute a breaking change.
 | Document | Status |
 |---|---|
 | [docs/PERCEPTION-CONTRACT.md](docs/PERCEPTION-CONTRACT.md) | **NORMATIVE** |
-| [CONFORMANCE.md](CONFORMANCE.md) | **NORMATIVE** |
+| [docs/CONFORMANCE.md](docs/CONFORMANCE.md) | **NORMATIVE** |
 | This file ([VERSIONING.md](VERSIONING.md)) | **NORMATIVE** |
 
 All other documentation is non-normative (informative only).
@@ -214,7 +214,7 @@ All other documentation is non-normative (informative only).
 - `createDecisionRecord()` declared stable with perception/question linking.
 - `assertPerceptionNotExpired()` declared stable.
 - `PERCEPTION-CONTRACT.md` tagged normative.
-- `CONFORMANCE.md` published.
+- `docs/CONFORMANCE.md` published.
 - `WHY-HARI.md` published — canonical narrative and synchronizer model.
 - `ANTI-PATTERNS.md` published — 8 named misuse patterns, runtime warning detector.
 - `dev-warnings.ts` published — `checkPerceptionMisuse()` exported from `@hari/core`.

@@ -16,7 +16,11 @@ import type {
   ConnectionState,
   ReconnectOptions,
   TransportOptions,
+  WhatIfQuery,
+  WhatIfResult,
 } from './types';
+import type { IntentModification } from '../schemas/intent';
+import type { CapabilityManifest } from '../compiler/version';
 
 type ListenerEntry<K extends AgentBridgeEventName> = {
   listener: AgentBridgeListener<K>;
@@ -81,13 +85,13 @@ export abstract class BaseAgentBridge implements AgentBridge {
 
   abstract connect(): Promise<void>;
   abstract disconnect(): void;
-  abstract sendModification(patch: import('../schemas/intent').IntentModification): void;
+  abstract sendModification(patch: IntentModification): void;
   abstract sendCapabilityManifest(
-    manifest: import('../compiler/version').CapabilityManifest,
+    manifest: CapabilityManifest,
   ): void;
   abstract queryWhatIf(
-    query: import('./types').WhatIfQuery,
-  ): Promise<import('./types').WhatIfResult>;
+    query: WhatIfQuery,
+  ): Promise<WhatIfResult>;
 
   // ── Protected helpers for subclasses ───────────────────────────────────────
 

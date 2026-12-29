@@ -1,21 +1,21 @@
 import React from 'react';
-import type {
-  GovernedAction,
-  AuthorityMode,
-  Precondition,
-  DecisionOutcome,
-  AuthorityRequestDisplay,
-} from '@hari/core';
 import {
-  arePreconditionsMet,
   getUnmetPreconditions,
   getUnknownPreconditions,
   hasAuthority,
+  isViewExpired,
   getAuthorityCapabilities,
   AUTHORITY_HIERARCHY,
+  type GovernedAction,
+  type AuthorityMode,
+  type Precondition,
+  type DecisionOutcome,
+  type AuthorityRequestDisplay,
+  type SituationalView,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';
+import { visibleJson } from '../utils/visibleJson';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GovernedActionPanel
@@ -51,6 +51,8 @@ export interface GovernedActionPanelProps {
   governedAction: GovernedAction;
   /** Current human authority level */
   currentAuthority: AuthorityMode;
+  /** The view this action belongs to. Approval is blocked once it has expired. */
+  view?: Pick<SituationalView, 'status' | 'expiresAt'>;
   /** Called when the human makes a decision */
   onDecision: (outcome: DecisionOutcome, rationale?: string) => void;
   /** Called when escalation is needed */
@@ -68,6 +70,7 @@ export interface GovernedActionPanelProps {
 export function GovernedActionPanel({
   governedAction,
   currentAuthority,
+  view,
   onDecision,
   onEscalate,
   compact = false,
@@ -85,15 +88,29 @@ export function GovernedActionPanel({
   const delay = safety?.confirmationDelay ?? 0;
 
   const canApprove = hasAuthority(currentAuthority, governedAction.requiredAuthority);
-  const preconditionsMet = arePreconditionsMet(governedAction);
   const unmet = getUnmetPreconditions(governedAction);
   const unknown = getUnknownPreconditions(governedAction);
+  const needsRationale = governedAction.reversibility === 'irreversible' || unknown.length > 0;
+  const expired = view ? isViewExpired(view) : false;
+  // Same rule as getPreconditionBlocker(): override bypasses unmet preconditions
+  const approveBlocked = expired || (unmet.length > 0 && currentAuthority !== 'override');
   const revStyle = REVERSIBILITY_STYLES[governedAction.reversibility];
 
   // Track deliberation time
   React.useEffect(() => {
     setDeliberationStart(Date.now());
   }, []);
+
+  // Re-render when the view expires while on screen
+  const expiresAt = view?.expiresAt;
+  const [, recheckExpiry] = React.useReducer((n: number) => n + 1, 0);
+  React.useEffect(() => {
+    if (!expiresAt || expired) return;
+    // +1: isViewExpired is strict. Capped at setTimeout's maximum of ~24.8 days.
+    const ms = Math.min(new Date(expiresAt).getTime() - Date.now() + 1, 2 ** 31 - 1);
+    const timer = setTimeout(recheckExpiry, Math.max(0, ms));
+    return () => clearTimeout(timer);
+  }, [expiresAt, expired]);
 
   // Confirmation delay timer
   React.useEffect(() => {
@@ -119,6 +136,11 @@ export function GovernedActionPanel({
   }, [confirming, delay]);
 
   const handleDecision = (outcome: DecisionOutcome) => {
+    // Timers can lag (background tab, sleep), so check again at click time
+    if (outcome === 'approved' && view && isViewExpired(view)) {
+      recheckExpiry();
+      return;
+    }
     onDecision(outcome, rationale || undefined);
     setConfirming(false);
   };
@@ -236,6 +258,26 @@ export function GovernedActionPanel({
           )}
         </div>
 
+        {/* What exactly will run */}
+        {action.payload && Object.keys(action.payload).length > 0 && (
+          <div style={{ marginBottom: '0.625rem' }}>
+            <div style={sectionLabel(theme)}>Parameters</div>
+            <pre style={{
+              margin: 0,
+              padding: '0.5rem',
+              borderRadius: theme.radius.sm,
+              backgroundColor: theme.colors.surfaceAlt,
+              color: theme.colors.text,
+              fontFamily: theme.typography.familyMono,
+              fontSize: '0.75rem',
+              whiteSpace: 'pre-wrap',
+              overflowWrap: 'anywhere',
+            }}>
+              {visibleJson(action.payload)}
+            </pre>
+          </div>
+        )}
+
         {/* Preconditions */}
         {governedAction.preconditions.length > 0 && (
           <div style={{ marginBottom: '0.625rem' }}>
@@ -346,6 +388,17 @@ export function GovernedActionPanel({
           </div>
         )}
 
+        {expired && (
+          <div role="alert" style={{
+            marginBottom: '0.5rem',
+            fontSize: '0.8rem',
+            fontWeight: 600,
+            color: theme.colors.danger,
+          }}>
+            This view has expired. Request a fresh view before approving.
+          </div>
+        )}
+
         {/* Authority check + action buttons */}
         {!canApprove ? (
           <div role="alert" style={{
@@ -401,7 +454,7 @@ export function GovernedActionPanel({
               Confirm: {action.label}
             </div>
 
-            {(governedAction.reversibility === 'irreversible' || unmet.length > 0) && (
+            {needsRationale && (
               <div>
                 <label style={{
                   display: 'block',
@@ -410,7 +463,7 @@ export function GovernedActionPanel({
                   color: theme.colors.textSecondary,
                   marginBottom: '0.2rem',
                 }}>
-                  Rationale {governedAction.reversibility === 'irreversible' ? '*' : ''}
+                  Rationale *{unknown.length > 0 ? ' (some preconditions are unknown)' : ''}
                 </label>
                 <textarea
                   value={rationale}
@@ -440,7 +493,8 @@ export function GovernedActionPanel({
                 onClick={() => handleDecision('approved')}
                 disabled={
                   !delayReady ||
-                  (governedAction.reversibility === 'irreversible' && !rationale.trim())
+                  approveBlocked ||
+                  (needsRationale && !rationale.trim())
                 }
                 style={{
                   padding: '0.375rem 0.75rem',
@@ -495,8 +549,8 @@ export function GovernedActionPanel({
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
             <button
               onClick={() => setConfirming(true)}
-              disabled={!preconditionsMet && unknown.length === 0}
-              aria-disabled={!preconditionsMet && unknown.length === 0}
+              disabled={approveBlocked}
+              aria-disabled={approveBlocked}
               style={{
                 padding: '0.5rem 1rem',
                 borderRadius: theme.radius.sm,
@@ -507,10 +561,8 @@ export function GovernedActionPanel({
                 color: '#fff',
                 fontWeight: 600,
                 fontSize: '0.875rem',
-                cursor: (!preconditionsMet && unknown.length === 0)
-                  ? 'not-allowed'
-                  : 'pointer',
-                opacity: (!preconditionsMet && unknown.length === 0) ? 0.5 : 1,
+                cursor: approveBlocked ? 'not-allowed' : 'pointer',
+                opacity: approveBlocked ? 0.5 : 1,
               }}
             >
               {action.label}
@@ -528,6 +580,21 @@ export function GovernedActionPanel({
               }}
             >
               Defer
+            </button>
+            {/* Also here, so an action that cannot be approved can still be rejected */}
+            <button
+              onClick={() => handleDecision('rejected')}
+              style={{
+                padding: '0.5rem 0.75rem',
+                borderRadius: theme.radius.sm,
+                border: `1px solid ${theme.colors.border}`,
+                backgroundColor: theme.colors.surface,
+                color: theme.colors.dangerText,
+                fontSize: '0.8rem',
+                cursor: 'pointer',
+              }}
+            >
+              Reject
             </button>
           </div>
         )}

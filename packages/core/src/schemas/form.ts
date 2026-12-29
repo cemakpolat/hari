@@ -317,7 +317,7 @@ export interface FormSection {
 // fields with `.default()` differs from the output type, causing a type mismatch.
 // We use a type assertion so the exported schema carries the correct output type
 // without fighting TypeScript over input vs. output generics.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+ 
 export const FormSectionSchema: z.ZodType<FormSection> = z.lazy(() =>
   z.object({
     id: z.string(),

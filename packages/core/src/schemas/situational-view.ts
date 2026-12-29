@@ -240,7 +240,7 @@ export function assertSituationalPerception(raw: unknown): SituationalPerception
  * Views with only invalidationCondition are considered non-expired until the
  * condition is evaluated externally and .status is set to 'expired'.
  */
-export function isViewExpired(view: SituationalView): boolean {
+export function isViewExpired(view: Pick<SituationalView, 'status' | 'expiresAt'>): boolean {
   if (view.status === 'expired') return true;
   if (!view.expiresAt) return false;
   return new Date(view.expiresAt) < new Date();

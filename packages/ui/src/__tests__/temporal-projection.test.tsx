@@ -14,16 +14,14 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import type {
-  TemporalProjection,
-  ProjectionPoint,
-  AlternativeTimeline,
-  WhatIfScenario,
-} from '@hari/core';
 import {
   getRecommendedTimeline,
   getProjectedChange,
   sortAlternativesByProbability,
+  type TemporalProjection,
+  type ProjectionPoint,
+  type AlternativeTimeline,
+  type WhatIfScenario,
 } from '@hari/core';
 import { TemporalProjectionPanel } from '../components/TemporalProjectionPanel';
 import { ThemeProvider } from '../ThemeContext';

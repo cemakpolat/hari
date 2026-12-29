@@ -1,5 +1,5 @@
 import React from 'react';
-import { useIntentStore, compileIntent, ComponentRegistryManager } from '@hari/core';
+import { useIntentStore, compileIntent, type ComponentRegistryManager } from '@hari/core';
 import { IntentRenderer } from './IntentRenderer';
 
 // ─────────────────────────────────────────────────────────────────────────────

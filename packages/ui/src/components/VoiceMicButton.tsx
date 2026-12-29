@@ -14,8 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useRef } from 'react';
-import { useVoiceInput } from '../hooks/useVoiceInput';
-import type { UseVoiceInputOptions } from '../hooks/useVoiceInput';
+import { useVoiceInput, type UseVoiceInputOptions } from '../hooks/useVoiceInput';
 
 export interface VoiceMicButtonProps
   extends Omit<UseVoiceInputOptions, 'onResult' | 'onEnd' | 'onError'> {

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { IntentPayloadInput } from '@hari/core';
+import type { Theme } from '@hari/ui';
 import {
   Plane, Server, Radio, FileText, Settings, BarChart2,
   Calendar, Network, Clock, Compass, Kanban, MessageSquare,
@@ -72,7 +73,7 @@ export const SCENARIOS: Record<string, { label: string; intent: IntentPayloadInp
 export interface ScenarioSidebarProps {
   activeScenario: string;
   onSelectScenario: (key: string) => void;
-  theme: import('@hari/ui').Theme;
+  theme: Theme;
 }
 
 export function ScenarioSidebar({ activeScenario, onSelectScenario, theme }: ScenarioSidebarProps) {

@@ -1,12 +1,16 @@
-import type { IntentPayload, DensityMode, IntentModification, LayoutHint } from '../schemas/intent';
-import { DENSITY_ORDER, isWellKnownIntentType } from '../schemas/intent';
+import {
+  DENSITY_ORDER,
+  isWellKnownIntentType,
+  type IntentPayload,
+  type DensityMode,
+  type IntentModification,
+  type LayoutHint,
+} from '../schemas/intent';
 import type { AgentAction } from '../schemas/action';
 import type { AmbiguityControl } from '../schemas/ambiguity';
 import type { ExplainabilityContext } from '../schemas/explainability';
-import type { ComponentResolver } from './registry';
-import { ComponentRegistryManager } from './registry';
-import { validateIntentData, suggestIntentType } from './data-validator';
-import type { IntentTypeSuggestion } from './data-validator';
+import type { ComponentResolver, ComponentRegistryManager } from './registry';
+import { validateIntentData, suggestIntentType, type IntentTypeSuggestion } from './data-validator';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Intent Compiler

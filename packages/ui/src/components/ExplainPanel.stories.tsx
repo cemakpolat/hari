@@ -92,31 +92,33 @@ export const CloudOpsContext: Story = {
   },
 };
 
+function InteractiveWhatIfDemo() {
+  const [whatIfQuery, setWhatIfQuery] = useState<string | null>(null);
+  return (
+    <div style={{ maxWidth: '520px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <ExplainPanel
+        context={MINIMAL_CTX}
+        onClose={() => {}}
+        onWhatIf={(q) => setWhatIfQuery(q)}
+      />
+      {whatIfQuery && (
+        <div
+          style={{
+            padding: '0.75rem 1rem',
+            backgroundColor: '#f5f3ff',
+            border: '1px solid #a78bfa',
+            borderRadius: '0.5rem',
+            fontSize: '0.875rem',
+            color: '#4c1d95',
+          }}
+        >
+          What-if query submitted: <strong>{whatIfQuery}</strong>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const InteractiveWhatIf: Story = {
-  render: () => {
-    const [whatIfQuery, setWhatIfQuery] = useState<string | null>(null);
-    return (
-      <div style={{ maxWidth: '520px', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <ExplainPanel
-          context={MINIMAL_CTX}
-          onClose={() => {}}
-          onWhatIf={(q) => setWhatIfQuery(q)}
-        />
-        {whatIfQuery && (
-          <div
-            style={{
-              padding: '0.75rem 1rem',
-              backgroundColor: '#f5f3ff',
-              border: '1px solid #a78bfa',
-              borderRadius: '0.5rem',
-              fontSize: '0.875rem',
-              color: '#4c1d95',
-            }}
-          >
-            What-if query submitted: <strong>{whatIfQuery}</strong>
-          </div>
-        )}
-      </div>
-    );
-  },
+  render: () => <InteractiveWhatIfDemo />,
 };

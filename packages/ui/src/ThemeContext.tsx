@@ -1,6 +1,5 @@
 import React from 'react';
-import { lightTheme, themeToCSSVars } from './theme';
-import type { Theme } from './theme';
+import { lightTheme, themeToCSSVars, type Theme } from './theme';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ThemeContext

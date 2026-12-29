@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import type { z } from 'zod';
 import { SituationalViewSchema, type SituationalView } from '../schemas/situational-view';
 import { GovernedActionSchema, type GovernedAction, arePreconditionsMet } from '../schemas/governed-action';
 import { hasAuthority, type AuthorityMode } from '../schemas/authority';

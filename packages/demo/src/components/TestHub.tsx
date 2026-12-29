@@ -30,9 +30,8 @@ import {
   ListChecks,
 } from 'lucide-react';
 import { IntentRenderer, IntentErrorBoundary } from '@hari/ui';
-import { compileIntent, IntentPayloadSchema } from '@hari/core';
+import { compileIntent, IntentPayloadSchema, type IntentPayloadInput } from '@hari/core';
 import { registry } from '../registry';
-import type { IntentPayloadInput } from '@hari/core';
 
 // ─── Type-specific data templates for LLM prompt guidance ────────────────────
 // Each template shows the LLM the exact required structure for the intent type.

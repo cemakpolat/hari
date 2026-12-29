@@ -1,12 +1,12 @@
-# Integration Guide — Connecting an LLM Provider to agent-ui-kit
+# Integration Guide — Connecting an LLM Provider to HARI
 
 ## What this library is
 
-**agent-ui-kit** is a **frontend-only, transport-agnostic UI shell** for LLM-driven interfaces. Its purpose is to eliminate the rendering layer as a concern: you give it a structured `IntentPayload` (JSON), it renders the right component automatically. You never write UI code per-feature again.
+**HARI** is a **perception and governance runtime** — the structured middleware layer between autonomous AI agents and the humans who must oversee them. Its purpose is to eliminate the rendering layer as a concern: you give it a structured `IntentPayload` (JSON), it renders the right governed component automatically, with TrustSurface, expiry, and authority controls built in.
 
 ```
-LLM / Agent  ──→  IntentPayload (JSON)  ──→  agent-ui-kit  ──→  User
-User action  ──→  IntentModification  ──→  LLM / Agent
+LLM / Agent  ──→  SituationalPerception (validated JSON)  ──→  HARI  ──→  User
+User action  ──→  AuthorityRequest / DecisionRecord  ──→  LLM / Agent
 ```
 
 The library handles: component selection, density modes (executive / operator / expert), ambiguity negotiation, action safety confirmations, rich document/form/chart rendering, i18n, RTL, and more. **You supply the intelligence.**

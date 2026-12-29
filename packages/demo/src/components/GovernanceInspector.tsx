@@ -1,8 +1,6 @@
 import React from 'react';
-import type { IntentPayload } from '@hari/core';
-import type { CompiledView } from '@hari/core';
+import { createCollaborator, type IntentPayload, type CompiledView } from '@hari/core';
 import { useTheme, ThemeShowcase, type Theme } from '@hari/ui';
-import { createCollaborator } from '@hari/core';
 import {
   CheckCircle2, AlertTriangle, Undo, Trash2, Plus, X,
 } from 'lucide-react';

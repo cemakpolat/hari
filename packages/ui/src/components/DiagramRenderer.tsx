@@ -1,16 +1,16 @@
 import React, { useEffect, useRef, useMemo, useState, useCallback } from 'react';
 import mermaid from 'mermaid';
-import { DiagramDataSchema } from '@hari/core';
+import {
+  DiagramDataSchema,
+  type DiagramPayload,
+  type MermaidDiagram,
+  type GraphDiagram,
+  type GraphNode,
+  type ChartDiagram,
+  type ChartSeries,
+} from '@hari/core';
 import { resolveIcon } from '../utils/icon-resolver';
 import { useTheme } from '../ThemeContext';
-import type {
-  DiagramPayload,
-  MermaidDiagram,
-  GraphDiagram,
-  GraphNode,
-  ChartDiagram,
-  ChartSeries,
-} from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // DiagramRenderer
@@ -190,7 +190,7 @@ function sanitizeMermaidMarkup(raw: string): string {
   const phraseMap = new Map<string, string>();
   // Declarations that still use multi-word IDs before any bracket/paren/brace:
   //   "  Order Service["  /  "  Payment Gateway("  /  "  Message Queue{"
-  const declRe = /^[ \t]*([A-Za-z][A-Za-z0-9]*(?: [A-Za-z][A-Za-z0-9]*)+)\s*[(\[{]/gm;
+  const declRe = /^[ \t]*([A-Za-z][A-Za-z0-9]*(?: [A-Za-z][A-Za-z0-9]*)+)\s*[([{]/gm;
   let m: RegExpExecArray | null;
   while ((m = declRe.exec(result)) !== null) {
     const phrase = m[1].trim();
@@ -201,11 +201,11 @@ function sanitizeMermaidMarkup(raw: string): string {
 
   // ── Phase 5: collect multi-word phrases from edge lines ───────────────────
   for (const line of result.split('\n')) {
-    const arrowIdx = line.search(/--[>.\-]+/);
+    const arrowIdx = line.search(/--[>.-]+/);
     if (arrowIdx === -1) continue;
     const left = line.slice(0, arrowIdx).trim();
-    const afterArrow = line.slice(arrowIdx).replace(/^--[>.\-]+(\|[^|]*\|)?\s*/, '').trim();
-    const right = afterArrow.split(/\s*--[>.\-]+/)[0].trim();
+    const afterArrow = line.slice(arrowIdx).replace(/^--[>.-]+(\|[^|]*\|)?\s*/, '').trim();
+    const right = afterArrow.split(/\s*--[>.-]+/)[0].trim();
     for (const candidate of [left, right]) {
       if (candidate.includes(' ') && /^[A-Za-z]/.test(candidate) && !phraseMap.has(candidate)) {
         phraseMap.set(candidate, candidate.replace(/ ([A-Za-z])/g, (_, c: string) => c.toUpperCase()));
@@ -586,7 +586,7 @@ function computeLayout(
     // First pass: nodes with no incoming consideration as roots
     const roots = nodes.map((n) => n.id);
     levels.push(roots.slice(0, Math.ceil(Math.sqrt(n))));
-    let remaining = roots.filter((id) => !levels[0].includes(id));
+    const remaining = roots.filter((id) => !levels[0].includes(id));
     while (remaining.length > 0) {
       const chunk = remaining.splice(0, Math.ceil(Math.sqrt(n)));
       levels.push(chunk);
@@ -1195,6 +1195,9 @@ function DiagramBlock({
 export function DiagramRenderer({ data, density = 'operator', onExplain }: DiagramRendererProps) {
   const parsed = DiagramDataSchema.safeParse(data);
 
+  // Shared group→colour map across all graph diagrams in this panel
+  const groupColorMap = useMemo(() => new Map<string, string>(), []);
+
   if (!parsed.success) {
     return (
       <div style={{ padding: '1rem', color: '#dc2626', fontSize: '0.85rem', background: '#fef2f2', borderRadius: '0.5rem' }}>
@@ -1206,9 +1209,6 @@ export function DiagramRenderer({ data, density = 'operator', onExplain }: Diagr
   const diagramData = parsed.data;
   // In executive density, only the first diagram is shown
   const diagrams = density === 'executive' ? diagramData.diagrams.slice(0, 1) : diagramData.diagrams;
-
-  // Shared group→colour map across all graph diagrams in this panel
-  const groupColorMap = useMemo(() => new Map<string, string>(), []);
 
   return (
     <div style={{ width: '100%' }}>

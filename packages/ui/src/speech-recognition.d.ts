@@ -55,7 +55,7 @@ interface SpeechRecognitionConstructor {
 }
 
 declare var SpeechRecognition: SpeechRecognitionConstructor | undefined;
-declare var webkitSpeechRecognition: SpeechRecognitionConstructor | undefined;
+declare let webkitSpeechRecognition: SpeechRecognitionConstructor | undefined;
 
 interface Window {
   SpeechRecognition?: SpeechRecognitionConstructor;

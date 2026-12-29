@@ -8,8 +8,7 @@ import { KanbanDataSchema } from '../schemas/kanban';
 import { CalendarDataSchema } from '../schemas/calendar';
 import { TreeDataSchema } from '../schemas/tree';
 import { MapDataSchema } from '../schemas/map';
-import type { WellKnownIntentType } from '../schemas/intent';
-import { isWellKnownIntentType } from '../schemas/intent';
+import { isWellKnownIntentType, type WellKnownIntentType } from '../schemas/intent';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Intent Data Validator

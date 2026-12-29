@@ -1,10 +1,12 @@
 import React from 'react';
-import type {
-  TemporalLens,
-  TemporalLensType,
-  TemporalAnnotation,
+import {
+  getAnnotationsForLens,
+  hasTemporalContext,
+  countChanges,
+  type TemporalLens,
+  type TemporalLensType,
+  type TemporalAnnotation,
 } from '@hari/core';
-import { getAnnotationsForLens, hasTemporalContext, countChanges } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';
 import { useTemporalLensCache } from '../hooks/useTemporalLensCache';

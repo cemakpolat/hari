@@ -10,8 +10,7 @@ import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { DocumentRenderer } from '../components/DocumentRenderer';
 import { FormRenderer } from '../components/FormRenderer';
-import type { FormSection } from '@hari/core';
-import { FormRateLimitSchema } from '@hari/core';
+import { FormRateLimitSchema, type FormSection } from '@hari/core';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

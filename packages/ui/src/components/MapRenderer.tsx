@@ -42,6 +42,9 @@ const TILE_SIZE = 256;
 const MAP_WIDTH = 800;
 const MAP_HEIGHT = 500;
 
+// Stable fallback used to keep hook order consistent when the payload is invalid.
+const EMPTY_MAP_DATA = MapDataSchema.parse({});
+
 // ── Geo utilities ─────────────────────────────────────────────────────────────
 
 function latLngToPixel(lat: number, lng: number, zoom: number): { x: number; y: number } {
@@ -432,15 +435,7 @@ export function MapRenderer({ data, density = 'operator', onExplain }: MapRender
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
 
-  if (!parsed.success) {
-    return (
-      <div style={{ padding: '1rem', color: theme.colors.danger, fontSize: '0.85rem' }}>
-        ⚠ Invalid map data: {parsed.error.issues.map((i) => i.message).join(', ')}
-      </div>
-    );
-  }
-
-  const mapData = parsed.data;
+  const mapData = parsed.success ? parsed.data : EMPTY_MAP_DATA;
   const palette = useMemo(() => new Map<string, string>(), []);
 
   // Flatten all data including visible layers
@@ -583,6 +578,14 @@ export function MapRenderer({ data, density = 'operator', onExplain }: MapRender
       return next;
     });
   }, []);
+
+  if (!parsed.success) {
+    return (
+      <div style={{ padding: '1rem', color: theme.colors.danger, fontSize: '0.85rem' }}>
+        ⚠ Invalid map data: {parsed.error.issues.map((i) => i.message).join(', ')}
+      </div>
+    );
+  }
 
   return (
     <div>

@@ -1,16 +1,14 @@
 import React from 'react';
-import type {
-  TemporalProjection,
-  WhatIfScenario,
-  AlternativeTimeline,
-  ProjectionPoint,
-} from '@hari/core';
 import {
   getRecommendedTimeline,
   getLatestPrediction,
   getLatestActual,
   getProjectedChange,
   sortAlternativesByProbability,
+  type TemporalProjection,
+  type WhatIfScenario,
+  type AlternativeTimeline,
+  type ProjectionPoint,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 

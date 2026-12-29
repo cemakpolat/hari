@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import React, { useEffect } from 'react';
 import { HypotheticalCompare } from './HypotheticalCompare';
-import { useIntentStore, ComponentRegistryManager } from '@hari/core';
-import type { IntentPayload } from '@hari/core';
+import { useIntentStore, ComponentRegistryManager, type IntentPayload } from '@hari/core';
 
 // ── Empty registry for stories ─────────────────────────────────────────────────
 const emptyRegistry = new ComponentRegistryManager();

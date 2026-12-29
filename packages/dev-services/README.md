@@ -6,7 +6,8 @@ Backend services implementing the HARI transport layer for local development and
 
 - **WebSocket Server** (port 3001) — Real-time bidirectional intent updates
 - **SSE Server** (port 3002) — Server-Sent Events stream + POST endpoints
-- **MCP Server** (port 3003) — Model Context Protocol with LLM agent integration
+- **MCP Server** (port 3003) — MCP-inspired JSON-RPC over WebSocket with LLM agent integration (not a standard MCP transport; use HARI's `MCPAgentBridge`)
+- **Governance Server** (port 3005) — REST audit API + decision/collaboration WebSockets (in-memory store)
 - **Ollama** (port 11434) — Local LLM for agent decision-making
 
 ## Quick Start
@@ -15,12 +16,13 @@ Backend services implementing the HARI transport layer for local development and
 
 ```bash
 # From workspace root
-docker-compose up
+docker-compose up --build
 
 # Services will be available:
-# - http://localhost:3001 (WebSocket)
-# - http://localhost:3002 (SSE) 
-# - http://localhost:3003 (MCP)
+# - ws://localhost:3001   (WebSocket)
+# - http://localhost:3002 (SSE)
+# - ws://localhost:3003   (MCP)
+# - http://localhost:3005 (Governance)
 # - http://localhost:11434 (Ollama)
 ```
 
@@ -30,18 +32,19 @@ docker-compose up
 # Terminal 1: Install dependencies
 pnpm install
 
-# Terminal 2: Start Ollama (requires local Ollama setup)
+# Terminal 2 (optional): Start Ollama — without it, servers run in
+# deterministic fallback mode and serve scripted scenario data
 ollama serve
 
-# Terminal 3: Build and start WebSocket server
+# Terminal 3: Start ALL services (WS :3001, SSE :3002, MCP :3003, Governance :3005)
 cd packages/dev-services
-pnpm run dev:ws
+pnpm dev
 
-# Terminal 4: Start SSE server
-pnpm run dev:sse
-
-# Terminal 5: Start MCP server
-pnpm run dev:mcp
+# ...or start them individually:
+pnpm run dev:ws           # ws://localhost:3001
+pnpm run dev:sse          # http://localhost:3002
+pnpm run dev:mcp          # ws://localhost:3003
+pnpm run dev:governance   # http://localhost:3005
 ```
 
 ## Usage
@@ -74,6 +77,82 @@ Or for MCP:
 ```bash
 VITE_TRANSPORT=mcp
 VITE_MCP_URL=ws://localhost:3003
+```
+
+### Governance Server Tokens
+
+Every `POST` to the governance server needs a bearer token. With no tokens
+configured, all writes are rejected with 401.
+
+```bash
+TOKEN=$(openssl rand -hex 32)
+GOVERNANCE_TOKENS="{\"$TOKEN\":{\"id\":\"alice\",\"maxAuthority\":\"approve\"}}" pnpm run dev:governance
+```
+
+Pass the token to `GovernanceAgentBridge` as `auditAuthToken`, with
+`authorityContext.holderId` equal to the token's `id`. The server rejects a
+decision made in someone else's name or above `maxAuthority`, and sets the
+timestamp itself.
+
+- Never give a person's token to an agent. Agents get their own entry,
+  `{"id": "deploy-bot", "role": "agent"}`, which can request approvals but not
+  grant them.
+- Both WebSockets and all reads except `/api/requests` are **not**
+  authenticated, so do not expose this server outside a trusted network.
+
+### Making Agents Wait for Approval
+
+`ApprovalGate` runs an action only after a human approved exactly that action.
+Each approval is signed, expires within 5 minutes and works once.
+
+```ts
+import { ApprovalGate } from '@hari/core';
+
+const gate = new ApprovalGate({ serverUrl, token: agentToken, publicKey });
+
+// Throws, without executing, if the request is rejected or expires
+await gate.run(governedAction, expiresAt, (approved) => dropDatabase(approved.action.payload));
+```
+
+On the human side, list the waiting requests, show `request.action`, and pass
+the request ID along with the decision:
+
+```ts
+const [request] = await bridge.audit.listPendingRequests();
+await bridge.approveAction(request.action, {
+  view: { status: 'active', expiresAt: request.expiresAt },
+  requestId: request.requestId,
+});
+```
+
+The decision carries a hash of the action that was shown. The server refuses it
+if the agent requested something else.
+
+### Trying the Approval Screen
+
+```bash
+# Terminal 1: server with one person and one agent
+export GOVERNANCE_TOKENS='{"alice-dev-token-0001":{"id":"alice","maxAuthority":"override"},"agent-dev-token-0001":{"id":"demo-agent","role":"agent"}}'
+pnpm run dev:governance
+
+# Terminal 2: the demo. Open "Approvals" and sign in with alice-dev-token-0001
+pnpm --filter @hari/demo dev
+
+# Terminal 3: an agent that asks for two approvals and waits (nothing real is executed)
+AGENT_TOKEN=agent-dev-token-0001 pnpm run dev:agent
+```
+
+These tokens are for local use only. The screen is `ApprovalQueue` in `@hari/ui`.
+
+**Where to put the gate:** in the service that holds the credentials for the
+action, not in the agent. An agent with direct database access can skip the gate.
+
+**Signing key:** set `GOVERNANCE_SIGNING_KEY` to keep the same key across
+restarts. Executors need the public key, from `GET /api/approvals/key`. Copy it
+into their configuration once instead of fetching it at runtime.
+
+```bash
+node -e "console.log(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))"
 ```
 
 ## Architecture

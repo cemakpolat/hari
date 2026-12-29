@@ -1,4 +1,4 @@
-import { createServer, IncomingMessage, ServerResponse } from 'http';
+import { createServer, type IncomingMessage, type ServerResponse } from 'http';
 import { URL } from 'url';
 import { execSync } from 'child_process';
 import {
@@ -7,7 +7,7 @@ import {
   isOllamaHealthy,
   ensureModelAvailable,
 } from './agent.js';
-import { getScenario, SCENARIOS, listScenarios, ScenarioId } from './scenarios.js';
+import { getScenario, SCENARIOS, listScenarios, type ScenarioId } from './scenarios.js';
 
 /** A running process entry from the OS */
 interface ProcessInfo {

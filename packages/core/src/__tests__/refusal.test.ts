@@ -9,9 +9,8 @@ import {
 import {
   assertPerceptionNotExpired,
 } from '../schemas/governed-action';
-import { compileIntent } from '../compiler/compiler';
+import { compileIntent, LLMValidationError } from '../compiler/compiler';
 import { ComponentRegistryManager } from '../compiler/registry';
-import { LLMValidationError } from '../compiler/compiler';
 import {
   _clearWarnings,
   _warnedKeys,

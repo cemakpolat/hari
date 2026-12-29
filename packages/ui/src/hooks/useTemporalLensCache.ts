@@ -22,8 +22,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { TemporalLens, TemporalLensType, TemporalAnnotation } from '@hari/core';
-import { getAnnotationsForLens } from '@hari/core';
+import {
+  getAnnotationsForLens,
+  type TemporalLens,
+  type TemporalLensType,
+  type TemporalAnnotation,
+} from '@hari/core';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 

@@ -5,8 +5,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { useIntentStore, ComponentRegistryManager } from '@hari/core';
-import type { IntentPayload } from '@hari/core';
+import { useIntentStore, ComponentRegistryManager, type IntentPayload } from '@hari/core';
 import { HypotheticalCompare } from '../components/HypotheticalCompare';
 
 // ── Minimal registry (no resolved component — uses fallback) ─────────────────

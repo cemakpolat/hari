@@ -31,7 +31,7 @@ HARI (Human–Agent Reasoning Interface) is a **perception and governance runtim
 - **Evidence and recommendations are always separated** — humans know what was observed vs. what was suggested
 - **Uncertainty is never hidden** — confidence scores, unknowns, and assumptions are always surfaced
 
-The project is implemented as a TypeScript monorepo with 4 packages, ~150K lines of code, 1,457 tests, and 12 documentation files. It has reached v1.0.0 and is in a 90-day feature freeze (March 2 – June 1, 2026).
+The project is implemented as a TypeScript monorepo with 4 packages, ~150K lines of code, 1,502 tests, and 12 documentation files. It has reached v1.0.0 and is in a 90-day feature freeze (March 2 – June 1, 2026).
 
 **Verdict:** The project demonstrates a genuinely novel architectural idea with strong execution. It is well-tested, thoroughly documented, and architecturally coherent. However, several infrastructure, adoption, and ecosystem gaps need attention to realize its potential beyond a single-team project.
 
@@ -176,7 +176,7 @@ The core package is the heart of HARI. It contains:
 
 ### 4.2 `@hari/ui` — The Rendering Layer
 
-**Size:** ~19,430 lines | **Tests:** 847 (4 failing — accessibility edge cases) | **Status:** ⚠️ Mostly solid
+**Size:** ~19,430 lines | **Tests:** 847 (all passing) | **Status:** ✅ Solid
 
 **Governance Components (15):**
 - `TrustSurface` — mandatory perception legitimacy indicator
@@ -204,7 +204,7 @@ Accordion, Alert, Avatar, Badge, Breadcrumb, DataTable, DensitySelector, Dropdow
 **Theming:**
 10 built-in themes (light, dark, high-contrast, minimal, Google, Angular, React, Tailwind, Spotify, Uber), CSS variable-based theming system, WCAG 2.2 AA color contrast utilities.
 
-**Assessment:** Comprehensive component library. The 4 failing tests are all in `CalendarRenderer` accessibility (keyboard interaction on clickable events) — a minor fix. The theming system is well-designed with CSS variables. The Storybook integration exists but may need updating.
+**Assessment:** Comprehensive component library. The previously failing `CalendarRenderer` accessibility tests (keyboard interaction on clickable events) have been fixed. The theming system is well-designed with CSS variables. The Storybook integration exists but may need updating.
 
 ### 4.3 `@hari/demo` — The Showcase
 
@@ -219,7 +219,7 @@ The demo app serves as both a development playground and a reference implementat
 **Size:** ~2,863 lines | **Services:** 6 | **Status:** ✅ Functional
 
 - `governance-server.ts` — REST audit API (891 lines)
-- `audit-db.ts` — SQLite persistence (341 lines)
+- `audit-db.ts` — in-memory append-only audit store (341 lines)
 - `ws-server.ts` — WebSocket collaboration hub (274 lines)
 - `sse-server.ts` — agent event stream (320 lines)
 - `mcp-server.ts` — MCP protocol (367 lines)
@@ -227,7 +227,7 @@ The demo app serves as both a development playground and a reference implementat
 
 All services are containerized with individual Dockerfiles and a `docker-compose.yml` for local development.
 
-**Assessment:** Good reference implementation. SQLite is appropriate for development but the production migration path (to PostgreSQL, etc.) is documented in guides.
+**Assessment:** Good reference implementation. The audit store is in-memory (append-only semantics, filtered reads) — fine for development, but records are lost on restart; production deployments must swap in a persistent store (SQLite/PostgreSQL). The migration path is documented in guides.
 
 ### 4.5 `examples/` — Reference Integrations
 
@@ -284,20 +284,14 @@ Three canonical integration patterns:
 | Package | Tests | Passing | Failing | Status |
 |---|---|---|---|---|
 | `@hari/core` | 655 | 655 | 0 | ✅ |
-| `@hari/ui` | 847 | 843 | 4 | ⚠️ |
-| **Total** | **1,502** | **1,498** | **4** | ⚠️ |
+| `@hari/ui` | 847 | 847 | 0 | ✅ |
+| **Total** | **1,502** | **1,502** | **0** | ✅ |
 
-> **Note:** The ACCOMPLISHMENTS.md claims 1,457 total tests. The actual count is 1,502 — the documentation is slightly outdated.
+> **Note:** The actual test count is 1,502 (655 core + 847 UI).
 
 ### 6.2 Failing Tests
 
-All 4 failures are in `packages/ui/src/__tests__/accessibility.test.tsx`, specifically in `CalendarRenderer` keyboard accessibility:
-- Clickable event `role="button"` and `aria-label` assertion
-- `tabIndex=0` for keyboard navigation
-- `Enter` key activation on event
-- `Space` key activation on event
-
-These are accessibility compliance issues in the `CalendarRenderer` component — the clickable calendar events likely aren't rendering the expected ARIA attributes.
+None. The 4 `CalendarRenderer` keyboard-accessibility failures identified in the original analysis have been fixed; the full suite (1,502 tests) passes.
 
 ### 6.3 Test Coverage Gaps
 
@@ -323,10 +317,7 @@ These are accessibility compliance issues in the `CalendarRenderer` component �
 ### 7.2 Gaps
 
 - **No CI/CD pipeline** — no `.github/workflows` or equivalent
-- **No `.nvmrc`** — Node.js version not pinned (only `engines` in `package.json`)
-- **No LICENSE file** — critical for open-source adoption
 - **No CHANGELOG.md** — versioning is documented but change history is not
-- **No SECURITY.md** — important for a governance-focused project
 - **No `.npmrc`** — pnpm configuration not standardized
 - **No pre-commit hooks** — no husky/lint-staged for quality gates
 - **No code coverage tracking** — no codecov or similar integration
@@ -340,10 +331,7 @@ These are accessibility compliance issues in the `CalendarRenderer` component �
 
 | # | Improvement | Rationale | Effort |
 |---|---|---|---|
-| 1 | **Fix 4 failing accessibility tests** | CalendarRenderer keyboard accessibility is broken. This is a bug fix, permitted during freeze. | Small |
-| 2 | **Add LICENSE file** | No license = no legal permission to use. This blocks all external adoption. | Trivial |
-| 3 | **Add .nvmrc** | Pin Node.js version (≥20) to avoid "works on my machine" issues. | Trivial |
-| 4 | **Update test count in ACCOMPLISHMENTS.md** | Documentation says 1,457 but actual is 1,502. Accuracy matters for a governance project. | Trivial |
+| 1 | ~~Fix 4 failing accessibility tests~~ **Done** | CalendarRenderer keyboard accessibility fixed; full suite passes. | — |
 
 ### 8.2 High Priority (Pre-Freeze-End, as Infrastructure)
 
@@ -351,9 +339,8 @@ These are accessibility compliance issues in the `CalendarRenderer` component �
 |---|---|---|---|
 | 5 | **Add CI/CD pipeline** (GitHub Actions) | Every PR should run: lint, typecheck, test, build. A governance project without automated quality gates is ironic. | Medium |
 | 6 | **Add CHANGELOG.md** | Track changes per version. Use conventional commits + changesets. | Small |
-| 7 | **Add SECURITY.md** | For a governance-focused project, security disclosure processes are essential. | Small |
-| 8 | **Configure test coverage reporting** | Track coverage metrics. Target ≥80% for core, ≥70% for UI. | Small |
-| 9 | **Add pre-commit hooks** | Lint/format/typecheck on commit (husky + lint-staged). | Small |
+| 7 | **Configure test coverage reporting** | Track coverage metrics. Target ≥80% for core, ≥70% for UI. | Small |
+| 8 | **Add pre-commit hooks** | Lint/format/typecheck on commit (husky + lint-staged). | Small |
 
 ### 8.3 Medium Priority (v1.1.0 Planning)
 
@@ -415,8 +402,7 @@ HARI sits in the **human-in-the-loop governance layer** — a space that is larg
 
 **Goal:** Let the architecture prove itself. Collect real-world failure modes.
 
-- [ ] Fix 4 failing accessibility tests
-- [ ] Add LICENSE, .nvmrc, SECURITY.md
+- [x] Fix 4 failing accessibility tests
 - [ ] Set up CI/CD pipeline (GitHub Actions)
 - [ ] Add CHANGELOG.md with conventional commits
 - [ ] Configure test coverage reporting
@@ -498,7 +484,7 @@ HARI sits in the **human-in-the-loop governance layer** — a space that is larg
 
 ### What HARI Needs Next
 
-1. **Infrastructure fundamentals:** LICENSE, CI/CD, changelog, security policy. These are table stakes for any project seeking external adoption.
+1. **Infrastructure fundamentals:** CI/CD pipeline and changelog automation. LICENSE and SECURITY.md are already in place; automated quality gates are the remaining gap.
 
 2. **Adoption friction reduction:** A 15-minute quickstart tutorial, API reference docs, and a documentation site would dramatically lower the barrier to entry.
 

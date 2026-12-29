@@ -2,18 +2,19 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
-COPY packages/core ./packages/core
-COPY packages/ui ./packages/ui
-COPY packages/dev-services ./packages/dev-services
-COPY pnpm-workspace.yaml tsconfig.json ./
-COPY .npmrc* .
+# Build from the repository root:
+#   docker build -f packages/dev-services/Dockerfile.ws .
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
+COPY packages ./packages
 
-RUN npm install -g pnpm && pnpm install --frozen-lockfile
+RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile
+
+# Workspace deps must be built before dev-services (it resolves their dist/ output)
+RUN pnpm --filter @hari/core build && \
+    pnpm --filter @hari/ui build && \
+    pnpm --filter @hari/dev-services build
 
 WORKDIR /app/packages/dev-services
-
-RUN pnpm build
 
 EXPOSE 3001
 

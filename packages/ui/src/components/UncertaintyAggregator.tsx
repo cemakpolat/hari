@@ -1,5 +1,4 @@
 import React from 'react';
-import type { UncertaintySummary } from '@hari/core';
 import {
   decayConfidence,
   computeSensitivity,
@@ -7,6 +6,7 @@ import {
   getUncertaintyLevel,
   hasCriticalUncertainty,
   getAssumptionsByCriticality,
+  type UncertaintySummary,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 

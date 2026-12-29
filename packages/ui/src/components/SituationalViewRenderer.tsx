@@ -1,28 +1,25 @@
 import React from 'react';
-import type {
-  SituationalView,
-  QuestionIntent,
-  QuestionStatus,
-  AuthorityMode,
-  AuthorityContext,
-  AuthorityEscalationReason,
-  GovernedAction,
-  DecisionOutcome,
-  DecisionRecord,
-  TemporalLens,
-  UncertaintySummary,
-  CompiledView,
-} from '@hari/core';
 import {
   computeViewStatus,
   isViewExpired,
   isViewStale,
+  type SituationalView,
+  type QuestionIntent,
+  type QuestionStatus,
+  type AuthorityMode,
+  type AuthorityContext,
+  type AuthorityEscalationReason,
+  type GovernedAction,
+  type DecisionOutcome,
+  type DecisionRecord,
+  type TemporalLens,
+  type UncertaintySummary,
+  type CompiledView,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';
 import { QuestionIntentBar } from './QuestionIntentBar';
-import { TrustSurface } from './TrustSurface';
-import type { ApprovalState } from './TrustSurface';
+import { TrustSurface, type ApprovalState } from './TrustSurface';
 import { UncertaintyIndicators } from './UncertaintyIndicators';
 import { TemporalLensOverlay } from './TemporalLensOverlay';
 import { AuthorityModeSwitch } from './AuthorityModeSwitch';
@@ -166,7 +163,7 @@ export function SituationalViewRenderer({
   // Derive approval state from context when not explicitly provided
   const approvalState: ApprovalState =
     approvalStateProp ??
-    (effectiveStatus === 'expired' ? 'blocked'
+    (isViewExpired(view) ? 'blocked'
       : governedActions.length > 0 ? 'pending'
       : 'none');
 
@@ -396,6 +393,7 @@ export function SituationalViewRenderer({
             <GovernedActionPanel
               key={ga.action.id ?? ga.intent}
               governedAction={ga}
+              view={view}
               currentAuthority={authority?.currentMode ?? 'observe'}
               onDecision={(outcome, rationale) =>
                 onGovernedDecision?.(ga.action.id ?? ga.intent, outcome, rationale)

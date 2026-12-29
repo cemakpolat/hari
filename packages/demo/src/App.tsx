@@ -1,7 +1,6 @@
 import React from 'react';
 import { compileIntent, useIntentStore, useUIStore, IntentPayloadSchema, checkSchemaVersion, telemetry, governanceMetrics } from '@hari/core';
-import { useAgentBridge, ThemeProvider, lightTheme } from '@hari/ui';
-import type { Theme } from '@hari/ui';
+import { useAgentBridge, ThemeProvider, lightTheme, type Theme } from '@hari/ui';
 import { registry } from './registry';
 import { SCENARIOS, ScenarioSidebar } from './components/ScenarioSidebar';
 import { TransportHeader } from './components/TransportHeader';
@@ -14,6 +13,7 @@ import { TestHub } from './components/TestHub';
 import { GovernanceMarketplacePanel } from './components/GovernanceMarketplace';
 import { AIGovernancePanel } from './components/AIGovernancePanel';
 import { GovernanceDashboard } from './components/GovernanceDashboard';
+import { ApprovalsView } from './components/ApprovalsView';
 import { createBridge, getDefaultTransport, capabilityManifest, LIVE_MUTATORS, LIVE_UPDATE_INTERVAL_MS, type TransportType } from './components/transport-config';
 export type { TransportType } from './components/transport-config';
 
@@ -22,6 +22,8 @@ telemetry.enable();
 export function App() {
   const [activeView, setActiveView] = React.useState<string>('chat');
   const [activeScenario, setActiveScenario] = React.useState('travel');
+  // Here, not in ApprovalsView, so that switching tabs does not sign out. Never stored.
+  const [governanceToken, setGovernanceToken] = React.useState('');
   const [log, setLog] = React.useState<string[]>([]);
   const [hypotheticalQuery, setHypotheticalQuery] = React.useState<string | null>(null);
   const [versionWarning, setVersionWarning] = React.useState<string | null>(null);
@@ -110,6 +112,7 @@ export function App() {
         {activeView === 'test' && <main style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}><TestHub /></main>}
         {activeView === 'marketplace' && <main style={{ flex: 1, overflow: 'auto' }}><GovernanceMarketplacePanel onPatternApplied={(id) => addLog(`[marketplace] Pattern applied: ${id}`)} onHierarchyApplied={(id) => addLog(`[marketplace] Hierarchy applied: ${id}`)} onTemplateUsed={(id) => addLog(`[marketplace] Template used: ${id}`)} /></main>}
         {activeView === 'ai-gov' && <main style={{ flex: 1, overflow: 'auto' }}><AIGovernancePanel /></main>}
+        {activeView === 'approvals' && <main style={{ flex: 1, overflow: 'auto' }}><ApprovalsView token={governanceToken} onTokenChange={setGovernanceToken} /></main>}
         {activeView === 'observatory' && <main style={{ flex: 1, overflow: 'auto' }}><GovernanceDashboard refreshIntervalMs={5000} /></main>}
 
         {activeView === 'demo' && (

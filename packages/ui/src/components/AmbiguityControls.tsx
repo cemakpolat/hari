@@ -1,6 +1,5 @@
 import React from 'react';
-import type { AmbiguityControl } from '@hari/core';
-import { useIntentStore } from '@hari/core';
+import { useIntentStore, type AmbiguityControl } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // AmbiguityControls

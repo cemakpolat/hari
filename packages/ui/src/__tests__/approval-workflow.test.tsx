@@ -24,12 +24,6 @@ import { lightTheme } from '../theme';
 
 import { ApprovalWorkflowPanel } from '../components/ApprovalWorkflowPanel';
 
-import type {
-  ApprovalChain,
-  ApprovalStep,
-  ApprovalDelegate,
-  ConditionalApproval,
-} from '@hari/core';
 import {
   getActiveStep,
   isChainApproved,
@@ -37,6 +31,10 @@ import {
   getCompletedSteps,
   isDelegationActive,
   getUnsatisfiedConditions,
+  type ApprovalChain,
+  type ApprovalStep,
+  type ApprovalDelegate,
+  type ConditionalApproval,
 } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────

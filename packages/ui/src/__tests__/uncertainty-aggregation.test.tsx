@@ -10,14 +10,13 @@
 import React from 'react';
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import type { UncertaintySummary } from '@hari/core';
 import {
   decayConfidence,
   computeSensitivity,
   recommendNextQuestion,
+  type UncertaintySummary,
 } from '@hari/core';
-import { UncertaintyAggregator } from '../components/UncertaintyAggregator';
-import type { UncertaintySource } from '../components/UncertaintyAggregator';
+import { UncertaintyAggregator, type UncertaintySource } from '../components/UncertaintyAggregator';
 import { ThemeProvider } from '../ThemeContext';
 
 // ─── Factory helpers ─────────────────────────────────────────────────────────

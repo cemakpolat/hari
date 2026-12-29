@@ -21,7 +21,7 @@ import React, { useState, useCallback, useEffect, useRef, Component, createConte
 import type { FormField, FormSection, FormStep, ValidationRule, DateRangeValue } from '@hari/core';
 import { VirtualFieldList, VIRTUALIZE_THRESHOLD } from './VirtualFieldList';
 import { VoiceMicButton } from './VoiceMicButton';
-import { LocaleContext, UILocale, isRtlLocale, useMessages, getMessages } from '../i18n';
+import { LocaleContext, isRtlLocale, useMessages, getMessages, type UILocale } from '../i18n';
 
 // ── Theme customization ────────────────────────────────────────────────────────
 

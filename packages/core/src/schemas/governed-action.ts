@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { AgentActionSchema, BlastRadiusSchema, type AgentAction } from './action';
-import { AuthorityModeSchema } from './authority';
+import { AuthorityModeSchema, type AuthorityMode } from './authority';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Governed Action — Actions as Decisions, Not Buttons
@@ -177,6 +177,12 @@ export const DecisionRecordSchema = z.object({
   /** The QuestionIntent that triggered this perception */
   questionId: z.string().uuid().optional(),
 
+  /** The approval request being decided. Without it, no agent can act on the decision. */
+  requestId: z.string().uuid().optional(),
+
+  /** hashAction() of the action as shown to the human. Required with requestId. */
+  actionHash: z.string().optional(),
+
   /** What the human decided */
   outcome: DecisionOutcomeSchema,
 
@@ -227,8 +233,30 @@ export function getUnknownPreconditions(action: GovernedAction): Precondition[] 
 }
 
 /**
+ * Why the preconditions block approval, or null if they don't.
+ * Unmet always blocks; unknown needs a human acknowledgment, given as a
+ * rationale; override bypasses both.
+ */
+export function getPreconditionBlocker(
+  action: GovernedAction,
+  mode: AuthorityMode,
+  rationale?: string,
+): string | null {
+  if (mode === 'override') return null;
+  const describe = (list: Precondition[]) => list.map((p) => p.description).join('; ');
+  const unmet = getUnmetPreconditions(action);
+  if (unmet.length > 0) return `${unmet.length} precondition(s) unmet: ${describe(unmet)}`;
+  const unknown = getUnknownPreconditions(action);
+  if (unknown.length > 0 && !rationale?.trim()) {
+    return `${unknown.length} precondition(s) unknown, rationale required: ${describe(unknown)}`;
+  }
+  return null;
+}
+
+/**
  * Wrap an existing AgentAction into a GovernedAction with sensible defaults.
  * Use this for backward compatibility during migration.
+ * Fails closed: missing safety metadata or an irreversible action needs 'approve'.
  */
 export function wrapAsGovernedAction(
   agentAction: AgentAction,
@@ -243,9 +271,9 @@ export function wrapAsGovernedAction(
       affectedSystems: [],
     },
     reversibility: safety?.reversible ? 'fully_reversible' : 'irreversible',
-    requiredAuthority: safety?.riskLevel === 'critical' || safety?.riskLevel === 'high'
+    requiredAuthority: !safety?.reversible || safety.riskLevel === 'critical' || safety.riskLevel === 'high'
       ? 'approve'
-      : safety?.requiresConfirmation
+      : safety.requiresConfirmation
         ? 'intervene'
         : 'observe',
     preconditions: [],
@@ -278,7 +306,7 @@ export interface CreateDecisionRecordOptions {
   governedAction: GovernedAction;
   outcome: DecisionOutcome;
   deciderId: string;
-  authorityMode: import('./authority').AuthorityMode;
+  authorityMode: AuthorityMode;
   situationId?: string;
   perceptionId?: string;
   questionId?: string;

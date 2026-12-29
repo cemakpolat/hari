@@ -21,6 +21,10 @@ export interface StoredDecisionRecord {
   decisionId: string;
   governedActionId: string;
   situationId?: string;
+  perceptionId?: string;
+  questionId?: string;
+  requestId?: string;
+  actionHash?: string;
   outcome: 'approved' | 'rejected' | 'deferred' | 'modified' | 'escalated' | 'expired';
   decidedAt: 'observe' | 'intervene' | 'approve' | 'override';
   deciderId: string;
@@ -101,10 +105,11 @@ export class AuditDB {
 
   // ── Decision Records ────────────────────────────────────────────────────────
 
-  insertDecision(record: StoredDecisionRecord): void {
-    // Prevent duplicate decisionIds
-    if (this.decisions.some((d) => d.decisionId === record.decisionId)) return;
+  /** Returns false, and keeps the original, if the decisionId already exists. */
+  insertDecision(record: StoredDecisionRecord): boolean {
+    if (this.decisions.some((d) => d.decisionId === record.decisionId)) return false;
     this.decisions.push(record);
+    return true;
   }
 
   queryDecisions(filter: DecisionQueryFilter = {}): StoredDecisionRecord[] {

@@ -1,5 +1,5 @@
 import React from 'react';
-import type { IntentPayload, CompiledView } from '@hari/core';
+import type { IntentPayload, CompiledView, AgentBridge } from '@hari/core';
 import {
   IntentRenderer,
   IntentErrorBoundary,
@@ -8,7 +8,6 @@ import {
   SituationalViewRenderer,
   type Theme,
 } from '@hari/ui';
-import type { AgentBridge } from '@hari/core';
 import {
   governanceSituationalView,
   governanceQuestion,
