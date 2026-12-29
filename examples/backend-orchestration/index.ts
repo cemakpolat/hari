@@ -45,6 +45,7 @@ import type {
   SituationalPerception,
   AuthorityMode,
 } from '@hari/core';
+import { toPerception } from '../shared/perception.js';
 
 // Local proposal type — in production, use GovernedActionSchema.parse() from @hari/core
 // to build a fully-validated GovernedAction with blast radius, reversibility, and preconditions.
@@ -96,67 +97,21 @@ function buildPerception(opts: {
   expiresInMs: number;
   answerContent: string;
   evidenceSource: string;
-  evidenceExcerpt: string;
+  evidenceClaim: string;
   priority?: number;
   justification?: string;
 }): SituationalPerception | null {
-  const now = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + opts.expiresInMs).toISOString();
-
-  const raw = {
-    perceptionId: randomUUID(),
-    schemaVersion: '1.0.0',
-    originatingQuestion: opts.question,
-    generatedAt: now,
-    agentId: opts.agentId,
-    view: {
-      situationId: randomUUID(),
-      question: opts.question,
-      scope: {
-        systems: opts.systems,
-        timeWindow: 'PT5M',
-        riskLevel: opts.riskLevel,
-      },
+  try {
+    return SituationalPerceptionSchema.parse(toPerception({
+      answer: opts.answerContent,
+      systems: opts.systems,
+      riskLevel: opts.riskLevel,
       confidence: opts.confidence,
       unknowns: opts.unknowns,
       assumptions: opts.assumptions,
-      generatedAt: now,
-      expiresAt,
-      status: 'active' as const,
-      priority: opts.priority ?? 50,
-      renderContract: {
-        id: randomUUID(),
-        version: '1.0.0',
-        domain: 'operations',
-        type: 'chat',
-        confidence: opts.confidence,
-        density: 'operator' as const,
-        primaryGoal: opts.question,
-        data: {
-          messages: [
-            {
-              id: randomUUID(),
-              role: 'agent',
-              content: opts.answerContent,
-              timestamp: now,
-            },
-          ],
-        },
-      },
-    },
-    evidence: [
-      {
-        source: opts.evidenceSource,
-        excerpt: opts.evidenceExcerpt,
-        timestamp: now,
-        confidence: opts.confidence,
-      },
-    ],
-    recommendations: [],
-  };
-
-  try {
-    return SituationalPerceptionSchema.parse(raw);
+      evidence: [{ claim: opts.evidenceClaim, source: opts.evidenceSource, confidence: opts.confidence }],
+      recommendations: [],
+    }, opts));
   } catch (err) {
     console.error(`[${opts.agentId}] Schema validation failed:`, (err as Error).message.split('\n')[0]);
     return null;
@@ -199,7 +154,7 @@ async function metricsAgent(question: string): Promise<AgentResult> {
       `(threshold: 2.0%). P99 latency is ${p99Latency}ms. CPU at ${(cpuUsage * 100).toFixed(0)}%. ` +
       `This exceeds normal operating parameters. Human review recommended before resuming batch processing.`,
     evidenceSource: 'prometheus:api-gateway',
-    evidenceExcerpt: `error_rate=0.023, p99_latency_ms=847, cpu_usage=0.78 (window: 5m, samples: 2)`,
+    evidenceClaim: `error_rate=0.023, p99_latency_ms=847, cpu_usage=0.78 (window: 5m, samples: 2)`,
     priority: 75, // High priority due to threshold breach
   });
 
@@ -236,7 +191,7 @@ async function logsAgent(question: string): Promise<AgentResult> {
       `DB_POOL_EXHAUSTED pattern suggests connection pool saturation on postgres-primary. ` +
       `CONN_TIMEOUT errors are consistent with a upstream or pool-saturation failure mode.`,
     evidenceSource: 'datadog:log-stream',
-    evidenceExcerpt: `last_5m_errors=${errorCount}, types=[${distinctErrors.join(',')}], ` +
+    evidenceClaim: `last_5m_errors=${errorCount}, types=[${distinctErrors.join(',')}], ` +
       `DB_POOL_EXHAUSTED_count=89, CONN_TIMEOUT_count=53`,
     priority: 80, // Highest priority — root cause signal
   });
@@ -273,7 +228,7 @@ async function auditAgent(question: string): Promise<AgentResult> {
       `No override events in the last 24 hours. ` +
       `Current session authority: observe. Escalation to approve mode is available.`,
     evidenceSource: 'audit-log:governance-events',
-    evidenceExcerpt: `last_approval=${lastApproval}, last_override=${lastOverride ?? 'none'}, ` +
+    evidenceClaim: `last_approval=${lastApproval}, last_override=${lastOverride ?? 'none'}, ` +
       `session_authority=observe`,
     priority: 30, // Context — lower priority than anomaly signals
   });

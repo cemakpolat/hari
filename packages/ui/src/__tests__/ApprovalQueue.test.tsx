@@ -1,8 +1,8 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
-  GovernedActionSchema, SituationalPerceptionSchema, hashAction, hashPerception, type DecisionRecord, type GovernedAction,
+  GovernedActionSchema, SituationalPerceptionSchema, hashAction, hashPerception, type DecisionRecord, type Effect, type GovernedAction,
 } from '@hari/core';
 import { ApprovalQueue } from '../components/ApprovalQueue';
 
@@ -18,7 +18,7 @@ const makeAction = (over: Record<string, unknown> = {}): GovernedAction =>
     ...over,
   });
 
-async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean } = {}) {
+async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean; effects?: Effect[] } = {}) {
   const action = opts.action ?? makeAction();
   const now = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -26,6 +26,7 @@ async function setup(opts: { action?: GovernedAction; me?: object; approvableInM
     perceptionId: ID, schemaVersion: '1.0.0', originatingQuestion: 'Can the 2019 invoices go?',
     scope: { systems: ['db'] }, submittedAt: now,
     evidence: [{ claim: 'No reads for 90 days', source: 'pg_stat', confidence: 0.4 }],
+    effects: opts.effects,
     recommendations: [{ action: 'Drop it', rationale: 'Frees 210 GB', confidence: 0.7 }],
     view: {
       situationId: ID, question: 'Can the 2019 invoices go?', answerSummary: 'Probably.', scope: { systems: ['db'] },
@@ -80,6 +81,19 @@ describe('ApprovalQueue', () => {
     expect(await screen.findByText('Parameters')).toBeInTheDocument();
     expect(screen.getAllByText(/invoices_2019/)[0]).toBeVisible();
     expect(screen.getByText('deploy-bot')).toBeInTheDocument();
+  });
+
+  it('shows what changes before and after, and says so when nothing was measured', async () => {
+    await setup({ effects: [
+      { what: 'table invoices\u202E_2019', before: '5000 rows', after: 'does not exist' },
+      { what: 'database file', before: '20.6 MB', after: '20.6 MB' },
+    ] });
+    expect(await screen.findByRole('row', { name: 'table invoices\\u202e_2019 5000 rows does not exist' })).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'database file 20.6 MB 20.6 MB (no change)' })).toBeInTheDocument();
+    cleanup();
+    await setup();
+    expect(await screen.findByText(/^Not measured/)).toBeInTheDocument();
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('shows the question, evidence, unknowns and recommendation separately', async () => {

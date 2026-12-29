@@ -69,9 +69,32 @@ test('Claude reads freely, but changes wait, and a rejection comes with its reas
     }
   };
 
+  // Refused before anyone is asked, and before the dry run could touch the real file
+  const change = (sql: string) => call('change', {
+    label: 'x', sql, question: 'Can this be done safely?', answer: 'Yes', confidence: 1, why: 'x',
+    evidence: [{ claim: 'x', source: 'x', confidence: 1 }], unknowns: [], affected: ['shop.db'], preconditions: [],
+  });
+  assert.match(await change(`ATTACH '${join(dir, 'x.db')}' AS real; DROP TABLE real.invoices_2019`), /^Not executed: ATTACH/);
+  assert.match(await change(`VACUUM/**/INTO '${join(dir, 'y.db')}'`), /^Not executed: ATTACH/);
+  assert.match(await change('DROP TABLE no_such_table'), /^Not executed: no such table/);
+  assert.match(await tables(), /invoices_2019/);
+
+  // A rename changes no row count, but must not look like no change
+  const rename = change('ALTER TABLE invoices RENAME COLUMN amount TO total');
+  const renamed = await nextRequest();
+  assert.deepEqual(renamed.perception.effects[0], { what: 'table invoices', before: '200 rows (id, amount, pdf)', after: '200 rows (id, total, pdf)' });
+  await bridge.rejectAction(renamed.action, { request: renamed });
+  assert.match(await rename, /^Not executed/);
+
   const first = drop();
   let request = await nextRequest();
   assert.equal(request.action.reversibility, 'irreversible');
+  const [table, file, ...others] = request.perception.effects;
+  assert.deepEqual(table, { what: 'table invoices_2019', before: '5000 rows (id, amount, pdf)', after: 'does not exist' });
+  assert.equal(file.what, 'database file');
+  assert.equal(file.after, file.before, 'SQLite does not shrink the file without VACUUM');
+  assert.deepEqual(others, []);
+  assert.match(await tables(), /invoices_2019/, 'the dry run used a copy');
   await bridge.rejectAction(request.action, { request, rationale: 'Finance must keep it until 2030' });
   assert.match(await first, /^Not executed: .*Finance must keep it until 2030$/);
   assert.match(await tables(), /invoices_2019/);

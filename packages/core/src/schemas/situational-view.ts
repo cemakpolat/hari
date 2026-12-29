@@ -144,6 +144,15 @@ export type SituationalViewInput = z.input<typeof SituationalViewSchema>;
 //   - agentId         which agent/model produced this
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** One thing an action changes: its state now, and after the action. */
+export const EffectSchema = z.object({
+  /** What changes, e.g. "table invoices_2019" */
+  what: z.string().min(1),
+  before: z.string(),
+  after: z.string(),
+});
+export type Effect = z.infer<typeof EffectSchema>;
+
 export const SituationalPerceptionSchema = z.object({
   /** Unique identifier for this perception submission */
   perceptionId: z.string().uuid(),
@@ -193,6 +202,13 @@ export const SituationalPerceptionSchema = z.object({
     source: z.string(),
     confidence: z.number().min(0).max(1),
   })).default([]),
+
+  /**
+   * What the proposed action changes, before and after, e.g. from a dry run.
+   * Fill it from code in the service that runs the action, never from text the
+   * model wrote: HARI cannot tell the two apart. Empty means not measured.
+   */
+  effects: z.array(EffectSchema).default([]),
 
   recommendations: z.array(z.object({
     action: z.string(),

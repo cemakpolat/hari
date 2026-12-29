@@ -39,6 +39,7 @@ export function makePerception(
     scope: { systems: ['db'] },
     submittedAt: now,
     evidence: [{ claim: 'No reads for 90 days', source: 'pg_stat', confidence: 0.9 }],
+    effects: [],
     recommendations: [],
     view: {
       situationId: randomUUID(),

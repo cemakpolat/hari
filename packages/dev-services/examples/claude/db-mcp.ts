@@ -6,11 +6,12 @@
  * the data through these two tools. See README.md next to this file.
  */
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { DatabaseSync } from 'node:sqlite';
-import { ApprovalGate, type GovernedActionInput, type SituationalPerceptionInput } from '@hari/core';
+import { ApprovalGate, type Effect, type GovernedActionInput, type SituationalPerceptionInput } from '@hari/core';
 
 const { AGENT_TOKEN, GOVERNANCE_PUBLIC_KEY, GOVERNANCE_URL = 'http://localhost:3005' } = process.env;
 if (!AGENT_TOKEN || !GOVERNANCE_PUBLIC_KEY) throw new Error('Set AGENT_TOKEN and GOVERNANCE_PUBLIC_KEY');
@@ -44,6 +45,49 @@ function query(sql: string): string {
   }
 }
 
+/** Rows and columns of every table, the definition of everything else, and the size of the file. */
+function state(db: DatabaseSync, file: string): Map<string, string> {
+  const found = new Map<string, string>();
+  for (const { type, name, sql } of db.prepare("SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'").all() as { type: string; name: string; sql: string }[]) {
+    const id = `"${name.replaceAll('"', '""')}"`;
+    const count = () => (db.prepare(`SELECT count(*) AS n FROM ${id}`).get() as { n: number }).n;
+    const columns = () => (db.prepare(`PRAGMA table_info(${id})`).all() as { name: string }[]).map((c) => c.name).join(', ');
+    found.set(`${type} ${name}`, type === 'table' ? `${count()} rows (${columns()})` : sql);
+  }
+  return found.set('database file', `${(statSync(file).size / 1e6).toFixed(1)} MB`);
+}
+
+/**
+ * What the SQL really does: run it on a throwaway copy and compare.
+ * ponytail: copies the whole file. For a large database, use a replica or a snapshot.
+ */
+function measure(sql: string): Effect[] {
+  // The only SQL that reaches other files, such as the real database. This runs before anyone approved it.
+  if (/\battach\b|\bvacuum\b[^]*\binto\b/i.test(sql)) throw new Error('ATTACH and VACUUM INTO are not allowed');
+  const dir = mkdtempSync(join(tmpdir(), 'hari-dry-run-'));
+  const copy = join(dir, 'copy.db');
+  try {
+    copyFileSync(DB, copy);
+    const db = new DatabaseSync(copy);
+    try {
+      const before = state(db, copy);
+      db.exec(sql);
+      const { n } = db.prepare('SELECT total_changes() AS n').get() as { n: number };
+      const after = state(db, copy);
+      const gone = 'does not exist';
+      const effects = [...new Set([...before.keys(), ...after.keys()])]
+        .map((what) => ({ what, before: before.get(what) ?? gone, after: after.get(what) ?? gone }))
+        // The file is always shown: that it stays the same size is worth knowing
+        .filter((e) => e.before !== e.after || e.what === 'database file');
+      return n > 0 ? [{ what: 'rows inserted, updated or deleted', before: '0', after: String(n) }, ...effects] : effects;
+    } finally {
+      db.close();
+    }
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+}
+
 const strings = { type: 'array', items: { type: 'string' } };
 const num = { type: 'number', minimum: 0, maximum: 1 };
 
@@ -71,6 +115,7 @@ type Change = { label: string; sql: string; question: string; answer: string; co
   evidence: SituationalPerceptionInput['evidence']; unknowns: string[]; affected: string[]; preconditions: GovernedActionInput['preconditions'] };
 
 async function change(a: Change): Promise<string> {
+  const effects = measure(a.sql); // also stops SQL that fails, before it takes anyone's time
   const now = new Date().toISOString();
   const scope = { systems: a.affected };
   const action: GovernedActionInput = {
@@ -81,7 +126,7 @@ async function change(a: Change): Promise<string> {
   };
   const perception: SituationalPerceptionInput = {
     perceptionId: randomUUID(), schemaVersion: '1.0.0', originatingQuestion: a.question, scope, submittedAt: now,
-    evidence: a.evidence, recommendations: [],
+    evidence: a.evidence, effects, recommendations: [],
     view: {
       situationId: randomUUID(), question: a.question, answerSummary: a.answer, scope, confidence: a.confidence, unknowns: a.unknowns,
       generatedAt: now, expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),

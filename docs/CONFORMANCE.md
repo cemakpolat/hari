@@ -170,7 +170,9 @@ the user interface. They hold for any client: web, chat or command line.
 Agents MUST NOT be able to approve. A changed action or perception MUST be a new
 request.
 
-**The client.** It MUST say that the content comes from the agent. It MUST make
+**The client.** It MUST say that the content comes from the agent and its service.
+It MUST show `effects` before and after, apart from the agent's evidence, and MUST
+say so if nothing was measured. It MUST make
 control, invisible and text-reordering characters visible in the action's
 parameters, and in all agent text if it writes to a terminal.
 

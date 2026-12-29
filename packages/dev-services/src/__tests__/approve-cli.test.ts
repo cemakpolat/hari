@@ -73,8 +73,11 @@ const isRejected = (reason?: string) => (err: unknown) =>
   err instanceof ApprovalDeniedError && err.status === 'rejected' && err.reason === reason;
 
 test('approving takes a reason, the wait and a confirmation; then the agent acts', async () => {
-  const { result } = await propose();
+  const { result } = await propose(makeAction(), makePerception({
+    perception: { effects: [{ what: 'table users_old', before: '12 rows', after: 'does not exist' }] },
+  }));
   const t = cli(ALICE);
+  await t.on('table users_old: 12 rows -> does not exist');
   await t.on('No reads for 90 days (source: pg_stat, 90% confident)');
   await t.on('Whether finance has an offline copy');
   await t.on('IRREVERSIBLE');

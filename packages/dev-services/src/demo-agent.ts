@@ -15,13 +15,13 @@ const gate = new ApprovalGate({ serverUrl, token, publicKey });
 
 function perceive(
   question: string, answerSummary: string, confidence: number,
-  rest: Pick<SituationalPerceptionInput, 'evidence' | 'recommendations'> & { unknowns: string[]; systems: string[] },
+  rest: Pick<SituationalPerceptionInput, 'evidence' | 'effects' | 'recommendations'> & { unknowns: string[]; systems: string[] },
 ): SituationalPerceptionInput {
   const now = Date.now();
   const scope = { systems: rest.systems };
   return {
     perceptionId: randomUUID(), schemaVersion: '1.0.0', originatingQuestion: question, scope,
-    submittedAt: new Date(now).toISOString(), evidence: rest.evidence, recommendations: rest.recommendations,
+    submittedAt: new Date(now).toISOString(), evidence: rest.evidence, effects: rest.effects, recommendations: rest.recommendations,
     view: {
       situationId: randomUUID(), question, answerSummary, scope, confidence, unknowns: rest.unknowns,
       generatedAt: new Date(now).toISOString(), expiresAt: new Date(now + 10 * 60_000).toISOString(),
@@ -48,6 +48,11 @@ const perceptions = [
     evidence: [
       { claim: 'The primary disk is 94% full', source: 'node exporter', confidence: 0.99 },
       { claim: 'No reads of invoices_2019 in 90 days', source: 'pg_stat_user_tables', confidence: 0.8 },
+    ],
+    // Made up, like the rest of this demo. examples/claude measures them with a dry run.
+    effects: [
+      { what: 'table invoices_2019', before: '1,204,311 rows', after: 'does not exist' },
+      { what: 'free disk space', before: '6%', after: '18%' },
     ],
     recommendations: [{ action: 'Drop invoices_2019', rationale: 'Frees 210 GB at once', confidence: 0.71 }],
     unknowns: ['Whether a verified backup exists', 'Whether finance must keep these invoices'],

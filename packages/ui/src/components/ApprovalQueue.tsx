@@ -235,7 +235,7 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
         return (
           <section key={requestId} aria-label={`Request: ${action.action.label}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.375rem', fontSize: '0.8rem', color: theme.colors.textSecondary }}>
-              <span>Requested by <strong>{requestedBy}</strong>. Everything below comes from the agent and is not verified.</span>
+              <span>Requested by <strong>{requestedBy}</strong>. Everything below comes from the agent or its service and is not verified by HARI.</span>
               <span>Expires in {timeLeft(expiresAt)}</span>
             </div>
             <PerceptionSummary perception={perception} />

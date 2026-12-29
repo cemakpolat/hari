@@ -42,8 +42,10 @@ folder (`node -p 'os.tmpdir()'`). `EXAMPLE_DB` sets another location.
 ## How it works
 
 `db-mcp.ts` offers Claude two tools. `query` opens the database read-only.
-`change` turns Claude's request into an action and a perception, and passes them
-to `ApprovalGate`, which runs the SQL only after an approval.
+`change` first runs the SQL on a throwaway copy of the database and compares the
+tables, rows and file size before and after. You see that comparison above
+Claude's own evidence. It then passes the action and the perception to
+`ApprovalGate`, which runs the SQL on the real database only after an approval.
 
 ## Using it for your own service
 
@@ -53,8 +55,13 @@ to `ApprovalGate`, which runs the SQL only after an approval.
   access.
 - **Let the service decide the risk.** It marks every change as irreversible,
   whatever Claude says.
+- **Measure, don't ask.** Fill `effects` from code, as `measure` does here. The dry
+  run executes SQL that nobody has approved yet, so it must not reach anything real:
+  this one refuses `ATTACH` and `VACUUM INTO`, which can touch other files. It shows
+  the state at the time of the request, which can change before the approval.
 - **Explain the fields in the tool description.** Without a definition, Claude
   reported conditions that it could not check as `unmet`, which blocks approval,
   instead of `unknown`.
 - **Approved does not mean solved.** In a test, dropping the table did not shrink
-  the file, because SQLite also needs a `VACUUM`. Ask the agent to check.
+  the file, because SQLite also needs a `VACUUM`. The comparison now shows this
+  before you decide: the file size does not change.

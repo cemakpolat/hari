@@ -71,7 +71,7 @@ export async function hashAction(action: GovernedActionInput): Promise<string> {
   return sha256(GovernedActionSchema.parse(action));
 }
 
-/** SHA-256 over the whole perception: question, evidence, unknowns, confidence, expiry, content. */
+/** SHA-256 over the whole perception: question, evidence, effects, unknowns, confidence, expiry, content. */
 export async function hashPerception(perception: SituationalPerceptionInput): Promise<string> {
   return sha256(SituationalPerceptionSchema.parse(perception));
 }

@@ -43,14 +43,17 @@ function section(title: string, items: string[], empty?: string): void {
 }
 
 function show({ action, perception, requestedBy, expiresAt }: PendingApprovalRequest): void {
-  const { view, evidence, recommendations } = perception;
+  const { view, evidence, effects, recommendations } = perception;
   const { impactScope: impact } = action;
   const optional = (label: string, value?: string) => (value ? [`${label}: ${value}`] : []);
 
   console.log(`\n${'='.repeat(60)}\nRequested by ${visibleText(requestedBy)}. Expires ${new Date(expiresAt).toLocaleTimeString()}.`);
-  console.log("Lines starting with '|' come from the agent and are not verified.");
+  console.log("Lines starting with '|' come from the agent or its service and are not verified by HARI.");
   section('QUESTION', [perception.originatingQuestion]);
   section('ANSWER', [`${view.answerSummary ?? '(none)'} (${percent(view.confidence)})`]);
+  section('WHAT CHANGES (measured by the service that runs the action)',
+    effects.map((e) => `${e.what}: ${e.before} -> ${e.after}${e.before === e.after ? ' (no change)' : ''}`),
+    "Not measured. You only have the agent's word for it.");
   section('EVIDENCE', evidence.map((e) => `${e.claim} (source: ${e.source}, ${percent(e.confidence)})`));
   section('NOT KNOWN', view.unknowns, 'The agent lists no unknowns.');
   section('ASSUMED', view.assumptions);

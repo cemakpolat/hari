@@ -31,7 +31,6 @@
  *   phi3:mini             — smallest footprint, adequate for simple queries
  */
 
-import { randomUUID } from 'crypto';
 import {
   SituationalPerceptionSchema,
   LLMValidationError,
@@ -41,6 +40,7 @@ import {
   assertPerceptionNotExpired,
 } from '@hari/core';
 import type { SituationalPerception, AuthorityMode } from '@hari/core';
+import { ANSWER_SCHEMA, INSTRUCTIONS, toPerception, type Answer } from '../shared/perception.js';
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
@@ -49,74 +49,12 @@ const OLLAMA_MODEL = process.env['OLLAMA_MODEL'] ?? 'llama3.2:latest';
 const AUTHORITY_MODE: AuthorityMode = 'observe';
 
 // ── System prompt ─────────────────────────────────────────────────────────────
-// Note: smaller/local models are less reliable at JSON compliance.
-// The prompt is intentionally more explicit than the OpenAI version.
+// The schema is also sent as `format`, which makes Ollama enforce it.
 
-function buildSystemPrompt(question: string): string {
-  const now = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString(); // +10 min (shorter for local)
-  const perceptionId = randomUUID();
-  const situationId  = randomUUID();
-  const contractId   = randomUUID();
-  const messageId    = randomUUID();
-  const evidenceId   = randomUUID();
+const SYSTEM_PROMPT = `${INSTRUCTIONS}
 
-  return `You are a system intelligence agent. Respond ONLY with the JSON below.
-No extra text. No markdown. No explanation. Only the JSON object.
-
-Replace all <FILL> with your actual answer.
-
-{
-  "perceptionId": "${perceptionId}",
-  "schemaVersion": "1.0.0",
-  "originatingQuestion": ${JSON.stringify(question)},
-  "generatedAt": "${now}",
-  "agentId": "ollama-agent:${OLLAMA_MODEL}",
-  "view": {
-    "situationId": "${situationId}",
-    "question": ${JSON.stringify(question)},
-    "scope": {
-      "systems": ["<FILL: name of system(s) this addresses>"],
-      "timeWindow": "PT10M",
-      "riskLevel": "<FILL: low|medium|high|critical>"
-    },
-    "confidence": <FILL: number 0.3–0.8, never use 0.99 or 1.0>,
-    "unknowns": ["<FILL: what you genuinely don't know>"],
-    "assumptions": ["<FILL: what you are assuming>"],
-    "generatedAt": "${now}",
-    "expiresAt": "${expiresAt}",
-    "status": "active",
-    "renderContract": {
-      "id": "${contractId}",
-      "version": "1.0.0",
-      "domain": "operations",
-      "type": "chat",
-      "confidence": <FILL: same number as above>,
-      "density": "operator",
-      "primaryGoal": "<FILL: one sentence, what should the human understand>",
-      "data": {
-        "messages": [
-          {
-            "id": "${messageId}",
-            "role": "agent",
-            "content": "<FILL: your direct answer to the question>",
-            "timestamp": "${now}"
-          }
-        ]
-      }
-    }
-  },
-  "evidence": [
-    {
-      "source": "<FILL: system or data source name>",
-      "excerpt": "<FILL: the specific data point or observation>",
-      "timestamp": "${now}",
-      "confidence": <FILL: number 0.3–0.8>
-    }
-  ],
-  "recommendations": []
-}`;
-}
+Respond with only a JSON object that follows this JSON Schema:
+${JSON.stringify(ANSWER_SCHEMA)}`;
 
 // ── Ollama health check ───────────────────────────────────────────────────────
 
@@ -143,9 +81,10 @@ async function callOllama(question: string): Promise<string> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: OLLAMA_MODEL,
-      system: buildSystemPrompt(question),
+      system: SYSTEM_PROMPT,
       prompt: `Answer this question as JSON: ${question}`,
       stream: false,
+      format: ANSWER_SCHEMA,
       options: {
         temperature: 0.1,  // Very low — JSON must be deterministic
         num_predict: 1200,
@@ -230,7 +169,9 @@ async function perceive(question: string): Promise<SituationalPerception | null>
   // 4. Validate with SituationalPerceptionSchema
   //    Local models are less reliable — STRICT is still used. Bad output = no render.
   try {
-    const perception = SituationalPerceptionSchema.parse(json);
+    const perception = SituationalPerceptionSchema.parse(
+      toPerception(json as Answer, { question, agentId: `ollama-agent:${OLLAMA_MODEL}`, expiresInMs: 10 * 60_000 }),
+    );
 
     // 5. Dev-mode misuse checks
     checkPerceptionMisuse(
@@ -265,6 +206,7 @@ function render(perception: SituationalPerception, authorityMode: AuthorityMode)
   console.log(`QUESTION    : ${perception.originatingQuestion}`);
   console.log(`MODEL       : ${OLLAMA_MODEL} (local)`);
   console.log(`AUTHORITY   : ${authorityMode.toUpperCase()}`);
+  console.log(`ANSWER      : ${view.answerSummary}`);
   console.log(`CONFIDENCE  : ${(view.confidence * 100).toFixed(0)}%`);
   console.log(`SYSTEMS     : ${view.scope.systems.join(', ')}`);
   console.log(`EXPIRES     : ${view.expiresAt ?? `on: ${view.invalidationCondition}`}`);
