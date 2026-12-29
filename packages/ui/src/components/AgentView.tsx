@@ -30,17 +30,20 @@ export function AgentView({ perception }: { perception: SituationalPerception })
   if (Object.keys(data).length === 0) return null;
 
   return (
-    <section aria-label="The agent's own view" style={{
+    <details aria-label="The agent's own view" style={{
       padding: '0.75rem', marginBottom: '0.5rem', fontSize: '0.8rem', overflowWrap: 'anywhere', overflowX: 'auto',
       color: theme.colors.text, border: `1px dashed ${theme.colors.border}`, borderRadius: theme.radius.md,
     }}>
-      <div style={{ marginBottom: '0.5rem', fontSize: '0.75rem', color: theme.colors.textSecondary }}>
+      {/* Folded away: it is the agent's choice, neither a measured fact nor needed to decide */}
+      <summary style={{ cursor: 'pointer', fontSize: '0.75rem', color: theme.colors.textSecondary }}>
         <strong>The agent&apos;s own view.</strong> The agent chose what to show here. Not verified.
-      </div>
+      </summary>
       {/* A new request must not inherit the error of the last one */}
+      <div style={{ marginTop: '0.5rem' }}>
       <IntentErrorBoundary key={renderContract.intentId}>
         {renderContract.type === 'timeline' ? <TimelineRenderer data={data} /> : <DataFields data={data} />}
       </IntentErrorBoundary>
-    </section>
+      </div>
+    </details>
   );
 }
