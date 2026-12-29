@@ -23,7 +23,7 @@
 | Document | Description | Lines |
 |---|---|---|
 | [DEVELOPER_GUIDE.md](../../DEVELOPER_GUIDE.md) | Component integration, authority hierarchies, agent design | 525 |
-| [INTEGRATION_GUIDE.md](../../INTEGRATION_GUIDE.md) | Backend wiring — LLM prompts, transports, deployment | 529 |
+| [INTEGRATION_GUIDE.md](../INTEGRATION_GUIDE.md) | Backend wiring — LLM prompts, transports, deployment | 529 |
 
 ## Protocol Specifications
 
@@ -56,6 +56,6 @@
 3. **[WHY-HARI.md](../../WHY-HARI.md)** — Why HARI exists
 4. **[HARI_DOCTRINE.md](../../HARI_DOCTRINE.md)** — The governance philosophy
 5. **[DEVELOPER_GUIDE.md](../../DEVELOPER_GUIDE.md)** — Integrate HARI into your codebase
-6. **[INTEGRATION_GUIDE.md](../../INTEGRATION_GUIDE.md)** — Wire up a real backend and LLM
+6. **[INTEGRATION_GUIDE.md](../INTEGRATION_GUIDE.md)** — Wire up a real backend and LLM
 7. **[PERCEPTION-CONTRACT.md](../PERCEPTION-CONTRACT.md)** — The formal spec your agent must satisfy
 8. **[ANTI-PATTERNS.md](../../ANTI-PATTERNS.md)** — What NOT to do
