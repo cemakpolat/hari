@@ -4,6 +4,7 @@ import {
   getUnknownPreconditions,
   hasAuthority,
   isViewExpired,
+  requiresRationale,
   getAuthorityCapabilities,
   AUTHORITY_HIERARCHY,
   type GovernedAction,
@@ -53,6 +54,8 @@ export interface GovernedActionPanelProps {
   currentAuthority: AuthorityMode;
   /** The view this action belongs to. Approval is blocked once it has expired. */
   view?: Pick<SituationalView, 'status' | 'expiresAt'>;
+  /** Earliest time (ms since epoch) at which the server accepts an approval */
+  approvableAt?: number;
   /** Called when the human makes a decision */
   onDecision: (outcome: DecisionOutcome, rationale?: string) => void;
   /** Called when escalation is needed */
@@ -71,6 +74,7 @@ export function GovernedActionPanel({
   governedAction,
   currentAuthority,
   view,
+  approvableAt = 0,
   onDecision,
   onEscalate,
   compact = false,
@@ -90,9 +94,9 @@ export function GovernedActionPanel({
   const canApprove = hasAuthority(currentAuthority, governedAction.requiredAuthority);
   const unmet = getUnmetPreconditions(governedAction);
   const unknown = getUnknownPreconditions(governedAction);
-  const needsRationale = governedAction.reversibility === 'irreversible' || unknown.length > 0;
+  const needsRationale = requiresRationale(governedAction);
   const expired = view ? isViewExpired(view) : false;
-  // Same rule as getPreconditionBlocker(): override bypasses unmet preconditions
+  // Same rule as getApprovalBlocker(): override bypasses unmet preconditions
   const approveBlocked = expired || (unmet.length > 0 && currentAuthority !== 'override');
   const revStyle = REVERSIBILITY_STYLES[governedAction.reversibility];
 
@@ -103,14 +107,24 @@ export function GovernedActionPanel({
 
   // Re-render when the view expires while on screen
   const expiresAt = view?.expiresAt;
-  const [, recheckExpiry] = React.useReducer((n: number) => n + 1, 0);
+  const [, rerender] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
     if (!expiresAt || expired) return;
     // +1: isViewExpired is strict. Capped at setTimeout's maximum of ~24.8 days.
     const ms = Math.min(new Date(expiresAt).getTime() - Date.now() + 1, 2 ** 31 - 1);
-    const timer = setTimeout(recheckExpiry, Math.max(0, ms));
+    const timer = setTimeout(rerender, Math.max(0, ms));
     return () => clearTimeout(timer);
   }, [expiresAt, expired]);
+
+  // Count down to approvableAt. No dependency list: each render schedules the next tick.
+  const waitMs = Math.max(0, approvableAt - Date.now());
+  React.useEffect(() => {
+    if (!confirming || waitMs === 0) return;
+    const timer = setTimeout(rerender, Math.min(waitMs, 1000));
+    return () => clearTimeout(timer);
+  });
+  const ready = delayReady && waitMs === 0;
+  const waitSeconds = Math.max(remaining, Math.ceil(waitMs / 1000));
 
   // Confirmation delay timer
   React.useEffect(() => {
@@ -138,7 +152,7 @@ export function GovernedActionPanel({
   const handleDecision = (outcome: DecisionOutcome) => {
     // Timers can lag (background tab, sleep), so check again at click time
     if (outcome === 'approved' && view && isViewExpired(view)) {
-      recheckExpiry();
+      rerender();
       return;
     }
     onDecision(outcome, rationale || undefined);
@@ -492,7 +506,7 @@ export function GovernedActionPanel({
               <button
                 onClick={() => handleDecision('approved')}
                 disabled={
-                  !delayReady ||
+                  !ready ||
                   approveBlocked ||
                   (needsRationale && !rationale.trim())
                 }
@@ -504,14 +518,14 @@ export function GovernedActionPanel({
                   color: '#fff',
                   fontWeight: 600,
                   fontSize: '0.8rem',
-                  cursor: delayReady ? 'pointer' : 'not-allowed',
-                  opacity: delayReady ? 1 : 0.5,
+                  cursor: ready ? 'pointer' : 'not-allowed',
+                  opacity: ready ? 1 : 0.5,
                 }}
               >
-                {delayReady
+                {ready
                   ? 'Yes, approve'
-                  : remaining > 0
-                    ? `Wait ${remaining}s…`
+                  : waitSeconds > 0
+                    ? `Wait ${waitSeconds}s…`
                     : 'Wait…'}
               </button>
               <button

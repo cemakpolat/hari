@@ -2,7 +2,8 @@
  * Asks for two approvals and waits, to try out the approval screen.
  * Executes nothing real. Usage: AGENT_TOKEN=... pnpm run dev:agent
  */
-import { ApprovalDeniedError, ApprovalGate, type GovernedActionInput } from '@hari/core';
+import { randomUUID } from 'node:crypto';
+import { ApprovalDeniedError, ApprovalGate, type GovernedActionInput, type SituationalPerceptionInput } from '@hari/core';
 
 const serverUrl = process.env.GOVERNANCE_URL ?? 'http://localhost:3005';
 const token = process.env.AGENT_TOKEN;
@@ -11,6 +12,47 @@ if (!token) throw new Error('Set AGENT_TOKEN to an agent token from GOVERNANCE_T
 // Demo only: a real executor has the public key in its configuration
 const { publicKey } = (await (await fetch(`${serverUrl}/api/approvals/key`)).json()) as { publicKey: string };
 const gate = new ApprovalGate({ serverUrl, token, publicKey });
+
+function perceive(
+  question: string, answerSummary: string, confidence: number,
+  rest: Pick<SituationalPerceptionInput, 'evidence' | 'recommendations'> & { unknowns: string[]; systems: string[] },
+): SituationalPerceptionInput {
+  const now = Date.now();
+  const scope = { systems: rest.systems };
+  return {
+    perceptionId: randomUUID(), schemaVersion: '1.0.0', originatingQuestion: question, scope,
+    submittedAt: new Date(now).toISOString(), evidence: rest.evidence, recommendations: rest.recommendations,
+    view: {
+      situationId: randomUUID(), question, answerSummary, scope, confidence, unknowns: rest.unknowns,
+      generatedAt: new Date(now).toISOString(), expiresAt: new Date(now + 10 * 60_000).toISOString(),
+      renderContract: {
+        version: '1.0.0', intentId: randomUUID(), type: 'diagnostic_overview', domain: 'cloudops',
+        primaryGoal: question, confidence, data: {},
+      },
+    },
+  };
+}
+
+const perceptions = [
+  perceive('Is the eu-payments cluster at risk, and what is the safest fix?', 'Yes. At this rate reads go stale in about 4 minutes.', 0.84, {
+    systems: ['eu-payments'],
+    evidence: [
+      { claim: 'Replication lag on db-3 rose from 120 ms to 480 ms in 8 minutes', source: 'postgres exporter', confidence: 0.97 },
+      { claim: 'db-2 lag is steady at 40 ms', source: 'postgres exporter', confidence: 0.97 },
+    ],
+    recommendations: [{ action: 'Restart db-3', rationale: 'Clears the stuck replay process', confidence: 0.84 }],
+    unknowns: ['Cache hit ratio: no data for the last 2 minutes'],
+  }),
+  perceive('Can invoices_2019 be dropped to free space on the primary?', 'Probably. Nothing has read it recently, but the backup is not confirmed.', 0.71, {
+    systems: ['billing', 'reporting'],
+    evidence: [
+      { claim: 'The primary disk is 94% full', source: 'node exporter', confidence: 0.99 },
+      { claim: 'No reads of invoices_2019 in 90 days', source: 'pg_stat_user_tables', confidence: 0.8 },
+    ],
+    recommendations: [{ action: 'Drop invoices_2019', rationale: 'Frees 210 GB at once', confidence: 0.71 }],
+    unknowns: ['Whether a verified backup exists', 'Whether finance must keep these invoices'],
+  }),
+];
 
 const actions: GovernedActionInput[] = [
   {
@@ -34,11 +76,10 @@ const actions: GovernedActionInput[] = [
   },
 ];
 
-const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
-await Promise.all(actions.map(async (action) => {
+await Promise.all(actions.map(async (action, i) => {
   console.log(`[agent] waiting for approval: ${action.action.label}`);
   try {
-    await gate.run(action, expiresAt, (a) => console.log(`[agent] approved, would now run: ${a.action.label}`, a.action.payload));
+    await gate.run(action, perceptions[i], (a) => console.log(`[agent] approved, would now run: ${a.action.label}`, a.action.payload));
   } catch (err) {
     if (!(err instanceof ApprovalDeniedError)) throw err;
     console.log(`[agent] not running ${action.action.label}: ${err.status}`);

@@ -1,4 +1,4 @@
-import type { SituationalView } from '../schemas/situational-view';
+import type { SituationalPerception, SituationalView } from '../schemas/situational-view';
 import type { AuthorityMode } from '../schemas/authority';
 import type { DecisionRecord, GovernedAction } from '../schemas/governed-action';
 
@@ -102,9 +102,13 @@ export interface GovernanceIdentity {
 export interface PendingApprovalRequest {
   requestId: string;
   action: GovernedAction;
+  /** What the agent wants the decision to be based on */
+  perception: SituationalPerception;
   requestedBy: string;
   requestedAt: string;
   expiresAt: string;
+  /** How long until the server accepts an approval from you. Starts when you first fetch the request. */
+  approvableInMs: number;
 }
 
 export interface GovernanceAuditClientOptions {

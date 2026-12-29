@@ -9,26 +9,31 @@ import {
   GovernedActionSchema,
   MockAgentBridge,
   hashAction,
+  hashPerception,
   type DecisionRecord,
   type GovernedAction,
+  type SituationalPerception,
 } from '@hari/core';
-import { loadSigningKey } from '../approvals.js';
-import { start, stopAll } from './server.js';
+import { loadIrreversibleDelay, loadSigningKey } from '../approvals.js';
+import { makePerception, start, stopAll } from './server.js';
 
 const ALICE = 'alice-token-0123456789';
 const IVAN = 'ivan-token-0123456789';
 const BOT = 'bot-token-0123456789';
 const OTHER_BOT = 'other-bot-token-0123456789';
+const OLGA = 'olga-token-0123456789';
+const TOKENS = JSON.stringify({
+  [ALICE]: { id: 'alice', maxAuthority: 'approve' },
+  [OLGA]: { id: 'olga', maxAuthority: 'override' },
+  [IVAN]: { id: 'ivan', maxAuthority: 'intervene' },
+  [BOT]: { id: 'bot', role: 'agent' },
+  [OTHER_BOT]: { id: 'other-bot', role: 'agent' },
+});
 let url = '';
 let publicKey = '';
 
 before(async () => {
-  url = await start(JSON.stringify({
-    [ALICE]: { id: 'alice', maxAuthority: 'approve' },
-    [IVAN]: { id: 'ivan', maxAuthority: 'intervene' },
-    [BOT]: { id: 'bot', role: 'agent' },
-    [OTHER_BOT]: { id: 'other-bot', role: 'agent' },
-  }));
+  url = await start(TOKENS, { GOVERNANCE_IRREVERSIBLE_DELAY_MS: '0' });
   ({ publicKey } = (await (await fetch(`${url}/api/approvals/key`)).json()) as { publicKey: string });
 });
 after(stopAll);
@@ -48,8 +53,8 @@ const soon = (ms = 60_000) => new Date(Date.now() + ms).toISOString();
 const gate = (token = BOT, key = publicKey) =>
   new ApprovalGate({ serverUrl: url, token, publicKey: key, pollIntervalMs: 20 });
 
-const api = async (method: string, path: string, token: string, body?: unknown) => {
-  const res = await fetch(url + path, {
+const api = async (method: string, path: string, token: string, body?: unknown, base = url) => {
+  const res = await fetch(base + path, {
     method,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     body: body === undefined ? undefined : JSON.stringify(body),
@@ -57,21 +62,36 @@ const api = async (method: string, path: string, token: string, body?: unknown) 
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 };
 
-/** Post a decision about `shown`, the action the human saw. */
+/** Submit an action the way an agent does. */
+const submit = async (action: GovernedAction, perception = makePerception()) =>
+  ({ requestId: await gate().request(action, perception), perception });
+
+/** Read the request, then post a decision about what was `shown`. Returns the HTTP status. */
 const decide = async (
-  requestId: string, shown: GovernedAction, over: Partial<DecisionRecord> = {}, token = ALICE,
+  { requestId, perception }: { requestId: string; perception: SituationalPerception },
+  shown: GovernedAction, over: Partial<DecisionRecord> = {}, token = ALICE, base = url,
+) => {
+  await api('GET', `/api/requests/${requestId}`, token, undefined, base);
+  return post(requestId, perception, shown, over, token, base);
+};
+
+const post = async (
+  requestId: string, perception: SituationalPerception, shown: GovernedAction,
+  over: Partial<DecisionRecord> = {}, token = ALICE, base = url,
 ) =>
   (await api('POST', '/api/decisions', token, {
     decisionId: randomUUID(),
     governedActionId: shown.action.id,
     requestId,
     actionHash: await hashAction(shown),
+    perceptionHash: await hashPerception(perception),
     outcome: 'approved',
     decidedAt: 'approve',
     deciderId: 'alice',
+    rationale: 'Checked',
     timestamp: new Date().toISOString(),
     ...over,
-  })).status;
+  }, base)).status;
 
 const bridge = () =>
   new GovernanceAgentBridge({
@@ -94,24 +114,24 @@ const waitForRequest = async (table: string) => {
 
 /** An approval for `action`, ready to redeem. */
 const approvedFor = async (action: GovernedAction) => {
-  const expiresAt = soon();
-  const requestId = await gate().request(action, expiresAt);
-  assert.equal(await decide(requestId, action), 201);
-  return gate().waitForApproval(requestId, expiresAt);
+  const request = await submit(action);
+  assert.equal(await decide(request, action), 201);
+  return gate().waitForApproval(request.requestId, soon());
 };
 
 test('the action runs only after a human approves, with the approved payload', async () => {
   const action = makeAction({}, 'happy-path');
   const ran: unknown[] = [];
-  const running = gate().run(action, soon(), (a) => { ran.push(a.action.payload); return 'done'; });
+  const running = gate().run(action, makePerception(), (a) => { ran.push(a.action.payload); return 'done'; });
   const request = await waitForRequest('happy-path');
   await new Promise((r) => setTimeout(r, 100));
   assert.deepEqual(ran, [], 'must wait');
 
   action.action.payload = { table: 'users' }; // changed while the human is deciding
   await bridge().approveAction(request.action, {
-    view: { status: 'active', expiresAt: request.expiresAt },
-    requestId: request.requestId,
+    view: request.perception.view,
+    request,
+    rationale: 'Backup checked',
   });
   assert.equal(await running, 'done');
   assert.deepEqual(ran, [{ table: 'happy-path' }]);
@@ -119,14 +139,14 @@ test('the action runs only after a human approves, with the approved payload', a
 
 test('a rejected or expired request never runs', async () => {
   const mustNotRun = () => assert.fail('executed');
-  const rejected = gate().run(makeAction({}, 'rejected'), soon(), mustNotRun);
+  const rejected = gate().run(makeAction({}, 'rejected'), makePerception(), mustNotRun);
   const outcome = assert.rejects(rejected, (e) => e instanceof ApprovalDeniedError && e.status === 'rejected');
   const request = await waitForRequest('rejected');
-  await bridge().rejectAction(request.action, { requestId: request.requestId });
+  await bridge().rejectAction(request.action, { request });
   await outcome;
 
   await assert.rejects(
-    gate().run(makeAction({}, 'expired'), soon(150), mustNotRun),
+    gate().run(makeAction({}, 'expired'), makePerception({ expiresAt: soon(150) }), mustNotRun),
     (e) => e instanceof ApprovalDeniedError && e.status === 'expired',
   );
 });
@@ -165,11 +185,71 @@ test('tampered and self-signed approvals are refused by executor and server', as
   }
 });
 
-test('an agent cannot show the human one action and request another', async () => {
-  const requestId = await gate().request(makeAction({}, 'users'), soon());
-  assert.equal(await decide(requestId, makeAction({}, 'users_old')), 409);
-  assert.equal(await decide(requestId, makeAction({}, 'users'), { actionHash: undefined }), 409);
-  assert.equal((await api('GET', `/api/requests/${requestId}`, BOT)).body.status, 'pending');
+test('an agent cannot show the human one thing and submit another', async () => {
+  const action = makeAction({}, 'users');
+  const request = await submit(action);
+  assert.equal(await decide(request, makeAction({}, 'users_old')), 409, 'other action');
+  assert.equal(await decide(request, action, { actionHash: undefined }), 409, 'no action hash');
+  const rosier = { ...request.perception, view: { ...request.perception.view, unknowns: [] } };
+  assert.equal(await decide({ ...request, perception: rosier }, action), 409, 'an unknown was hidden');
+  assert.equal(await decide(request, action, { perceptionHash: undefined }), 409, 'no perception hash');
+  assert.equal((await api('GET', `/api/requests/${request.requestId}`, BOT)).body.status, 'pending');
+});
+
+test('the server refuses requests without a sound basis for a decision', async () => {
+  const cases: [string, SituationalPerception, RegExp][] = [
+    ['no evidence', makePerception({ perception: { evidence: [] } }), /evidence/],
+    ['no question', makePerception({ perception: { originatingQuestion: 'dashboard' } }), /originatingQuestion/],
+    ['only a condition', makePerception({ view: { expiresAt: undefined, invalidationCondition: 'Lag drops' } }), /expiresAt/],
+    ['already expired', makePerception({ expiresAt: soon(-1000) }), /in the past/],
+    ['hypothetical', makePerception({ view: { status: 'hypothetical' } }), /status/],
+  ];
+  for (const [name, perception, reason] of cases) {
+    const res = await api('POST', '/api/requests', BOT, { action: makeAction(), perception });
+    assert.equal(res.status, 400, name);
+    assert.match(String(res.body.error), reason, name);
+  }
+  const broken = makePerception();
+  broken.view.renderContract = { ...broken.view.renderContract, type: 'chat', data: { nonsense: true } };
+  assert.equal((await api('POST', '/api/requests', BOT, { action: makeAction(), perception: broken })).status, 400);
+});
+
+test('the record holds what the server knows, not what the client claims', async () => {
+  const action = makeAction();
+  const request = await submit(action);
+  const decisionId = randomUUID();
+  assert.equal(await decide(request, action, { decisionId, perceptionId: randomUUID(), deliberationTimeMs: 9e6 }), 201);
+  const { decision } = (await api('GET', `/api/decisions/${decisionId}`, ALICE)).body as { decision: DecisionRecord };
+  assert.equal(decision.perceptionId, request.perception.perceptionId);
+  assert.equal(decision.situationId, request.perception.view.situationId);
+  assert.equal(decision.perceptionHash, await hashPerception(request.perception));
+  assert.ok((decision.deliberationTimeMs as number) < 60_000);
+});
+
+test('nobody approves a request they were not given, or too early', async () => {
+  const base = await start(TOKENS, { GOVERNANCE_IRREVERSIBLE_DELAY_MS: '700' });
+  const action = makeAction();
+  const perception = makePerception();
+  const { requestId } = (await api('POST', '/api/requests', BOT, { action, perception }, base)).body as { requestId: string };
+  const approve = (token = ALICE, over = {}) => post(requestId, perception, action, over, token, base);
+
+  assert.equal(await approve(), 409, 'never shown');
+  const shown = await api('GET', `/api/requests/${requestId}`, ALICE, undefined, base);
+  assert.ok((shown.body.approvableInMs as number) > 0);
+  assert.equal(await approve(), 409, 'too early');
+  assert.equal(await approve(ALICE, { outcome: 'deferred' }), 201, 'only approval has to wait');
+  await new Promise((r) => setTimeout(r, 750));
+  // Alice's reading time does not count for Olga
+  assert.equal(await approve(OLGA, { deciderId: 'olga', decidedAt: 'override' }), 409);
+  assert.equal(await approve(), 201);
+});
+
+test('an agent can ask for a longer wait, also for reversible actions', async () => {
+  const safety = { confidence: 0.9, reversible: true, riskLevel: 'low', confirmationDelay: 60_000 };
+  const base = makeAction({ reversibility: 'fully_reversible' });
+  const action = makeAction({ reversibility: 'fully_reversible', action: { ...base.action, safety } });
+  assert.equal(await decide(await submit(action), action), 409);
+  assert.equal(await decide(await submit(base), base, { rationale: undefined }), 201);
 });
 
 test('a token shows whose it is', async () => {
@@ -180,50 +260,59 @@ test('a token shows whose it is', async () => {
 
 test('agents and people keep to their roles', async () => {
   const action = makeAction();
-  const requestId = await gate().request(action, soon());
-  assert.equal(await decide(requestId, action, { deciderId: 'bot' }, BOT), 403, 'agent approves itself');
+  const request = await submit(action);
+  const { requestId } = request;
+  assert.equal(await decide(request, action, { deciderId: 'bot' }, BOT), 403, 'agent approves itself');
   assert.equal((await api('GET', '/api/requests', BOT)).status, 403, 'agent lists all requests');
-  assert.equal((await api('POST', '/api/requests', ALICE, { action, expiresAt: soon() })).status, 403, 'person requests');
+  assert.equal((await api('POST', '/api/requests', ALICE, { action, perception: request.perception })).status, 403, 'person requests');
   assert.equal((await fetch(`${url}/api/requests/${requestId}`)).status, 401, 'no token');
 
-  assert.equal(await decide(requestId, action), 201);
+  assert.equal(await decide(request, action), 201);
   assert.equal((await api('GET', `/api/requests/${requestId}`, OTHER_BOT)).status, 404, 'other agent reads it');
   assert.equal((await api('GET', `/api/requests/${requestId}`, ALICE)).body.approval, undefined, 'person sees the approval');
 });
 
-test('the server checks authority and preconditions itself', async () => {
+test('the server checks authority, preconditions and rationale itself', async () => {
   // The agent understates the required authority
   const weak = makeAction({ requiredAuthority: 'observe' });
-  const weakId = await gate().request(weak, soon());
-  assert.equal(await decide(weakId, weak, { deciderId: 'ivan', decidedAt: 'intervene' }, IVAN), 403);
+  assert.equal(await decide(await submit(weak), weak, { deciderId: 'ivan', decidedAt: 'intervene' }, IVAN), 403);
 
   const strict = makeAction({ requiredAuthority: 'override' });
-  assert.equal(await decide(await gate().request(strict, soon()), strict), 403);
+  assert.equal(await decide(await submit(strict), strict), 403);
 
   const unmet = makeAction({ preconditions: [{ description: 'backup', status: 'unmet' }] });
-  assert.equal(await decide(await gate().request(unmet, soon()), unmet, { rationale: 'please' }), 409);
+  const unmetRequest = await submit(unmet);
+  assert.equal(await decide(unmetRequest, unmet), 409);
+  const override = { deciderId: 'olga', decidedAt: 'override' as const };
+  assert.equal(await decide(unmetRequest, unmet, { ...override, rationale: undefined }, OLGA), 409);
+  assert.equal(await decide(unmetRequest, unmet, override, OLGA), 201);
 
-  const unknown = makeAction({ preconditions: [{ description: 'backup', status: 'unknown' }] });
-  const unknownId = await gate().request(unknown, soon());
-  assert.equal(await decide(unknownId, unknown), 409);
-  assert.equal(await decide(unknownId, unknown, { rationale: 'Checked by hand' }), 201);
+  const unknown = makeAction({ reversibility: 'fully_reversible', preconditions: [{ description: 'backup', status: 'unknown' }] });
+  assert.equal(await decide(await submit(unknown), unknown, { rationale: undefined }), 409);
+  const irreversible = makeAction();
+  assert.equal(await decide(await submit(irreversible), irreversible, { rationale: ' ' }), 409);
 });
 
 test('a request is decided once; deferring keeps it open', async () => {
   const action = makeAction();
-  const requestId = await gate().request(action, soon());
-  assert.equal(await decide(requestId, action, { outcome: 'deferred' }), 201);
-  assert.equal(await decide(requestId, action, { modifications: { table: 'x' } }), 400);
-  assert.equal(await decide(requestId, action, { outcome: 'rejected' }), 201);
-  assert.equal(await decide(requestId, action), 409);
-  assert.equal(await decide(randomUUID(), action), 404);
+  const request = await submit(action);
+  assert.equal(await decide(request, action, { outcome: 'deferred' }), 201);
+  assert.equal(await decide(request, action, { modifications: { table: 'x' } }), 400);
+  assert.equal(await decide(request, action, { outcome: 'rejected' }), 201);
+  assert.equal(await decide(request, action), 409);
+  assert.equal(await decide({ ...request, requestId: randomUUID() }, action), 404);
 });
 
 test('an expired request cannot be approved', async () => {
   const action = makeAction();
-  const requestId = await gate().request(action, soon(100));
-  await new Promise((r) => setTimeout(r, 150));
-  assert.equal(await decide(requestId, action), 409);
+  const request = await submit(action, makePerception({ expiresAt: soon(150) }));
+  await new Promise((r) => setTimeout(r, 200));
+  assert.equal(await decide(request, action), 409);
+});
+
+test('a bad delay setting stops startup', () => {
+  assert.equal(loadIrreversibleDelay(undefined), 10_000);
+  for (const raw of ['ten', '-1', '1.5']) assert.throws(() => loadIrreversibleDelay(raw), /GOVERNANCE_IRREVERSIBLE_DELAY_MS/);
 });
 
 test('a bad signing key stops startup without leaking it', () => {

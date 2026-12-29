@@ -7,27 +7,31 @@
  */
 import { createPrivateKey, createPublicKey, generateKeyPairSync, randomUUID, sign, type KeyObject } from 'node:crypto';
 import { z } from 'zod';
+import { isAgent, type Principal } from './governance-auth.js';
 import {
   GovernedActionSchema,
-  getPreconditionBlocker,
+  getApprovalBlocker,
   hasAuthority,
   hashAction,
+  hashPerception,
   verifyApproval,
   type ApprovalClaims,
   type DecisionRecord,
   type GovernedAction,
+  type SituationalPerception,
 } from '@hari/core';
 
 /** An approval must be used within this time, or before the request expires if that is sooner. */
 const APPROVAL_TTL_MS = 5 * 60_000;
 
-export const RequestBodySchema = z.object({ action: GovernedActionSchema, expiresAt: z.string().datetime() });
 export const RedeemBodySchema = z.object({ approval: z.string(), action: GovernedActionSchema });
 
 interface ApprovalRequest {
   requestId: string;
   action: GovernedAction;
   actionHash: string;
+  perception: SituationalPerception;
+  perceptionHash: string;
   requestedBy: string;
   requestedAt: string;
   expiresAt: string;
@@ -37,6 +41,8 @@ interface ApprovalRequest {
   approval?: string;
   redeemedAt?: string;
   redeemedBy?: string;
+  /** Person ID → when the server first sent them this request (ms) */
+  shownAt: Map<string, number>;
 }
 
 export interface Refusal {
@@ -59,42 +65,69 @@ export function loadSigningKey(raw: string | undefined): KeyObject {
   return key;
 }
 
+/** GOVERNANCE_IRREVERSIBLE_DELAY_MS: minimum time between reading and approving an irreversible action. */
+export function loadIrreversibleDelay(raw: string | undefined): number {
+  if (!raw?.trim()) return 10_000;
+  const ms = Number(raw);
+  if (!Number.isInteger(ms) || ms < 0) throw new Error('GOVERNANCE_IRREVERSIBLE_DELAY_MS must be a whole number, 0 or more');
+  return ms;
+}
+
 export class ApprovalStore {
   private readonly requests = new Map<string, ApprovalRequest>();
   readonly publicKey: string;
 
-  constructor(private readonly key: KeyObject) {
+  constructor(private readonly key: KeyObject, private readonly irreversibleDelayMs: number) {
     this.publicKey = createPublicKey(key).export({ format: 'der', type: 'spki' }).toString('base64');
   }
 
-  async create(action: GovernedAction, expiresAt: string, requestedBy: string): Promise<ApprovalRequest> {
+  async create(action: GovernedAction, perception: SituationalPerception, requestedBy: string): Promise<ApprovalRequest> {
     const request: ApprovalRequest = {
       requestId: randomUUID(),
       action,
       actionHash: await hashAction(action),
+      perception,
+      perceptionHash: await hashPerception(perception),
       requestedBy,
       requestedAt: new Date().toISOString(),
-      expiresAt,
+      expiresAt: perception.view.expiresAt as string, // guaranteed by ApprovalRequestSchema
       status: 'pending',
+      shownAt: new Map(),
     };
     this.requests.set(request.requestId, request);
     return request;
   }
 
-  /** The signed approval is included only for the agent that made the request. */
-  get(requestId: string, viewerId?: string) {
+  /**
+   * What `viewer` may see, or null. Only the requesting agent gets the signed
+   * approval. For a person this counts as being shown the request.
+   */
+  get(requestId: string, viewer: Principal) {
     const request = this.requests.get(requestId);
-    if (!request) return null;
-    const { approval, ...rest } = request;
+    const agent = isAgent(viewer);
+    if (!request || (agent && request.requestedBy !== viewer.id)) return null;
+    if (!agent && !request.shownAt.has(viewer.id)) request.shownAt.set(viewer.id, Date.now());
+    const { approval, shownAt, ...rest } = request;
     return {
       ...rest,
       status: request.status === 'pending' && isPast(request.expiresAt) ? ('expired' as const) : request.status,
-      ...(approval && viewerId === request.requestedBy ? { approval } : {}),
+      ...(agent ? { approval } : { approvableInMs: this.waitMs(request, shownAt.get(viewer.id)) }),
     };
   }
 
-  listPending() {
-    return [...this.requests.keys()].map((id) => this.get(id)).filter((r) => r?.status === 'pending');
+  listPending(person: Principal) {
+    return [...this.requests.values()]
+      .filter((r) => r.status === 'pending' && !isPast(r.expiresAt))
+      .map((r) => this.get(r.requestId, person));
+  }
+
+  /** Time left before someone who was shown the request at `shownAt` may approve it. */
+  private waitMs({ action }: ApprovalRequest, shownAt = Date.now()): number {
+    const delay = Math.max(
+      action.action.safety?.confirmationDelay ?? 0,
+      action.reversibility === 'irreversible' ? this.irreversibleDelayMs : 0,
+    );
+    return Math.max(0, shownAt + delay - Date.now());
   }
 
   /** Why this decision cannot be applied to its request, or null if it can. */
@@ -104,6 +137,9 @@ export class ApprovalStore {
     if (!request) return { status: 404, error: 'Approval request not found' };
     if (record.actionHash !== request.actionHash || record.governedActionId !== request.action.action.id) {
       return { status: 409, error: 'The action you decided on is not the action that was requested' };
+    }
+    if (record.perceptionHash !== request.perceptionHash) {
+      return { status: 409, error: 'The perception you decided on is not the one that was submitted' };
     }
     if (request.status !== 'pending') return { status: 409, error: `Request is already ${request.status}` };
     if (record.outcome !== 'approved') return null;
@@ -116,8 +152,27 @@ export class ApprovalStore {
     if (!hasAuthority(record.decidedAt, 'approve') || !hasAuthority(record.decidedAt, request.action.requiredAuthority)) {
       return { status: 403, error: `'${record.decidedAt}' authority cannot approve this action` };
     }
-    const blocker = getPreconditionBlocker(request.action, record.decidedAt, record.rationale);
-    return blocker ? { status: 409, error: blocker } : null;
+    const blocker = getApprovalBlocker(request.action, record.decidedAt, record.rationale);
+    if (blocker) return { status: 409, error: blocker };
+
+    const shownAt = request.shownAt.get(record.deciderId);
+    if (shownAt === undefined) return { status: 409, error: 'You have not been shown this request yet' };
+    const wait = this.waitMs(request, shownAt);
+    return wait > 0 ? { status: 409, error: `Too early: take another ${Math.ceil(wait / 1000)}s to consider this action` } : null;
+  }
+
+  /** Fill in what the server knows itself, instead of trusting the client's claims. */
+  completeDecision(record: DecisionRecord): DecisionRecord {
+    const request = record.requestId ? this.requests.get(record.requestId) : undefined;
+    if (!request) return record;
+    const shownAt = request.shownAt.get(record.deciderId);
+    return {
+      ...record,
+      perceptionId: request.perception.perceptionId,
+      situationId: request.perception.view.situationId,
+      questionId: request.perception.questionId,
+      deliberationTimeMs: shownAt === undefined ? undefined : Date.now() - shownAt,
+    };
   }
 
   /** Apply a stored decision. Call right after checkDecision(), with no await in between. */
@@ -132,6 +187,8 @@ export class ApprovalStore {
       approvalId: randomUUID(),
       requestId: request.requestId,
       actionHash: request.actionHash,
+      perceptionId: request.perception.perceptionId,
+      perceptionHash: request.perceptionHash,
       requestedBy: request.requestedBy,
       approvedBy: record.deciderId,
       authority: record.decidedAt,
