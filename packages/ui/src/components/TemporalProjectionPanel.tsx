@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   getRecommendedTimeline,
   getLatestPrediction,
@@ -28,10 +29,10 @@ import { useTheme } from '../ThemeContext';
 // ── Risk level colours ────────────────────────────────────────────────────────
 
 const RISK_COLOURS = {
-  low:      { color: '#166534', bg: '#dcfce7' },
-  medium:   { color: '#854d0e', bg: '#fef9c3' },
-  high:     { color: '#9a3412', bg: '#ffedd5' },
-  critical: { color: '#991b1b', bg: '#fee2e2' },
+  low:      { color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  medium:   { color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  high:     { color: 'light-dark(#9a3412, var(--hari-warning-text))', bg: 'light-dark(#ffedd5, var(--hari-warning-subtle))' },
+  critical: { color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
 };
 
 // ── Confidence level -> label ─────────────────────────────────────────────────
@@ -44,10 +45,10 @@ function confidenceLabel(c: number): string {
 }
 
 function confidenceColor(c: number): string {
-  if (c >= 0.85) return '#166534';
-  if (c >= 0.6)  return '#854d0e';
-  if (c >= 0.35) return '#9a3412';
-  return '#991b1b';
+  if (c >= 0.85) return 'light-dark(#166534, var(--hari-success-text))';
+  if (c >= 0.6)  return 'light-dark(#854d0e, var(--hari-warning-text))';
+  if (c >= 0.35) return 'light-dark(#9a3412, var(--hari-warning-text))';
+  return 'light-dark(#991b1b, var(--hari-danger-text))';
 }
 
 // ── Sparkline ─────────────────────────────────────────────────────────────────
@@ -136,9 +137,9 @@ function AlternativeCard({ timeline, isRecommended }: AlternativeCardProps) {
             fontSize: '0.55rem',
             fontWeight: 700,
             padding: '0.1rem 0.35rem',
-            borderRadius: '3px',
+            borderRadius: 'var(--hari-radius-sm)',
             backgroundColor: theme.colors.accent,
-            color: '#fff',
+            color: theme.colors.accentText,
             textTransform: 'uppercase',
           }}
         >
@@ -158,7 +159,7 @@ function AlternativeCard({ timeline, isRecommended }: AlternativeCardProps) {
                 fontSize: '0.6rem',
                 fontWeight: 700,
                 padding: '0.1rem 0.3rem',
-                borderRadius: '3px',
+                borderRadius: 'var(--hari-radius-sm)',
                 backgroundColor: riskColor.bg,
                 color: riskColor.color,
                 textTransform: 'uppercase',
@@ -280,8 +281,8 @@ export function TemporalProjectionPanel({
               fontSize: '0.65rem',
               fontWeight: 700,
               padding: '0.1rem 0.35rem',
-              borderRadius: '3px',
-              backgroundColor: `${confidenceColor(confidence)}20`,
+              borderRadius: 'var(--hari-radius-sm)',
+              backgroundColor: `color-mix(in srgb, ${confidenceColor(confidence)} 13%, transparent)`,
               color: confidenceColor(confidence),
             }}
           >
@@ -322,7 +323,7 @@ export function TemporalProjectionPanel({
                 <div style={{
                   fontSize: '0.9rem',
                   fontWeight: 700,
-                  color: change > 0 ? theme.colors.danger : '#166534',
+                  color: change > 0 ? theme.colors.danger : 'light-dark(#166534, var(--hari-success-text))',
                 }}>
                   {change > 0 ? '+' : ''}{change} {unit}
                 </div>
@@ -399,7 +400,7 @@ export function TemporalProjectionPanel({
               gap: '0.25rem',
             }}
           >
-            <span style={{ transform: showCaveats ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', display: 'inline-block' }}>▼</span>
+            <span style={{ transform: showCaveats ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', display: 'inline-block' }}><Glyph>▼</Glyph></span>
             {caveats.length} caveat{caveats.length > 1 ? 's' : ''}
           </button>
           {showCaveats && (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import type {
   AuthorityMode,
   AuthorityContext,
@@ -34,10 +35,10 @@ import type { Theme } from '../theme';
 // ── Authority mode metadata ───────────────────────────────────────────────────
 
 const AUTHORITY_META: Record<AuthorityMode, { icon: string; label: string; color: string; bg: string }> = {
-  observe:   { icon: '👁',  label: 'Observe',   color: '#0369a1', bg: '#e0f2fe' },
-  intervene: { icon: '🔧', label: 'Intervene', color: '#854d0e', bg: '#fef9c3' },
-  approve:   { icon: '✓',  label: 'Approve',   color: '#166534', bg: '#dcfce7' },
-  override:  { icon: '⚡', label: 'Override',  color: '#991b1b', bg: '#fee2e2' },
+  observe:   { icon: '👁',  label: 'Observe',   color: 'light-dark(#0369a1, var(--hari-info-text))', bg: 'light-dark(#e0f2fe, var(--hari-info-subtle))' },
+  intervene: { icon: '🔧', label: 'Intervene', color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  approve:   { icon: '✓',  label: 'Approve',   color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  override:  { icon: '⚡', label: 'Override',  color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
 };
 
 // ── Approval state ────────────────────────────────────────────────────────────
@@ -51,12 +52,12 @@ export type ApprovalState =
   | 'escalated'; // Escalated to higher authority
 
 const APPROVAL_META: Record<ApprovalState, { icon: string; label: string; color: string; bg: string }> = {
-  none:      { icon: '—',  label: 'No actions',  color: '#6b7280', bg: '#f3f4f6' },
-  pending:   { icon: '⏳', label: 'Pending',      color: '#854d0e', bg: '#fef9c3' },
-  approved:  { icon: '✓',  label: 'Approved',    color: '#166534', bg: '#dcfce7' },
-  rejected:  { icon: '✗',  label: 'Rejected',    color: '#991b1b', bg: '#fee2e2' },
-  blocked:   { icon: '⛔', label: 'BLOCKED',     color: '#991b1b', bg: '#fee2e2' },
-  escalated: { icon: '↑',  label: 'Escalated',   color: '#6d28d9', bg: '#ede9fe' },
+  none:      { icon: '—',  label: 'No actions',  color: 'light-dark(#6b7280, var(--hari-text-secondary))', bg: 'light-dark(#f3f4f6, var(--hari-surface-alt))' },
+  pending:   { icon: '⏳', label: 'Pending',      color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  approved:  { icon: '✓',  label: 'Approved',    color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  rejected:  { icon: '✗',  label: 'Rejected',    color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  blocked:   { icon: '⛔', label: 'BLOCKED',     color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  escalated: { icon: '↑',  label: 'Escalated',   color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)' },
 };
 
 // ── Confidence color resolve ──────────────────────────────────────────────────
@@ -86,11 +87,11 @@ function formatTimeRemaining(expiresAt?: string | null): { text: string; isExpir
 }
 
 const STATUS_META: Record<ViewStatus, { icon: string; label: string; color: string; bg: string }> = {
-  active:       { icon: '●', label: 'Active',       color: '#166534', bg: '#dcfce7' },
-  stale:        { icon: '◐', label: 'Stale',        color: '#854d0e', bg: '#fef9c3' },
-  expired:      { icon: '○', label: 'Expired',      color: '#991b1b', bg: '#fee2e2' },
-  superseded:   { icon: '←', label: 'Superseded',   color: '#6b7280', bg: '#f3f4f6' },
-  hypothetical: { icon: '◇', label: 'Hypothetical', color: '#6d28d9', bg: '#ede9fe' },
+  active:       { icon: '●', label: 'Active',       color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  stale:        { icon: '◐', label: 'Stale',        color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  expired:      { icon: '○', label: 'Expired',      color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  superseded:   { icon: '←', label: 'Superseded',   color: 'light-dark(#6b7280, var(--hari-text-secondary))', bg: 'light-dark(#f3f4f6, var(--hari-surface-alt))' },
+  hypothetical: { icon: '◇', label: 'Hypothetical', color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)' },
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -139,7 +140,7 @@ const styles = {
     alignItems: 'center',
     gap: 4,
     padding: '2px 8px',
-    borderRadius: 4,
+    borderRadius: 'var(--hari-radius-sm)',
     color,
     backgroundColor: bg,
     fontWeight: 600,
@@ -219,7 +220,7 @@ export function TrustSurface({
       {/* ── Expired banner — blocks the view visually ── */}
       {isExpired && (
         <div style={styles.expiredBanner(theme)}>
-          ⛔ PERCEPTION EXPIRED — This view reflects outdated state. Do not approve actions based on expired perception.
+          <Glyph>⛔</Glyph> PERCEPTION EXPIRED — This view reflects outdated state. Do not approve actions based on expired perception.
         </div>
       )}
 
@@ -238,7 +239,7 @@ export function TrustSurface({
             onClick={onAuthorityClick}
             title={`Current authority mode: ${authMeta.label}. ${onAuthorityClick ? 'Click to change.' : ''}`}
           >
-            {authMeta.icon} {authMeta.label}
+            <Glyph>{authMeta.icon}</Glyph> {authMeta.label}
           </button>
         </div>
 
@@ -264,7 +265,7 @@ export function TrustSurface({
             style={styles.chip(statusMeta.color, statusMeta.bg)}
             title={expiresAt ? `Expires at ${expiresAt}` : invalidationCondition ?? 'No expiry set'}
           >
-            {statusMeta.icon} {isExpired ? 'Expired' : isStale ? 'Stale' : temporal.text !== 'No expiry set' ? `${statusMeta.label} · ${temporal.text}` : statusMeta.label}
+            <Glyph>{statusMeta.icon}</Glyph> {isExpired ? 'Expired' : isStale ? 'Stale' : temporal.text !== 'No expiry set' ? `${statusMeta.label} · ${temporal.text}` : statusMeta.label}
           </span>
           {invalidationCondition && !compact && (
             <span
@@ -285,7 +286,7 @@ export function TrustSurface({
             style={styles.chip(approvalMeta.color, approvalMeta.bg)}
             title={`Approval state: ${approvalMeta.label}`}
           >
-            {approvalMeta.icon} {approvalMeta.label}
+            <Glyph>{approvalMeta.icon}</Glyph> {approvalMeta.label}
           </span>
         </div>
 
@@ -301,7 +302,7 @@ export function TrustSurface({
               }}
               title="Confidence below 50% — this perception has significant uncertainty. Review unknowns before acting."
             >
-              ⚠ Low confidence — do not approve without reviewing unknowns
+              <Glyph>⚠</Glyph> Low confidence — do not approve without reviewing unknowns
             </span>
           </>
         )}

@@ -99,12 +99,12 @@ export function GovernanceInspector({
           ) : (
             log.map((entry, i) => (
               <div key={i} style={{
-                color: entry.startsWith('[error]')   ? '#dc2626'
-                     : entry.startsWith('[warn]')    ? '#a16207'
-                     : entry.includes('[bridge]')    ? '#0369a1'
-                     : entry.includes('[agent]')     ? '#7c3aed'
-                     : entry.includes('[user]')      ? '#0f766e'
-                     : '#475569',
+                color: entry.startsWith('[error]')   ? 'light-dark(#dc2626, var(--hari-danger-text))'
+                     : entry.startsWith('[warn]')    ? 'light-dark(#a16207, var(--hari-warning-text))'
+                     : entry.includes('[bridge]')    ? 'light-dark(#0369a1, var(--hari-info-text))'
+                     : entry.includes('[agent]')     ? 'light-dark(#7c3aed, #c4b5fd)'
+                     : entry.includes('[user]')      ? 'light-dark(#0f766e, var(--hari-success-text))'
+                     : 'light-dark(#475569, var(--hari-text-secondary))',
               }}>
                 {entry}
               </div>

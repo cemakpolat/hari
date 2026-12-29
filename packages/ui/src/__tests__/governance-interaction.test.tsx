@@ -621,7 +621,7 @@ describe('QuestionIntentBar', () => {
         status={viewingStatus}
       />,
     );
-    expect(screen.getByText('‼')).toBeInTheDocument();
+    expect(screen.getByLabelText('Urgency: Critical').querySelector('svg.lucide-circle-alert')).toBeInTheDocument();
   });
 
   it('shows follow-up question chips', () => {
@@ -656,7 +656,7 @@ describe('QuestionIntentBar', () => {
         onMarkAdequate={onMarkAdequate}
       />,
     );
-    fireEvent.click(screen.getByText(/✓ Adequate/i));
+    fireEvent.click(screen.getByText(/^Adequate/i));
     expect(onMarkAdequate).toHaveBeenCalledTimes(1);
   });
 
@@ -668,7 +668,7 @@ describe('QuestionIntentBar', () => {
         onRefine={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByText(/✎ Refine question/i));
+    fireEvent.click(screen.getByText(/Refine question/i));
     expect(screen.getByPlaceholderText(/Refine your question/i)).toBeInTheDocument();
   });
 
@@ -681,7 +681,7 @@ describe('QuestionIntentBar', () => {
         onRefine={onRefine}
       />,
     );
-    fireEvent.click(screen.getByText(/✎ Refine question/i));
+    fireEvent.click(screen.getByText(/Refine question/i));
     const input = screen.getByPlaceholderText(/Refine your question/i);
     fireEvent.change(input, { target: { value: 'Is disk I/O causing the lag?' } });
     fireEvent.click(screen.getByRole('button', { name: /Send/i }));
@@ -782,6 +782,6 @@ describe('DecisionRecordViewer', () => {
   it('shows deliberation time formatted (4500ms → 5s)', () => {
     // formatDeliberation: Math.round(4500/1000) = 5 → "5s"
     wrap(<DecisionRecordViewer records={[makeDecisionRecord({ deliberationTimeMs: 4500 })]} />);
-    expect(screen.getByText(/⏱ 5s/i)).toBeInTheDocument();
+    expect(screen.getByText(/5s$/)).toBeInTheDocument();
   });
 });

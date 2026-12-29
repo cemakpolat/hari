@@ -79,10 +79,10 @@ export function ThemeShowcase() {
 
   const colorSwatches = [
     { name: 'Accent',  bg: theme.colors.accent,  text: theme.colors.accentText  },
-    { name: 'Success', bg: theme.colors.success,  text: '#fff' },
-    { name: 'Warning', bg: theme.colors.warning,  text: '#fff' },
-    { name: 'Danger',  bg: theme.colors.danger,   text: '#fff' },
-    { name: 'Info',    bg: theme.colors.info,      text: '#fff' },
+    { name: 'Success', bg: theme.colors.success,  text: 'var(--hari-surface, #fff)' },
+    { name: 'Warning', bg: theme.colors.warning,  text: 'var(--hari-surface, #fff)' },
+    { name: 'Danger',  bg: theme.colors.danger,   text: 'var(--hari-surface, #fff)' },
+    { name: 'Info',    bg: theme.colors.info,      text: 'var(--hari-surface, #fff)' },
     { name: 'Surface', bg: theme.colors.surfaceAlt, text: theme.colors.text },
   ];
 
@@ -192,7 +192,7 @@ export function ThemeShowcase() {
       </div>
 
       <p style={{ margin: '0.875rem 0 0', fontSize: '0.7rem', color: theme.colors.textMuted, textAlign: 'center' }}>
-        Switch themes using the <strong style={{ color: theme.colors.text }}>🎨 Theme</strong> picker in the header to see icons & colours update.
+        Switch themes using the <strong style={{ color: theme.colors.text }}>Theme</strong> picker in the header to see icons & colours update.
         Icons are active in Diagram, Tree, and Timeline views.
       </p>
     </div>

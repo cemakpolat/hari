@@ -17,6 +17,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { useIsDark } from '../ThemeContext';
+import { Glyph } from './primitives/Glyph';
 import {
   DocumentDataSchema,
   normalizeDocumentData,
@@ -79,7 +81,7 @@ class BlockErrorBoundary extends React.Component<
         <div style={{
           margin: '0.5rem 0', padding: '0.5rem 0.75rem',
           backgroundColor: '#fef2f2', border: '1px solid #fca5a5',
-          borderRadius: '0.375rem', fontSize: '0.72rem', color: '#991b1b',
+          borderRadius: 'var(--hari-radius-md)', fontSize: '0.72rem', color: '#991b1b',
         }}>
           Block render error [{this.props.blockType}]: {this.state.message}
         </div>
@@ -250,7 +252,7 @@ function ConfidenceBadge({ confidence }: { confidence: number }) {
   return (
     <span style={{
       fontSize: '0.6rem', fontWeight: 700, color, border: `1px solid ${color}`,
-      borderRadius: '0.25rem', padding: '0.1rem 0.3rem', marginLeft: '0.5rem',
+      borderRadius: 'var(--hari-radius-sm)', padding: '0.1rem 0.3rem', marginLeft: '0.5rem',
       verticalAlign: 'middle', opacity: 0.85,
     }}>
       {pct}% AI
@@ -268,7 +270,7 @@ function TrendArrow({ trend }: { trend?: 'up' | 'down' | 'stable' }) {
     stable: { arrow: '→', color: '#94a3b8' },
   };
   const { arrow, color } = cfg[trend];
-  return <span style={{ color, fontWeight: 700, marginLeft: '0.25rem' }}>{arrow}</span>;
+  return <span style={{ color, fontWeight: 700, marginLeft: '0.25rem' }}><Glyph>{arrow}</Glyph></span>;
 }
 
 // ── Block renderers ───────────────────────────────────────────────────────────
@@ -396,7 +398,7 @@ function renderBlock(
 // ── Dark mode palette ─────────────────────────────────────────────────────────
 
 function useDarkPalette() {
-  const dark = usePrefersDark();
+  const dark = useIsDark();
   return {
     dark,
     bg:           dark ? '#0f172a' : '#ffffff',
@@ -482,7 +484,7 @@ function ListBlock({ items, ordered }: { items: ListItem[]; ordered: boolean }) 
         return (
           <li key={i} style={{ fontSize: '0.84rem', color: p.textBody, lineHeight: '1.75', marginBottom: desc ? '0.5rem' : '0.3rem' }}>
             {checked !== undefined && (
-              <span style={{ marginRight: '0.4rem', opacity: 0.7 }}>{checked ? '☑' : '☐'}</span>
+              <span style={{ marginRight: '0.4rem', opacity: 0.7 }}><Glyph>{checked ? '☑' : '☐'}</Glyph></span>
             )}
             {icon && <span style={{ marginRight: '0.35rem' }}>{icon}</span>}
             <span style={{ fontWeight: desc ? 600 : undefined }}>{text}</span>
@@ -586,23 +588,9 @@ const TOKEN_LIGHT: Record<SyntaxTokenType, React.CSSProperties> = {
   plain:    { color: '#1e293b' },
 };
 
-function usePrefersDark(): boolean {
-  const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-color-scheme: dark)')
-    : null;
-  const [dark, setDark] = useState(mq?.matches ?? false);
-  useEffect(() => {
-    if (!mq) return;
-    const handler = (e: MediaQueryListEvent) => setDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, [mq]);
-  return dark;
-}
-
 function CodeBlock({ code, language }: { code: string; language?: string }) {
   const [copied, setCopied] = useState(false);
-  const prefersDark = usePrefersDark();
+  const prefersDark = useIsDark();
   const m = useMessages();
   const tokenColors = prefersDark ? TOKEN_DARK : TOKEN_LIGHT;
   const bgColor = prefersDark ? '#0f172a' : '#f8fafc';
@@ -662,13 +650,13 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
             backgroundColor: copied ? '#166534' : '#1e293b',
             color: copied ? '#bbf7d0' : '#94a3b8',
             border: `1px solid ${copied ? '#166534' : '#334155'}`,
-            borderRadius: '0.25rem',
+            borderRadius: 'var(--hari-radius-sm)',
             cursor: 'pointer',
             transition: 'all 0.15s',
             whiteSpace: 'nowrap',
           }}
         >
-          {copied ? '✓ Copied' : 'Copy'}
+          <Glyph>{copied ? '✓ Copied' : 'Copy'}</Glyph>
         </button>
       </div>
     </div>
@@ -696,7 +684,7 @@ function CalloutBlock({
       backgroundColor: style.bg,
       border: `1px solid ${style.border}`,
       borderLeft: `3px solid ${style.border}`,
-      borderRadius: '0.375rem',
+      borderRadius: 'var(--hari-radius-md)',
     }}>
       <div style={{
         fontSize: '0.68rem',
@@ -707,7 +695,7 @@ function CalloutBlock({
         alignItems: 'center',
         gap: '0.25rem',
       }}>
-        <span>{style.icon}</span>
+        <span><Glyph>{style.icon}</Glyph></span>
         <span>{title ?? localizedLabel}</span>
       </div>
       {text && (
@@ -732,7 +720,7 @@ function MetricBlock({
       gap: '0.1rem',
       backgroundColor: p.bgSubtle,
       border: `1px solid ${p.border}`,
-      borderRadius: '0.375rem',
+      borderRadius: 'var(--hari-radius-md)',
       padding: '0.5rem 0.75rem',
       marginRight: '0.5rem',
       marginBottom: '0.5rem',
@@ -830,7 +818,7 @@ function TableBlock({
               padding: '0.35rem 0.625rem',
               fontSize: '0.75rem',
               border: `1px solid ${p.borderStrong}`,
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               outline: 'none',
               color: p.textBody,
               backgroundColor: p.bg,
@@ -844,7 +832,7 @@ function TableBlock({
           borderCollapse: 'collapse',
           fontSize: '0.75rem',
           border: `1px solid ${p.border}`,
-          borderRadius: '0.375rem',
+          borderRadius: 'var(--hari-radius-md)',
         }}>
           <thead>
             <tr style={{ backgroundColor: p.bgSubtle, borderBottom: `2px solid ${p.border}` }}>
@@ -869,7 +857,7 @@ function TableBlock({
                   {h.label}
                   {sortKey === h.key && (
                     <span style={{ marginLeft: '0.3rem', fontSize: '0.65rem' }}>
-                      {sortDir === 'asc' ? '▲' : '▼'}
+                      <Glyph>{sortDir === 'asc' ? '▲' : '▼'}</Glyph>
                     </span>
                   )}
                 </th>
@@ -920,14 +908,14 @@ function TableBlock({
                             fontSize: '0.65rem',
                             fontWeight: 600,
                             border: '1px solid',
-                            borderRadius: '0.25rem',
+                            borderRadius: 'var(--hari-radius-sm)',
                             cursor: 'pointer',
                             lineHeight: 1.4,
                             transition: 'opacity 0.1s',
                             ...rowActionVariantStyle(ra.variant),
                           }}
                         >
-                          {ra.icon && <span style={{ marginRight: '0.2rem' }}>{ra.icon}</span>}
+                          {ra.icon && <span style={{ marginRight: '0.2rem' }}><Glyph>{ra.icon}</Glyph></span>}
                           {ra.label}
                         </button>
                       ))}
@@ -954,7 +942,7 @@ function TableBlock({
             padding: '0.625rem 0.875rem',
             backgroundColor: '#fef2f2',
             border: '1px solid #fca5a5',
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             fontSize: '0.75rem',
             color: '#7f1d1d',
             display: 'flex',
@@ -981,7 +969,7 @@ function TableBlock({
                 backgroundColor: '#dc2626',
                 color: '#fff',
                 border: 'none',
-                borderRadius: '0.25rem',
+                borderRadius: 'var(--hari-radius-sm)',
                 cursor: 'pointer',
               }}
             >
@@ -998,7 +986,7 @@ function TableBlock({
                 backgroundColor: p.bgMuted,
                 color: p.textSecondary,
                 border: `1px solid ${p.border}`,
-                borderRadius: '0.25rem',
+                borderRadius: 'var(--hari-radius-sm)',
                 cursor: 'pointer',
               }}
             >
@@ -1078,7 +1066,7 @@ function ImageBlock({
         style={{
           maxWidth: '100%',
           width: width ?? 'auto',
-          borderRadius: '0.5rem',
+          borderRadius: 'var(--hari-radius-md)',
           border: `1px solid ${p.border}`,
           cursor: 'zoom-in',
           transition: 'opacity 0.15s',
@@ -1112,7 +1100,7 @@ function ImageBlock({
             onClick={(e) => e.stopPropagation()}
             style={{
               maxWidth: '90vw', maxHeight: '90vh',
-              borderRadius: '0.5rem',
+              borderRadius: 'var(--hari-radius-md)',
               boxShadow: '0 25px 60px rgba(0,0,0,0.5)',
               cursor: 'default',
             }}
@@ -1128,7 +1116,7 @@ function ImageBlock({
               lineHeight: 1, opacity: 0.8,
             }}
           >
-            ✕
+            <Glyph>✕</Glyph>
           </button>
           {/* Prev / next buttons */}
           {hasGallery && (
@@ -1287,7 +1275,7 @@ function DataVizBlock({
   const tooltipStyle = {
     backgroundColor: tooltipBg,
     border: `1px solid ${tooltipBorder}`,
-    borderRadius: '0.375rem',
+    borderRadius: 'var(--hari-radius-md)',
     fontSize: '0.75rem',
     color: tooltipTextColor,
   };
@@ -1410,7 +1398,7 @@ function DataVizBlock({
       padding: '0.75rem 1rem',
       backgroundColor: p.bgSubtle,
       border: `1px solid ${p.border}`,
-      borderRadius: '0.5rem',
+      borderRadius: 'var(--hari-radius-md)',
     }}>
       {title && (
         <div style={{ fontWeight: 600, marginBottom: '0.625rem', fontSize: '0.8rem', color: p.textPrimary }}>
@@ -1461,7 +1449,7 @@ function PDFViewerBlock({
         <div style={{
           backgroundColor: '#fef2f2',
           border: '1px solid #fca5a5',
-          borderRadius: '0.375rem',
+          borderRadius: 'var(--hari-radius-md)',
           padding: '0.75rem',
           color: '#991b1b',
           fontSize: '0.8rem',
@@ -1487,7 +1475,7 @@ function PDFViewerBlock({
               marginBottom: '0.5rem',
               padding: '0.5rem 0.75rem',
               backgroundColor: p.bgSubtle,
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               fontSize: '0.75rem',
             }}>
               <button
@@ -1498,11 +1486,11 @@ function PDFViewerBlock({
                   backgroundColor: currentPage <= 1 ? p.bgMuted : p.accent,
                   color: currentPage <= 1 ? p.textMuted : 'white',
                   border: 'none',
-                  borderRadius: '0.25rem',
+                  borderRadius: 'var(--hari-radius-sm)',
                   cursor: currentPage <= 1 ? 'default' : 'pointer',
                 }}
               >
-                ← Prev
+                <Glyph>←</Glyph> Prev
               </button>
               <span style={{ color: p.textSecondary }}>
                 Page {currentPage} {numPages ? `of ${numPages}` : ''}
@@ -1515,11 +1503,11 @@ function PDFViewerBlock({
                   backgroundColor: !numPages || currentPage >= numPages ? p.bgMuted : p.accent,
                   color: !numPages || currentPage >= numPages ? p.textMuted : 'white',
                   border: 'none',
-                  borderRadius: '0.25rem',
+                  borderRadius: 'var(--hari-radius-sm)',
                   cursor: !numPages || currentPage >= numPages ? 'default' : 'pointer',
                 }}
               >
-                Next →
+                Next <Glyph>→</Glyph>
               </button>
               {downloadable && (
                 <a
@@ -1531,11 +1519,11 @@ function PDFViewerBlock({
                     backgroundColor: p.accent,
                     color: 'white',
                     textDecoration: 'none',
-                    borderRadius: '0.25rem',
+                    borderRadius: 'var(--hari-radius-sm)',
                     fontSize: '0.7rem',
                   }}
                 >
-                  ⬇ Download
+                  <Glyph>⬇</Glyph> Download
                 </a>
               )}
             </div>
@@ -1544,7 +1532,7 @@ function PDFViewerBlock({
             width: '100%',
             height: typeof heightValue === 'string' ? heightValue : `${heightValue}px`,
             border: `1px solid ${p.border}`,
-            borderRadius: '0.5rem',
+            borderRadius: 'var(--hari-radius-md)',
             overflow: 'auto',
             backgroundColor: p.bg,
             display: 'flex',
@@ -1671,7 +1659,7 @@ function ExcelViewerBlock({
         <div style={{
           backgroundColor: '#fef2f2',
           border: '1px solid #fca5a5',
-          borderRadius: '0.375rem',
+          borderRadius: 'var(--hari-radius-md)',
           padding: '0.75rem',
           color: '#991b1b',
           fontSize: '0.8rem',
@@ -1688,7 +1676,7 @@ function ExcelViewerBlock({
               marginBottom: '0.5rem',
               padding: '0.5rem 0.75rem',
               backgroundColor: p.bgSubtle,
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               fontSize: '0.75rem',
               flexWrap: 'wrap',
             }}>
@@ -1700,7 +1688,7 @@ function ExcelViewerBlock({
                 style={{
                   padding: '0.25rem 0.5rem',
                   border: `1px solid ${p.border}`,
-                  borderRadius: '0.25rem',
+                  borderRadius: 'var(--hari-radius-sm)',
                   backgroundColor: p.bg,
                   color: p.textPrimary,
                   fontSize: '0.75rem',
@@ -1717,12 +1705,12 @@ function ExcelViewerBlock({
                     backgroundColor: p.accent,
                     color: 'white',
                     textDecoration: 'none',
-                    borderRadius: '0.25rem',
+                    borderRadius: 'var(--hari-radius-sm)',
                     fontSize: '0.7rem',
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  ⬇ Download
+                  <Glyph>⬇</Glyph> Download
                 </a>
               )}
               <span style={{ color: p.textMuted }}>
@@ -1734,7 +1722,7 @@ function ExcelViewerBlock({
             width: '100%',
             height: typeof heightValue === 'string' ? heightValue : `${heightValue}px`,
             border: `1px solid ${p.border}`,
-            borderRadius: '0.5rem',
+            borderRadius: 'var(--hari-radius-md)',
             overflow: 'auto',
             backgroundColor: p.bg,
           }}>
@@ -1775,7 +1763,7 @@ function ExcelViewerBlock({
                         {col}
                         {sortCol === col && (
                           <span style={{ marginLeft: '0.25rem', fontSize: '0.7rem' }}>
-                            {sortAsc ? '↑' : '↓'}
+                            <Glyph>{sortAsc ? '↑' : '↓'}</Glyph>
                           </span>
                         )}
                       </th>
@@ -1835,7 +1823,7 @@ function EmbedBlock({
           width: '100%',
           height: height ?? 400,
           border: `1px solid ${p.border}`,
-          borderRadius: '0.5rem',
+          borderRadius: 'var(--hari-radius-md)',
         }}
         title="Embedded content"
       />
@@ -1892,7 +1880,7 @@ function SectionBlock({
                 lineHeight: 1, flexShrink: 0,
               }}
             >
-              {collapsed ? '▶' : '▼'}
+              <Glyph>{collapsed ? '▶' : '▼'}</Glyph>
             </button>
           )}
           <h3
@@ -1924,7 +1912,7 @@ function SectionBlock({
                 marginLeft: 'auto',
                 background: 'none',
                 border: `1px solid ${p.border}`,
-                borderRadius: '0.25rem',
+                borderRadius: 'var(--hari-radius-sm)',
                 padding: '0.125rem 0.375rem',
                 fontSize: '0.62rem',
                 color: '#6366f1',
@@ -1932,7 +1920,7 @@ function SectionBlock({
                 fontWeight: 600,
               }}
             >
-              Explain ↗
+              Explain <Glyph>↗</Glyph>
             </button>
           )}
         </div>
@@ -1998,7 +1986,7 @@ function LazySectionLoader({
       style={{
         minHeight: estimatedHeight,
         marginBottom: '1rem',
-        borderRadius: '0.5rem',
+        borderRadius: 'var(--hari-radius-md)',
         background: 'linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%)',
         backgroundSize: '200% 100%',
         animation: 'hari-shimmer 1.4s infinite',
@@ -2119,7 +2107,7 @@ export function DocumentRenderer({
                 backgroundColor: p.dark ? '#1e3a5f' : '#eff6ff',
                 color: p.dark ? '#93c5fd' : '#1d4ed8',
                 border: `1px solid ${p.dark ? '#3b82f6' : '#bfdbfe'}`,
-                borderRadius: '0.25rem',
+                borderRadius: 'var(--hari-radius-sm)',
                 padding: '0.1rem 0.35rem',
               }}>
                 {tag}
@@ -2138,11 +2126,11 @@ export function DocumentRenderer({
                   padding: '0.2rem 0.6rem',
                   fontSize: '0.65rem', fontWeight: 600,
                   backgroundColor: p.bgSubtle, color: p.textSecondary,
-                  border: `1px solid ${p.borderStrong}`, borderRadius: '0.375rem',
+                  border: `1px solid ${p.borderStrong}`, borderRadius: 'var(--hari-radius-md)',
                   cursor: 'pointer',
                 }}
               >
-                {m.exportMarkdown}
+                <Glyph>{m.exportMarkdown}</Glyph>
               </button>
             )}
             {showPdfExport && (
@@ -2153,11 +2141,11 @@ export function DocumentRenderer({
                   padding: '0.2rem 0.6rem',
                   fontSize: '0.65rem', fontWeight: 600,
                   backgroundColor: p.bgSubtle, color: p.textSecondary,
-                  border: `1px solid ${p.borderStrong}`, borderRadius: '0.375rem',
+                  border: `1px solid ${p.borderStrong}`, borderRadius: 'var(--hari-radius-md)',
                   cursor: 'pointer',
                 }}
               >
-                {m.printPdf}
+                <Glyph>{m.printPdf}</Glyph>
               </button>
             )}
           </div>
@@ -2177,14 +2165,14 @@ export function DocumentRenderer({
               width: '100%', boxSizing: 'border-box',
               padding: '0.4rem 0.75rem 0.4rem 1.75rem',
               fontSize: '0.78rem', color: p.textPrimary,
-              border: `1px solid ${p.borderStrong}`, borderRadius: '0.5rem',
+              border: `1px solid ${p.borderStrong}`, borderRadius: 'var(--hari-radius-md)',
               outline: 'none', backgroundColor: p.bgSubtle,
             }}
           />
           <span style={{
             position: 'absolute', left: '0.5rem', top: '50%', transform: 'translateY(-50%)',
             fontSize: '0.75rem', color: p.textMuted, pointerEvents: 'none',
-          }}>🔍</span>
+          }}><Glyph>🔍</Glyph></span>
           {searchQuery && (
             <span style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', fontSize: '0.65rem', color: p.textMuted }}>
               {visibleSections.length} result{visibleSections.length !== 1 ? 's' : ''}
@@ -2200,7 +2188,7 @@ export function DocumentRenderer({
           padding: '0.75rem 1rem',
           backgroundColor: p.bgSubtle,
           border: `1px solid ${p.border}`,
-          borderRadius: '0.5rem',
+          borderRadius: 'var(--hari-radius-md)',
           fontSize: '0.75rem',
         }}>
           <div style={{ fontWeight: 700, color: p.textSecondary, marginBottom: '0.375rem', fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -2230,7 +2218,7 @@ export function DocumentRenderer({
         <div style={{
           backgroundColor: p.bgSubtle,
           border: `1px solid ${p.border}`,
-          borderRadius: '0.5rem',
+          borderRadius: 'var(--hari-radius-md)',
           padding: '1rem 1.25rem',
           marginBottom: '1.5rem',
           fontSize: '0.84rem',

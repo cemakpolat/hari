@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   computeViewStatus,
   isViewExpired,
@@ -58,11 +59,11 @@ import { IntentRenderer } from './IntentRenderer';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const VIEW_STATUS_META: Record<string, { label: string; color: string; bg: string; icon: string }> = {
-  active:       { label: 'Active',       color: '#166534', bg: '#dcfce7', icon: '●' },
-  stale:        { label: 'Stale',        color: '#854d0e', bg: '#fef9c3', icon: '◐' },
-  expired:      { label: 'Expired',      color: '#991b1b', bg: '#fee2e2', icon: '○' },
-  superseded:   { label: 'Superseded',   color: '#6b7280', bg: '#f3f4f6', icon: '←' },
-  hypothetical: { label: 'Hypothetical', color: '#6d28d9', bg: '#ede9fe', icon: '◇' },
+  active:       { label: 'Active',       color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))', icon: '●' },
+  stale:        { label: 'Stale',        color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))', icon: '◐' },
+  expired:      { label: 'Expired',      color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))', icon: '○' },
+  superseded:   { label: 'Superseded',   color: 'light-dark(#6b7280, var(--hari-text-secondary))', bg: 'light-dark(#f3f4f6, var(--hari-surface-alt))', icon: '←' },
+  hypothetical: { label: 'Hypothetical', color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)', icon: '◇' },
 };
 
 export interface SituationalViewRendererProps {
@@ -248,21 +249,21 @@ export function SituationalViewRenderer({
           fontSize: '0.6rem',
           fontWeight: 700,
           padding: '0.1rem 0.35rem',
-          borderRadius: '3px',
+          borderRadius: 'var(--hari-radius-sm)',
           backgroundColor: statusMeta.bg,
           color: statusMeta.color,
           textTransform: 'uppercase',
         }}>
-          {statusMeta.icon} {statusMeta.label}
+          <Glyph>{statusMeta.icon}</Glyph> {statusMeta.label}
         </span>
 
         {/* Confidence */}
         <span style={{
           fontSize: '0.65rem',
           fontWeight: 600,
-          color: view.confidence >= 0.8 ? '#166534'
-            : view.confidence >= 0.5 ? '#854d0e'
-            : '#991b1b',
+          color: view.confidence >= 0.8 ? 'light-dark(#166534, var(--hari-success-text))'
+            : view.confidence >= 0.5 ? 'light-dark(#854d0e, var(--hari-warning-text))'
+            : 'light-dark(#991b1b, var(--hari-danger-text))',
         }}>
           {Math.round(view.confidence * 100)}% confident
         </span>
@@ -272,7 +273,7 @@ export function SituationalViewRenderer({
           <span key={sys} style={{
             fontSize: '0.6rem',
             padding: '0.1rem 0.3rem',
-            borderRadius: '3px',
+            borderRadius: 'var(--hari-radius-sm)',
             backgroundColor: theme.colors.surfaceAlt,
             color: theme.colors.textSecondary,
             border: `1px solid ${theme.colors.border}`,
@@ -286,13 +287,13 @@ export function SituationalViewRenderer({
             fontSize: '0.6rem',
             fontWeight: 700,
             padding: '0.1rem 0.3rem',
-            borderRadius: '3px',
-            backgroundColor: view.scope.riskLevel === 'critical' ? '#fee2e2'
-              : view.scope.riskLevel === 'high' ? '#fef9c3'
-              : '#f0fdf4',
-            color: view.scope.riskLevel === 'critical' ? '#991b1b'
-              : view.scope.riskLevel === 'high' ? '#854d0e'
-              : '#166534',
+            borderRadius: 'var(--hari-radius-sm)',
+            backgroundColor: view.scope.riskLevel === 'critical' ? 'light-dark(#fee2e2, var(--hari-danger-subtle))'
+              : view.scope.riskLevel === 'high' ? 'light-dark(#fef9c3, var(--hari-warning-subtle))'
+              : 'light-dark(#f0fdf4, var(--hari-success-subtle))',
+            color: view.scope.riskLevel === 'critical' ? 'light-dark(#991b1b, var(--hari-danger-text))'
+              : view.scope.riskLevel === 'high' ? 'light-dark(#854d0e, var(--hari-warning-text))'
+              : 'light-dark(#166534, var(--hari-success-text))',
             textTransform: 'uppercase',
           }}>
             {view.scope.riskLevel} risk
@@ -303,10 +304,10 @@ export function SituationalViewRenderer({
         {(effectiveStatus === 'stale' || effectiveStatus === 'expired') && (
           <span style={{
             fontSize: '0.65rem',
-            color: '#991b1b',
+            color: 'light-dark(#991b1b, var(--hari-danger-text))',
             fontWeight: 600,
           }}>
-            ⚠ {effectiveStatus === 'stale' ? 'Data may be stale' : 'View expired'}
+            <Glyph>⚠</Glyph> {effectiveStatus === 'stale' ? 'Data may be stale' : 'View expired'}
           </span>
         )}
       </div>
@@ -318,8 +319,8 @@ export function SituationalViewRenderer({
           color: theme.colors.textSecondary,
           padding: '0.25rem 0.5rem',
           borderRadius: theme.radius.sm,
-          backgroundColor: '#fffbeb',
-          border: '1px solid #fde68a',
+          backgroundColor: 'light-dark(#fffbeb, var(--hari-warning-subtle))',
+          border: '1px solid light-dark(#fde68a, #854d0e)',
         }}>
           {view.unknowns.length > 0 && (
             <div>

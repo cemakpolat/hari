@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import type { ExplainabilityContext } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -53,7 +54,7 @@ export function ExplainPanel({ context, onClose, onWhatIf }: Props) {
       style={{
         backgroundColor: '#1e1b4b',
         color: '#e0e7ff',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--hari-radius-lg)',
         padding: '1.5rem',
         width: '100%',
         boxSizing: 'border-box',
@@ -189,7 +190,7 @@ export function ExplainPanel({ context, onClose, onWhatIf }: Props) {
                   aria-label={`Ask: ${q}`}
                   style={{
                     padding: '0.2rem 0.6rem',
-                    borderRadius: '0.375rem',
+                    borderRadius: 'var(--hari-radius-md)',
                     border: '1px solid #4338ca',
                     backgroundColor: '#312e81',
                     color: '#a5b4fc',
@@ -214,7 +215,7 @@ export function ExplainPanel({ context, onClose, onWhatIf }: Props) {
               style={{
                 flex: 1,
                 padding: '0.375rem 0.75rem',
-                borderRadius: '0.375rem',
+                borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid #4338ca',
                 backgroundColor: '#312e81',
                 color: '#e0e7ff',
@@ -227,7 +228,7 @@ export function ExplainPanel({ context, onClose, onWhatIf }: Props) {
               disabled={!whatIfInput.trim()}
               style={{
                 padding: '0.375rem 0.875rem',
-                borderRadius: '0.375rem',
+                borderRadius: 'var(--hari-radius-md)',
                 border: 'none',
                 backgroundColor: '#4f46e5',
                 color: 'white',
@@ -277,7 +278,7 @@ function SourceIcon({ type }: { type: string }) {
     cache: '⚡',
     user_provided: '👤',
   };
-  return <span>{icons[type] ?? '📄'}</span>;
+  return <Glyph>{icons[type] ?? '📄'}</Glyph>;
 }
 
 function ConfidenceBar({ low, high }: { low: number; high: number }) {
@@ -288,7 +289,7 @@ function ConfidenceBar({ low, high }: { low: number; high: number }) {
         width: '120px',
         height: '8px',
         backgroundColor: '#312e81',
-        borderRadius: '4px',
+        borderRadius: 'var(--hari-radius-sm)',
         overflow: 'hidden',
       }}
     >
@@ -299,7 +300,7 @@ function ConfidenceBar({ low, high }: { low: number; high: number }) {
           width: `${(high - low) * 100}%`,
           height: '100%',
           backgroundColor: '#6366f1',
-          borderRadius: '4px',
+          borderRadius: 'var(--hari-radius-sm)',
         }}
       />
     </div>

@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Glyph } from './primitives/Glyph';
 import type { DecisionRecord, DecisionOutcome } from '@hari/core';
 import { Pagination } from './primitives/Pagination';
 import { useTheme } from '../ThemeContext';
@@ -57,12 +58,12 @@ export interface VirtualDecisionTimelineProps {
 // ── Outcome styles ────────────────────────────────────────────────────────────
 
 const OUTCOME_META: Record<DecisionOutcome, { icon: string; label: string; color: string; bg: string }> = {
-  approved:  { icon: '✓', label: 'Approved',  color: '#166534', bg: '#dcfce7' },
-  rejected:  { icon: '✗', label: 'Rejected',  color: '#991b1b', bg: '#fee2e2' },
-  deferred:  { icon: '⏳', label: 'Deferred',  color: '#854d0e', bg: '#fef9c3' },
-  modified:  { icon: '✎', label: 'Modified',  color: '#1e40af', bg: '#dbeafe' },
-  escalated: { icon: '⬆', label: 'Escalated', color: '#6d28d9', bg: '#ede9fe' },
-  expired:   { icon: '⏱', label: 'Expired',   color: '#6b7280', bg: '#f3f4f6' },
+  approved:  { icon: '✓', label: 'Approved',  color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  rejected:  { icon: '✗', label: 'Rejected',  color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  deferred:  { icon: '⏳', label: 'Deferred',  color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  modified:  { icon: '✎', label: 'Modified',  color: 'light-dark(#1e40af, var(--hari-info-text))', bg: 'light-dark(#dbeafe, var(--hari-info-subtle))' },
+  escalated: { icon: '⬆', label: 'Escalated', color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)' },
+  expired:   { icon: '⏱', label: 'Expired',   color: 'light-dark(#6b7280, var(--hari-text-secondary))', bg: 'light-dark(#f3f4f6, var(--hari-surface-alt))' },
 };
 
 // ── Time-group helpers ────────────────────────────────────────────────────────
@@ -144,7 +145,7 @@ function GroupSummary({ group, groupBy }: GroupSummaryProps) {
         }}
       >
         <span style={{ fontSize: '0.75rem', fontWeight: 600, color: theme.colors.text }}>
-          {groupBy === 'hour' ? '⏰' : '📅'} {group.label}
+          <Glyph>{groupBy === 'hour' ? '⏰' : '📅'}</Glyph> {group.label}
         </span>
 
         <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -158,17 +159,17 @@ function GroupSummary({ group, groupBy }: GroupSummaryProps) {
                   fontSize: '0.6rem',
                   fontWeight: 700,
                   padding: '0.05rem 0.3rem',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--hari-radius-md)',
                   backgroundColor: meta.bg,
                   color: meta.color,
                 }}
               >
-                {meta.icon} {count}
+                <Glyph>{meta.icon}</Glyph> {count}
               </span>
             );
           })}
           <span style={{ fontSize: '0.65rem', color: theme.colors.textMuted, marginLeft: '0.25rem' }}>
-            {group.records.length} total {expanded ? '▲' : '▼'}
+            {group.records.length} total <Glyph>{expanded ? '▲' : '▼'}</Glyph>
           </span>
         </span>
       </button>
@@ -255,7 +256,7 @@ function VirtualRow({ record, isLast, eager, compact }: VirtualRowProps) {
           marginLeft: '0.625rem',
           flex: 1,
           height: '0.75rem',
-          borderRadius: '4px',
+          borderRadius: 'var(--hari-radius-sm)',
           backgroundColor: theme.colors.surfaceAlt,
         }} />
       </div>
@@ -296,7 +297,7 @@ function VirtualRow({ record, isLast, eager, compact }: VirtualRowProps) {
           flexShrink: 0,
           border: `1.5px solid ${meta.color}`,
         }}>
-          {meta.icon}
+          <Glyph>{meta.icon}</Glyph>
         </div>
         {!isLast && (
           <div style={{
@@ -321,7 +322,7 @@ function VirtualRow({ record, isLast, eager, compact }: VirtualRowProps) {
             fontSize: '0.7rem',
             fontWeight: 700,
             padding: '0.1rem 0.35rem',
-            borderRadius: '3px',
+            borderRadius: 'var(--hari-radius-sm)',
             backgroundColor: meta.bg,
             color: meta.color,
           }}>
@@ -335,7 +336,7 @@ function VirtualRow({ record, isLast, eager, compact }: VirtualRowProps) {
           </span>
           {record.deliberationTimeMs != null && (
             <span style={{ fontSize: '0.65rem', color: theme.colors.textMuted }}>
-              ⏱ {formatDeliberation(record.deliberationTimeMs)}
+              <Glyph>⏱</Glyph> {formatDeliberation(record.deliberationTimeMs)}
             </span>
           )}
         </div>
@@ -373,7 +374,7 @@ function VirtualRow({ record, isLast, eager, compact }: VirtualRowProps) {
           <div style={{
             marginTop: '0.25rem',
             padding: '0.3rem 0.5rem',
-            borderRadius: '4px',
+            borderRadius: 'var(--hari-radius-sm)',
             backgroundColor: theme.colors.surfaceAlt,
             border: `1px solid ${theme.colors.border}`,
           }}>

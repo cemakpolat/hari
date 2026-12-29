@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // IntentErrorBoundary
@@ -48,7 +49,7 @@ export class IntentErrorBoundary extends React.Component<Props, State> {
         style={{
           backgroundColor: '#fff1f2',
           border: '1.5px solid #fda4af',
-          borderRadius: '0.75rem',
+          borderRadius: 'var(--hari-radius-lg)',
           padding: '1.25rem',
         }}
       >
@@ -63,7 +64,7 @@ export class IntentErrorBoundary extends React.Component<Props, State> {
                 marginBottom: '0.25rem',
               }}
             >
-              ⚠ Render Error
+              <Glyph>⚠</Glyph> Render Error
               {domain && intentType && (
                 <span style={{ fontWeight: 400, color: '#9f1239', marginLeft: '0.5rem' }}>
                   ({domain}/{intentType})
@@ -78,7 +79,7 @@ export class IntentErrorBoundary extends React.Component<Props, State> {
             onClick={() => this.setState({ error: null })}
             style={{
               padding: '0.375rem 0.875rem',
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               border: '1.5px solid #fda4af',
               backgroundColor: 'white',
               color: '#be123c',
@@ -109,7 +110,7 @@ export class IntentErrorBoundary extends React.Component<Props, State> {
                 marginTop: '0.5rem',
                 padding: '0.75rem',
                 backgroundColor: '#fff5f7',
-                borderRadius: '0.375rem',
+                borderRadius: 'var(--hari-radius-md)',
                 fontSize: '0.7rem',
                 color: '#6b0f1a',
                 overflowX: 'auto',

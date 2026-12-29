@@ -13,6 +13,7 @@
  *   />
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 export interface TabItem {
@@ -181,7 +182,7 @@ export function Tabs({
             onClick={() => !tab.disabled && handleSelect(tab.id)}
             style={getTabStyle(tab)}
           >
-            {tab.icon && <span aria-hidden="true">{tab.icon}</span>}
+            {tab.icon && <span aria-hidden="true"><Glyph>{tab.icon}</Glyph></span>}
             {tab.label}
             {tab.badge !== undefined && (
               <span

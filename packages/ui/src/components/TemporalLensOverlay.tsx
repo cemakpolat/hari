@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   getAnnotationsForLens,
   hasTemporalContext,
@@ -35,31 +36,31 @@ const LENS_META: Record<TemporalLensType, {
     icon: '◉',
     label: 'Now',
     description: 'Current state of the system',
-    color: '#0369a1',
-    bgColor: '#e0f2fe',
+    color: 'light-dark(#0369a1, var(--hari-info-text))',
+    bgColor: 'light-dark(#e0f2fe, var(--hari-info-subtle))',
   },
   before: {
     icon: '◀',
     label: 'Before',
     description: 'What changed to produce this state',
-    color: '#6d28d9',
-    bgColor: '#ede9fe',
+    color: 'light-dark(#6d28d9, #c4b5fd)',
+    bgColor: 'light-dark(#ede9fe, #2e1065)',
   },
   after: {
     icon: '▶',
     label: 'After',
     description: 'What will happen if approved',
-    color: '#b45309',
-    bgColor: '#fef3c7',
+    color: 'light-dark(#b45309, var(--hari-warning-text))',
+    bgColor: 'light-dark(#fef3c7, var(--hari-warning-subtle))',
   },
 };
 
 const CHANGE_TYPE_STYLES: Record<string, { icon: string; color: string; bg: string }> = {
-  added:     { icon: '+', color: '#166534', bg: '#dcfce7' },
-  removed:   { icon: '−', color: '#991b1b', bg: '#fee2e2' },
-  modified:  { icon: '~', color: '#854d0e', bg: '#fef9c3' },
-  unchanged: { icon: '=', color: '#64748b', bg: '#f1f5f9' },
-  projected: { icon: '→', color: '#6d28d9', bg: '#ede9fe' },
+  added:     { icon: '+', color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  removed:   { icon: '−', color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  modified:  { icon: '~', color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  unchanged: { icon: '=', color: 'light-dark(#64748b, var(--hari-text-secondary))', bg: 'light-dark(#f1f5f9, var(--hari-surface-alt))' },
+  projected: { icon: '→', color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)' },
 };
 
 export interface TemporalLensSelectorProps {
@@ -120,16 +121,16 @@ export function TemporalLensSelector({
                 fontSize: '0.8rem',
               }}
             >
-              <span>{meta.icon}</span>
+              <span><Glyph>{meta.icon}</Glyph></span>
               <span>{meta.label}</span>
               {annotationCount > 0 && (
                 <span style={{
                   fontSize: '0.6rem',
                   fontWeight: 700,
                   padding: '0.05rem 0.3rem',
-                  borderRadius: '8px',
-                  backgroundColor: isActive ? meta.color : theme.colors.border,
-                  color: isActive ? '#fff' : theme.colors.textMuted,
+                  borderRadius: 'var(--hari-radius-md)',
+                  backgroundColor: isActive ? meta.color : theme.colors.surface,
+                  color: isActive ? 'var(--hari-surface, #fff)' : theme.colors.textMuted,
                   minWidth: '1rem',
                   textAlign: 'center',
                 }}>
@@ -149,13 +150,13 @@ export function TemporalLensSelector({
           color: theme.colors.textSecondary,
         }}>
           {lens.activeLens === 'before' && lens.changeSummary.whatChanged && (
-            <span>📝 {lens.changeSummary.whatChanged}</span>
+            <span><Glyph>📝</Glyph> {lens.changeSummary.whatChanged}</span>
           )}
           {lens.activeLens === 'after' && lens.changeSummary.whatWillHappen && (
-            <span>🔮 {lens.changeSummary.whatWillHappen}</span>
+            <span><Glyph>🔮</Glyph> {lens.changeSummary.whatWillHappen}</span>
           )}
           {lens.activeLens === 'now' && lens.changeSummary.affectedCount != null && (
-            <span>📊 {lens.changeSummary.affectedCount} element(s) tracked</span>
+            <span><Glyph>📊</Glyph> {lens.changeSummary.affectedCount} element(s) tracked</span>
           )}
         </div>
       )}
@@ -261,7 +262,7 @@ function AnnotationCard({ annotation, theme }: { annotation: TemporalAnnotation;
         fontSize: '0.7rem',
         fontWeight: 700,
       }}>
-        {changeStyle.icon}
+        <Glyph>{changeStyle.icon}</Glyph>
       </span>
 
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -296,23 +297,23 @@ function AnnotationCard({ annotation, theme }: { annotation: TemporalAnnotation;
             {annotation.previousValue !== undefined && (
               <span style={{
                 padding: '0.1rem 0.3rem',
-                backgroundColor: '#fee2e2',
-                borderRadius: '3px',
-                color: '#991b1b',
+                backgroundColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))',
+                borderRadius: 'var(--hari-radius-sm)',
+                color: 'light-dark(#991b1b, var(--hari-danger-text))',
                 textDecoration: 'line-through',
               }}>
                 {formatValue(annotation.previousValue)}
               </span>
             )}
             {annotation.previousValue !== undefined && annotation.currentValue !== undefined && (
-              <span style={{ color: theme.colors.textMuted }}>→</span>
+              <span style={{ color: theme.colors.textMuted }}><Glyph>→</Glyph></span>
             )}
             {annotation.currentValue !== undefined && (
               <span style={{
                 padding: '0.1rem 0.3rem',
-                backgroundColor: '#dcfce7',
-                borderRadius: '3px',
-                color: '#166534',
+                backgroundColor: 'light-dark(#dcfce7, var(--hari-success-subtle))',
+                borderRadius: 'var(--hari-radius-sm)',
+                color: 'light-dark(#166534, var(--hari-success-text))',
               }}>
                 {formatValue(annotation.currentValue)}
               </span>
@@ -332,9 +333,9 @@ function AnnotationCard({ annotation, theme }: { annotation: TemporalAnnotation;
             <span style={{ color: theme.colors.textMuted }}>Projected:</span>
             <span style={{
               padding: '0.1rem 0.3rem',
-              backgroundColor: '#ede9fe',
-              borderRadius: '3px',
-              color: '#6d28d9',
+              backgroundColor: 'light-dark(#ede9fe, #2e1065)',
+              borderRadius: 'var(--hari-radius-sm)',
+              color: 'light-dark(#6d28d9, #c4b5fd)',
               fontFamily: theme.typography.familyMono,
             }}>
               {formatValue(annotation.projectedValue)}
@@ -374,7 +375,7 @@ function AnnotationCard({ annotation, theme }: { annotation: TemporalAnnotation;
               <span key={i} style={{
                 fontSize: '0.65rem',
                 padding: '0.1rem 0.35rem',
-                borderRadius: '3px',
+                borderRadius: 'var(--hari-radius-sm)',
                 backgroundColor: theme.colors.surfaceAlt,
                 color: theme.colors.textMuted,
                 border: `1px solid ${theme.colors.border}`,

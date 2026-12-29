@@ -51,7 +51,7 @@ function Sparkline({ values, width = 120, height = 36, color = '#6366f1' }: {
   if (values.length < 2) {
     return (
       <svg width={width} height={height}>
-        <text x={width / 2} y={height / 2 + 4} textAnchor="middle" fontSize={10} fill="#94a3b8">no data</text>
+        <text x={width / 2} y={height / 2 + 4} textAnchor="middle" fontSize={10} fill="light-dark(#94a3b8, var(--hari-text-muted))">no data</text>
       </svg>
     );
   }
@@ -81,9 +81,9 @@ function Sparkline({ values, width = 120, height = 36, color = '#6366f1' }: {
 
 // 5-shade colour ramp for heatmap cells
 function heatColor(value: number, max: number): string {
-  if (max === 0) return '#f1f5f9';
+  if (max === 0) return 'light-dark(#f1f5f9, var(--hari-surface-alt))';
   const ratio = value / max;
-  if (ratio === 0) return '#f8fafc';
+  if (ratio === 0) return 'light-dark(#f8fafc, var(--hari-surface-alt))';
   if (ratio < 0.25) return '#dbeafe';
   if (ratio < 0.5) return '#93c5fd';
   if (ratio < 0.75) return '#3b82f6';
@@ -92,7 +92,7 @@ function heatColor(value: number, max: number): string {
 
 function textOnHeat(value: number, max: number): string {
   const ratio = max === 0 ? 0 : value / max;
-  return ratio >= 0.5 ? '#ffffff' : '#1e293b';
+  return ratio >= 0.5 ? '#ffffff' : ratio === 0 ? 'var(--hari-text)' : '#1e293b';
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -110,7 +110,7 @@ function SummaryCard({ label, value, sub, color = '#6366f1' }: {
     <div style={{
       background: 'var(--hari-surface)',
       border: '1px solid var(--hari-border)',
-      borderRadius: 12,
+      borderRadius: 'var(--hari-radius-lg)',
       padding: '1rem 1.25rem',
       minWidth: 140,
       flex: '1 1 140px',
@@ -147,7 +147,7 @@ function LatencyTable({ snapshot }: { snapshot: GovernanceSnapshot }) {
 
   if (byDomain.length === 0 && overall.count === 0) {
     return (
-      <div style={{ color: '#94a3b8', fontSize: '0.78rem', padding: '0.5rem 0' }}>
+      <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem', padding: '0.5rem 0' }}>
         No decision latency data yet. Approve or reject governed actions to populate this panel.
       </div>
     );
@@ -172,13 +172,13 @@ function LatencyTable({ snapshot }: { snapshot: GovernanceSnapshot }) {
         </thead>
         <tbody>
           {allRows.map((r, i) => (
-            <tr key={r.domain} style={{ background: i === 0 ? '#f0fdf4' : i % 2 === 1 ? 'var(--hari-surface-alt)' : 'var(--hari-surface)' }}>
+            <tr key={r.domain} style={{ background: i === 0 ? 'light-dark(#f0fdf4, var(--hari-success-subtle))' : i % 2 === 1 ? 'var(--hari-surface-alt)' : 'var(--hari-surface)' }}>
               <td style={{ padding: '0.4rem 0.75rem', fontWeight: i === 0 ? 700 : 400, color: 'var(--hari-text)' }}>{r.domain}</td>
               <td style={{ padding: '0.4rem 0.75rem', color: 'var(--hari-text-secondary)' }}>{r.count}</td>
               <td style={{ padding: '0.4rem 0.75rem', color: '#6366f1' }}>{r.count > 0 ? formatMs(r.p50) : '—'}</td>
               <td style={{ padding: '0.4rem 0.75rem', color: '#f59e0b' }}>{r.count > 0 ? formatMs(r.p95) : '—'}</td>
               <td style={{ padding: '0.4rem 0.75rem', color: '#ef4444' }}>{r.count > 0 ? formatMs(r.p99) : '—'}</td>
-              <td style={{ padding: '0.4rem 0.75rem', color: '#64748b' }}>{r.count > 0 ? formatMs(r.max) : '—'}</td>
+              <td style={{ padding: '0.4rem 0.75rem', color: 'light-dark(#64748b, var(--hari-text-secondary))' }}>{r.count > 0 ? formatMs(r.max) : '—'}</td>
             </tr>
           ))}
         </tbody>
@@ -211,9 +211,9 @@ function AuthorityHeatmap({ snapshot }: { snapshot: GovernanceSnapshot }) {
         <table style={{ borderCollapse: 'separate', borderSpacing: 4 }}>
           <thead>
             <tr>
-              <th style={{ fontSize: '0.65rem', color: '#64748b', padding: '0.2rem 0.5rem', textAlign: 'right' }}>from ↓ / to →</th>
+              <th style={{ fontSize: '0.65rem', color: 'light-dark(#64748b, var(--hari-text-secondary))', padding: '0.2rem 0.5rem', textAlign: 'right' }}>from ↓ / to →</th>
               {MODES.map((m) => (
-                <th key={m} style={{ fontSize: '0.65rem', color: '#64748b', padding: '0.25rem 0.5rem', textAlign: 'center', minWidth: 72 }}>
+                <th key={m} style={{ fontSize: '0.65rem', color: 'light-dark(#64748b, var(--hari-text-secondary))', padding: '0.25rem 0.5rem', textAlign: 'center', minWidth: 72 }}>
                   {m}
                 </th>
               ))}
@@ -222,13 +222,13 @@ function AuthorityHeatmap({ snapshot }: { snapshot: GovernanceSnapshot }) {
           <tbody>
             {MODES.map((from) => (
               <tr key={from}>
-                <td style={{ fontSize: '0.65rem', color: '#64748b', padding: '0.25rem 0.5rem', textAlign: 'right', fontWeight: 600 }}>
+                <td style={{ fontSize: '0.65rem', color: 'light-dark(#64748b, var(--hari-text-secondary))', padding: '0.25rem 0.5rem', textAlign: 'right', fontWeight: 600 }}>
                   {from}
                 </td>
                 {MODES.map((to) => {
                   const count = matrix[from]?.[to] ?? 0;
-                  const bg = from === to ? '#f1f5f9' : heatColor(count, maxVal);
-                  const fg = from === to ? '#cbd5e1' : textOnHeat(count, maxVal);
+                  const bg = from === to ? 'light-dark(#f1f5f9, var(--hari-surface-alt))' : heatColor(count, maxVal);
+                  const fg = from === to ? 'light-dark(#cbd5e1, var(--hari-border))' : textOnHeat(count, maxVal);
                   return (
                     <td key={to} title={`${from} → ${to}: ${count}`} style={{
                       backgroundColor: bg,
@@ -237,7 +237,7 @@ function AuthorityHeatmap({ snapshot }: { snapshot: GovernanceSnapshot }) {
                       fontWeight: count > 0 ? 700 : 400,
                       padding: '0.4rem 0.5rem',
                       textAlign: 'center',
-                      borderRadius: 6,
+                      borderRadius: 'var(--hari-radius-md)',
                       minWidth: 72,
                       cursor: from === to ? 'default' : 'help',
                     }}>
@@ -251,7 +251,7 @@ function AuthorityHeatmap({ snapshot }: { snapshot: GovernanceSnapshot }) {
         </table>
       </div>
       {!hasData && (
-        <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.5rem' }}>
+        <div style={{ fontSize: '0.72rem', color: 'light-dark(#94a3b8, var(--hari-text-muted))', marginTop: '0.5rem' }}>
           No authority transitions recorded yet. Change authority modes to populate this heatmap.
         </div>
       )}
@@ -265,7 +265,7 @@ function ApprovalChart({ snapshot }: { snapshot: GovernanceSnapshot }) {
 
   if (stats.length === 0) {
     return (
-      <div style={{ color: '#94a3b8', fontSize: '0.78rem', padding: '0.5rem 0' }}>
+      <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem', padding: '0.5rem 0' }}>
         No approval/rejection data yet.
       </div>
     );
@@ -299,7 +299,7 @@ function ApprovalChart({ snapshot }: { snapshot: GovernanceSnapshot }) {
                 aria-label={`Approved: ${s.approved}`}
               />
               {s.approved > 0 && (
-                <text x={x + barWidth / 2} y={chartHeight - approvedH - 3} textAnchor="middle" fontSize={9} fill="#16a34a" fontWeight={700}>
+                <text x={x + barWidth / 2} y={chartHeight - approvedH - 3} textAnchor="middle" fontSize={9} fill="light-dark(#16a34a, var(--hari-success-text))" fontWeight={700}>
                   {s.approved}
                 </text>
               )}
@@ -311,16 +311,16 @@ function ApprovalChart({ snapshot }: { snapshot: GovernanceSnapshot }) {
                 aria-label={`Rejected: ${s.rejected}`}
               />
               {s.rejected > 0 && (
-                <text x={x + barWidth + 2 + barWidth / 2} y={chartHeight - rejectedH - 3} textAnchor="middle" fontSize={9} fill="#dc2626" fontWeight={700}>
+                <text x={x + barWidth + 2 + barWidth / 2} y={chartHeight - rejectedH - 3} textAnchor="middle" fontSize={9} fill="light-dark(#dc2626, var(--hari-danger-text))" fontWeight={700}>
                   {s.rejected}
                 </text>
               )}
               {/* Domain label */}
-              <text x={x + barWidth + 1} y={chartHeight + 14} textAnchor="middle" fontSize={9} fill="#475569">
+              <text x={x + barWidth + 1} y={chartHeight + 14} textAnchor="middle" fontSize={9} fill="light-dark(#475569, var(--hari-text-secondary))">
                 {label}
               </text>
               {total > 0 && (
-                <text x={x + barWidth + 1} y={chartHeight + 26} textAnchor="middle" fontSize={8} fill="#94a3b8">
+                <text x={x + barWidth + 1} y={chartHeight + 26} textAnchor="middle" fontSize={8} fill="light-dark(#94a3b8, var(--hari-text-muted))">
                   {formatPct(s.approved / total)} ok
                 </text>
               )}
@@ -328,15 +328,15 @@ function ApprovalChart({ snapshot }: { snapshot: GovernanceSnapshot }) {
           );
         })}
         {/* Y-axis label */}
-        <text x={2} y={chartHeight / 2} textAnchor="middle" fontSize={8} fill="#94a3b8" transform={`rotate(-90, 8, ${chartHeight / 2})`}>
+        <text x={2} y={chartHeight / 2} textAnchor="middle" fontSize={8} fill="light-dark(#94a3b8, var(--hari-text-muted))" transform={`rotate(-90, 8, ${chartHeight / 2})`}>
           decisions
         </text>
         {/* Legend */}
         <g transform={`translate(${gap}, ${svgHeight - 10})`}>
           <rect x={0} y={0} width={10} height={8} fill="#22c55e" rx={2} />
-          <text x={13} y={8} fontSize={8} fill="#475569">Approved</text>
+          <text x={13} y={8} fontSize={8} fill="light-dark(#475569, var(--hari-text-secondary))">Approved</text>
           <rect x={65} y={0} width={10} height={8} fill="#ef4444" rx={2} />
-          <text x={78} y={8} fontSize={8} fill="#475569">Rejected</text>
+          <text x={78} y={8} fontSize={8} fill="light-dark(#475569, var(--hari-text-secondary))">Rejected</text>
         </g>
       </svg>
     </div>
@@ -349,7 +349,7 @@ function AIStatsPanel({ snapshot }: { snapshot: GovernanceSnapshot }) {
 
   if (stats.length === 0) {
     return (
-      <div style={{ color: '#94a3b8', fontSize: '0.78rem', padding: '0.5rem 0' }}>
+      <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem', padding: '0.5rem 0' }}>
         No AI governance data yet. Use the AI Governance panel to generate suggestions or justifications.
       </div>
     );
@@ -359,10 +359,10 @@ function AIStatsPanel({ snapshot }: { snapshot: GovernanceSnapshot }) {
     <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
       {stats.map((s) => (
         <div key={s.provider} style={{
-          background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10,
+          background: 'light-dark(#f8fafc, var(--hari-surface-alt))', border: '1px solid light-dark(#e2e8f0, var(--hari-border))', borderRadius: 'var(--hari-radius-lg)',
           padding: '0.75rem 1rem', minWidth: 160,
         }}>
-          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
+          <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'light-dark(#64748b, var(--hari-text-secondary))', marginBottom: '0.4rem', textTransform: 'uppercase' }}>
             {s.provider}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.3rem' }}>
@@ -373,8 +373,8 @@ function AIStatsPanel({ snapshot }: { snapshot: GovernanceSnapshot }) {
               ['Avg latency', s.avgLatencyMs > 0 ? formatMs(s.avgLatencyMs) : '—'],
             ].map(([label, val]) => (
               <div key={String(label)}>
-                <div style={{ fontSize: '0.65rem', color: '#94a3b8' }}>{label}</div>
-                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b' }}>{val}</div>
+                <div style={{ fontSize: '0.65rem', color: 'light-dark(#94a3b8, var(--hari-text-muted))' }}>{label}</div>
+                <div style={{ fontSize: '0.9rem', fontWeight: 700, color: 'light-dark(#1e293b, var(--hari-text))' }}>{val}</div>
               </div>
             ))}
           </div>
@@ -401,7 +401,7 @@ function MarketplaceStatsPanel({ snapshot }: { snapshot: GovernanceSnapshot }) {
 
   if (total === 0) {
     return (
-      <div style={{ color: '#94a3b8', fontSize: '0.78rem', padding: '0.5rem 0' }}>
+      <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem', padding: '0.5rem 0' }}>
         No marketplace items imported yet. Use the Governance Marketplace panel to apply patterns.
       </div>
     );
@@ -417,11 +417,11 @@ function MarketplaceStatsPanel({ snapshot }: { snapshot: GovernanceSnapshot }) {
     <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
       {Object.entries(imports).map(([type, count]) => (
         <div key={type} style={{
-          background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 10,
+          background: 'var(--hari-surface, #fff)', border: '1px solid light-dark(#e2e8f0, var(--hari-border))', borderRadius: 'var(--hari-radius-lg)',
           padding: '0.6rem 1rem', minWidth: 110, textAlign: 'center',
         }}>
           <div style={{ fontSize: '1.5rem', fontWeight: 800, color: colorMap[type] ?? '#6366f1' }}>{count}</div>
-          <div style={{ fontSize: '0.7rem', color: '#64748b', textTransform: 'capitalize' }}>{type}s</div>
+          <div style={{ fontSize: '0.7rem', color: 'light-dark(#64748b, var(--hari-text-secondary))', textTransform: 'capitalize' }}>{type}s</div>
         </div>
       ))}
     </div>
@@ -485,7 +485,7 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
     a.download = `governance-grafana-${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setExportNotice('Grafana JSON exported ✓');
+    setExportNotice('Grafana JSON exported');
     setTimeout(() => setExportNotice(null), 3000);
   };
 
@@ -498,14 +498,14 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
     a.download = `governance-prometheus-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    setExportNotice('Prometheus metrics exported ✓');
+    setExportNotice('Prometheus metrics exported');
     setTimeout(() => setExportNotice(null), 3000);
   };
 
   const handleReset = () => {
     governanceMetrics.reset();
     setSnapshot(governanceMetrics.snapshot());
-    setExportNotice('Metrics reset ✓');
+    setExportNotice('Metrics reset');
     setTimeout(() => setExportNotice(null), 2000);
   };
 
@@ -526,9 +526,9 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
           </h2>
           <div style={{ fontSize: '0.72rem', color: 'var(--hari-text-secondary)', marginTop: '0.2rem' }}>
             Phase 8.3 · Real-time decision analytics&nbsp;
-            {isRunning && <span style={{ color: '#22c55e', fontWeight: 700 }}>● live</span>}
+            {isRunning && <span style={{ color: '#22c55e', fontWeight: 700 }}>live</span>}
             {lastRefresh && (
-              <span style={{ color: '#94a3b8', marginLeft: '0.5rem' }}>
+              <span style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', marginLeft: '0.5rem' }}>
                 · refreshed {lastRefresh.toLocaleTimeString()}
               </span>
             )}
@@ -537,14 +537,14 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
           {exportNotice && (
-            <span style={{ fontSize: '0.75rem', color: '#16a34a', fontWeight: 600, padding: '0.35rem 0.75rem', background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 8 }}>
+            <span style={{ fontSize: '0.75rem', color: 'light-dark(#16a34a, var(--hari-success-text))', fontWeight: 600, padding: '0.35rem 0.75rem', background: 'light-dark(#f0fdf4, var(--hari-success-subtle))', border: '1px solid light-dark(#86efac, #166534)', borderRadius: 'var(--hari-radius-md)' }}>
               {exportNotice}
             </span>
           )}
           <button
             onClick={handleExportGrafana}
             style={{
-              padding: '0.375rem 0.75rem', borderRadius: 8, border: '1px solid var(--hari-border)',
+              padding: '0.375rem 0.75rem', borderRadius: 'var(--hari-radius-md)', border: '1px solid var(--hari-border)',
               background: 'var(--hari-surface)', color: 'var(--hari-text-secondary)', fontSize: '0.75rem', fontWeight: 600,
               cursor: 'pointer',
             }}
@@ -554,7 +554,7 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
           <button
             onClick={handleExportPrometheus}
             style={{
-              padding: '0.375rem 0.75rem', borderRadius: 8, border: '1px solid var(--hari-border)',
+              padding: '0.375rem 0.75rem', borderRadius: 'var(--hari-radius-md)', border: '1px solid var(--hari-border)',
               background: 'var(--hari-surface)', color: 'var(--hari-text-secondary)', fontSize: '0.75rem', fontWeight: 600,
               cursor: 'pointer',
             }}
@@ -564,8 +564,8 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
           <button
             onClick={handleReset}
             style={{
-              padding: '0.375rem 0.75rem', borderRadius: 8, border: '1px solid #fee2e2',
-              background: '#fff5f5', color: '#ef4444', fontSize: '0.75rem', fontWeight: 600,
+              padding: '0.375rem 0.75rem', borderRadius: 'var(--hari-radius-md)', border: '1px solid light-dark(#fee2e2, var(--hari-danger-subtle))',
+              background: 'light-dark(#fff5f5, var(--hari-danger-subtle))', color: '#ef4444', fontSize: '0.75rem', fontWeight: 600,
               cursor: 'pointer',
             }}
           >
@@ -586,7 +586,7 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
           label="Approval Rate"
           value={approvalRate !== null ? formatPct(approvalRate) : '—'}
           sub={`${totalApproved} approved / ${totalDecisions - totalApproved} rejected`}
-          color={approvalRate !== null ? (approvalRate >= 0.7 ? '#22c55e' : '#f59e0b') : '#94a3b8'}
+          color={approvalRate !== null ? (approvalRate >= 0.7 ? '#22c55e' : '#f59e0b') : 'light-dark(#94a3b8, var(--hari-text-muted))'}
         />
         <SummaryCard
           label="Avg Latency (p50)"
@@ -618,34 +618,34 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(480px, 1fr))', gap: '1rem' }}>
 
         {/* Decision Latency */}
-        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 12, padding: '1.25rem' }}>
+        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem' }}>
           <SectionHeader
             title="Decision Latency"
             subtitle="p50 / p95 / p99 per domain — time from action presentation to approval/rejection"
           />
-          {snapshot ? <LatencyTable snapshot={snapshot} /> : <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Loading…</div>}
+          {snapshot ? <LatencyTable snapshot={snapshot} /> : <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem' }}>Loading…</div>}
         </div>
 
         {/* Authority Mode Heatmap */}
-        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 12, padding: '1.25rem' }}>
+        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem' }}>
           <SectionHeader
             title="Authority Mode Transitions"
             subtitle="Heatmap of mode changes (from × to). Darker = more transitions."
           />
-          {snapshot ? <AuthorityHeatmap snapshot={snapshot} /> : <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Loading…</div>}
+          {snapshot ? <AuthorityHeatmap snapshot={snapshot} /> : <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem' }}>Loading…</div>}
         </div>
 
         {/* Approval Chart */}
-        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 12, padding: '1.25rem' }}>
+        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem' }}>
           <SectionHeader
             title="Approvals vs Rejections"
             subtitle="Decision outcomes grouped by governance domain"
           />
-          {snapshot ? <ApprovalChart snapshot={snapshot} /> : <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Loading…</div>}
+          {snapshot ? <ApprovalChart snapshot={snapshot} /> : <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem' }}>Loading…</div>}
         </div>
 
         {/* Waivers */}
-        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 12, padding: '1.25rem' }}>
+        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem' }}>
           <SectionHeader
             title="Precondition Waivers by Domain"
             subtitle="Indicates where teams are bypassing required safeguards"
@@ -654,40 +654,40 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
               {Object.entries(snapshot.waiversByDomain).map(([domain, count]) => (
                 <div key={domain} style={{
-                  background: count > 5 ? '#fef2f2' : '#f8fafc',
-                  border: `1px solid ${count > 5 ? '#fca5a5' : '#e2e8f0'}`,
-                  borderRadius: 8,
+                  background: count > 5 ? 'light-dark(#fef2f2, var(--hari-danger-subtle))' : 'light-dark(#f8fafc, var(--hari-surface-alt))',
+                  border: `1px solid ${count > 5 ? 'light-dark(#fca5a5, #991b1b)' : 'light-dark(#e2e8f0, var(--hari-border))'}`,
+                  borderRadius: 'var(--hari-radius-md)',
                   padding: '0.4rem 0.75rem',
                   fontSize: '0.78rem',
                 }}>
-                  <span style={{ fontWeight: 700, color: count > 5 ? '#ef4444' : '#1e293b' }}>{count}</span>
-                  <span style={{ color: '#64748b', marginLeft: '0.35rem' }}>{domain}</span>
+                  <span style={{ fontWeight: 700, color: count > 5 ? '#ef4444' : 'light-dark(#1e293b, var(--hari-text))' }}>{count}</span>
+                  <span style={{ color: 'light-dark(#64748b, var(--hari-text-secondary))', marginLeft: '0.35rem' }}>{domain}</span>
                 </div>
               ))}
             </div>
           ) : (
-            <div style={{ color: '#94a3b8', fontSize: '0.78rem', padding: '0.5rem 0' }}>
+            <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem', padding: '0.5rem 0' }}>
               No waivers recorded. Waivers appear when preconditions are bypassed via the governance UI.
             </div>
           )}
         </div>
 
         {/* AI Stats */}
-        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 12, padding: '1.25rem' }}>
+        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem' }}>
           <SectionHeader
             title="AI Governance Assistance"
             subtitle="Suggestions accepted, justifications generated, provider latency"
           />
-          {snapshot ? <AIStatsPanel snapshot={snapshot} /> : <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Loading…</div>}
+          {snapshot ? <AIStatsPanel snapshot={snapshot} /> : <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem' }}>Loading…</div>}
         </div>
 
         {/* Marketplace */}
-        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 12, padding: '1.25rem' }}>
+        <div style={{ background: 'var(--hari-surface)', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem' }}>
           <SectionHeader
             title="Marketplace Adoption"
             subtitle="Governance patterns, templates and hierarchies imported this session"
           />
-          {snapshot ? <MarketplaceStatsPanel snapshot={snapshot} /> : <div style={{ color: '#94a3b8', fontSize: '0.78rem' }}>Loading…</div>}
+          {snapshot ? <MarketplaceStatsPanel snapshot={snapshot} /> : <div style={{ color: 'light-dark(#94a3b8, var(--hari-text-muted))', fontSize: '0.78rem' }}>Loading…</div>}
         </div>
 
       </div>
@@ -701,7 +701,7 @@ export function GovernanceDashboard({ refreshIntervalMs = 5000 }: GovernanceDash
           marginTop: '0.5rem',
           background: '#0f172a',
           color: '#e2e8f0',
-          borderRadius: 8,
+          borderRadius: 'var(--hari-radius-md)',
           padding: '1rem',
           fontSize: '0.7rem',
           overflowX: 'auto',

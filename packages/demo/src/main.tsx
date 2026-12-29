@@ -44,9 +44,9 @@ class RootErrorBoundary extends React.Component<
           <div style={{
             maxWidth: '600px',
             backgroundColor: 'white',
-            borderRadius: '0.75rem',
+            borderRadius: '0.875rem',
             padding: '2rem',
-            border: '2px solid #dc2626',
+            border: '1px solid #fecaca',
           }}>
             <h1 style={{ color: '#dc2626', margin: '0 0 1rem' }}>Application Error</h1>
             <p style={{ color: '#64748b', marginBottom: '1rem' }}>
@@ -68,10 +68,10 @@ class RootErrorBoundary extends React.Component<
               onClick={() => window.location.reload()}
               style={{
                 padding: '0.75rem 1.5rem',
-                backgroundColor: '#3b82f6',
+                backgroundColor: '#4f46e5',
                 color: 'white',
                 border: 'none',
-                borderRadius: '0.375rem',
+                borderRadius: '0.625rem',
                 cursor: 'pointer',
                 fontWeight: 600,
               }}

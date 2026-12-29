@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useMemo, useState, useCallback } from 'react';
+import { Glyph } from './primitives/Glyph';
 import mermaid from 'mermaid';
 import {
   DiagramDataSchema,
@@ -430,25 +431,25 @@ function MermaidBlock({
           {/* Zoom controls */}
           {!showRaw && !renderError && (
             <>
-              <button style={btnBase} onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))} title="Zoom in">＋</button>
+              <button style={btnBase} onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))} title="Zoom in"><Glyph>＋</Glyph></button>
               <span style={{ fontSize: '0.72rem', color: theme.colors.textSecondary, minWidth: '3rem', textAlign: 'center' }}>
                 {Math.round(zoom * 100)}%
               </span>
-              <button style={btnBase} onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))} title="Zoom out">－</button>
-              <button style={btnBase} onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} title="Reset view">⌂</button>
+              <button style={btnBase} onClick={() => setZoom((z) => Math.max(0.25, +(z - 0.25).toFixed(2)))} title="Zoom out"><Glyph>－</Glyph></button>
+              <button style={btnBase} onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} title="Reset view"><Glyph>⌂</Glyph></button>
             </>
           )}
 
           {/* Download SVG — only when diagram rendered */}
           {!showRaw && !renderError && !isRendering && (
             <button style={btnBase} onClick={downloadSvg} title="Download SVG">
-              ↓ SVG
+              <Glyph>↓</Glyph> SVG
             </button>
           )}
 
           {/* Copy markup */}
           <button style={{ ...btnBase, color: copied ? theme.colors.success : theme.colors.text }} onClick={copyMarkup} title="Copy source">
-            {copied ? '✓ Copied' : '⧉ Source'}
+            <Glyph>{copied ? '✓ Copied' : '⧉ Source'}</Glyph>
           </button>
 
           {/* Toggle raw */}
@@ -458,7 +459,7 @@ function MermaidBlock({
               onClick={() => setShowRaw((v) => !v)}
               title={showRaw ? 'Show diagram' : 'Show source'}
             >
-              {showRaw ? '⬡ Diagram' : '</> Raw'}
+              <Glyph>{showRaw ? '⬡ Diagram' : '</> Raw'}</Glyph>
             </button>
           )}
         </div>
@@ -1200,7 +1201,7 @@ export function DiagramRenderer({ data, density = 'operator', onExplain }: Diagr
 
   if (!parsed.success) {
     return (
-      <div style={{ padding: '1rem', color: '#dc2626', fontSize: '0.85rem', background: '#fef2f2', borderRadius: '0.5rem' }}>
+      <div style={{ padding: '1rem', color: '#dc2626', fontSize: '0.85rem', background: '#fef2f2', borderRadius: 'var(--hari-radius-md)' }}>
         <strong>DiagramRenderer:</strong> Invalid data — {parsed.error.issues[0]?.message ?? 'unknown error'}
       </div>
     );

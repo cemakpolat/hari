@@ -142,7 +142,7 @@ describe('VoiceMicButton — listening state', () => {
   it('shows "Recording…" status text when mic button is clicked', () => {
     render(<VoiceMicButton />);
     fireEvent.click(screen.getByRole('button', { name: 'Start voice input' }));
-    expect(screen.getByText('● Recording…')).toBeDefined();
+    expect(screen.getByText('Recording…')).toBeDefined();
   });
 
   it('changes aria-label to "Stop recording" while listening', () => {

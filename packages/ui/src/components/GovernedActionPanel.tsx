@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   getUnmetPreconditions,
   getUnknownPreconditions,
@@ -35,17 +36,17 @@ import type { Theme } from '../theme';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const REVERSIBILITY_STYLES: Record<string, { icon: string; label: string; color: string; bg: string }> = {
-  fully_reversible:     { icon: '↩', label: 'Fully reversible', color: '#166534', bg: '#dcfce7' },
-  partially_reversible: { icon: '↩', label: 'Partially reversible', color: '#854d0e', bg: '#fef9c3' },
-  irreversible:         { icon: '⛔', label: 'Irreversible', color: '#991b1b', bg: '#fee2e2' },
-  time_limited:         { icon: '⏱', label: 'Time-limited reversal', color: '#6d28d9', bg: '#ede9fe' },
+  fully_reversible:     { icon: '↩', label: 'Fully reversible', color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  partially_reversible: { icon: '↩', label: 'Partially reversible', color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  irreversible:         { icon: '⛔', label: 'Irreversible', color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  time_limited:         { icon: '⏱', label: 'Time-limited reversal', color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)' },
 };
 
 const PRECONDITION_STYLES: Record<string, { icon: string; color: string }> = {
-  met:     { icon: '✓', color: '#166534' },
-  unmet:   { icon: '✗', color: '#991b1b' },
-  unknown: { icon: '?', color: '#854d0e' },
-  waived:  { icon: '~', color: '#6d28d9' },
+  met:     { icon: '✓', color: 'light-dark(#166534, var(--hari-success-text))' },
+  unmet:   { icon: '✗', color: 'light-dark(#991b1b, var(--hari-danger-text))' },
+  unknown: { icon: '?', color: 'light-dark(#854d0e, var(--hari-warning-text))' },
+  waived:  { icon: '~', color: 'light-dark(#6d28d9, #c4b5fd)' },
 };
 
 export interface GovernedActionPanelProps {
@@ -179,7 +180,7 @@ export function GovernedActionPanel({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <span style={{ fontSize: '1rem' }}>
-            {action.variant === 'destructive' ? '⚠' : '⚡'}
+            <Glyph>{action.variant === 'destructive' ? '⚠' : '⚡'}</Glyph>
           </span>
           <div>
             <div style={{
@@ -209,9 +210,9 @@ export function GovernedActionPanel({
             fontSize: '0.65rem',
             fontWeight: 700,
             padding: '0.1rem 0.4rem',
-            borderRadius: '3px',
-            backgroundColor: governedAction.actionConfidence >= 0.8 ? '#dcfce7' : governedAction.actionConfidence >= 0.5 ? '#fef9c3' : '#fee2e2',
-            color: governedAction.actionConfidence >= 0.8 ? '#166534' : governedAction.actionConfidence >= 0.5 ? '#854d0e' : '#991b1b',
+            borderRadius: 'var(--hari-radius-sm)',
+            backgroundColor: governedAction.actionConfidence >= 0.8 ? 'light-dark(#dcfce7, var(--hari-success-subtle))' : governedAction.actionConfidence >= 0.5 ? 'light-dark(#fef9c3, var(--hari-warning-subtle))' : 'light-dark(#fee2e2, var(--hari-danger-subtle))',
+            color: governedAction.actionConfidence >= 0.8 ? 'light-dark(#166534, var(--hari-success-text))' : governedAction.actionConfidence >= 0.5 ? 'light-dark(#854d0e, var(--hari-warning-text))' : 'light-dark(#991b1b, var(--hari-danger-text))',
           }}>
             {Math.round(governedAction.actionConfidence * 100)}%
           </span>
@@ -219,11 +220,11 @@ export function GovernedActionPanel({
             fontSize: '0.65rem',
             fontWeight: 600,
             padding: '0.1rem 0.4rem',
-            borderRadius: '3px',
+            borderRadius: 'var(--hari-radius-sm)',
             backgroundColor: revStyle.bg,
             color: revStyle.color,
           }}>
-            {revStyle.icon} {revStyle.label}
+            <Glyph>{revStyle.icon}</Glyph> {revStyle.label}
           </span>
         </div>
       </div>
@@ -242,7 +243,7 @@ export function GovernedActionPanel({
               fontSize: '0.7rem',
               fontWeight: 600,
               padding: '0.15rem 0.4rem',
-              borderRadius: '3px',
+              borderRadius: 'var(--hari-radius-sm)',
               backgroundColor: theme.colors.warningSubtle,
               color: theme.colors.warningText,
               textTransform: 'uppercase',
@@ -253,7 +254,7 @@ export function GovernedActionPanel({
               <span key={sys} style={{
                 fontSize: '0.7rem',
                 padding: '0.1rem 0.35rem',
-                borderRadius: '3px',
+                borderRadius: 'var(--hari-radius-sm)',
                 backgroundColor: theme.colors.surfaceAlt,
                 color: theme.colors.textSecondary,
                 border: `1px solid ${theme.colors.border}`,
@@ -315,7 +316,7 @@ export function GovernedActionPanel({
                     width: '1rem',
                     textAlign: 'center',
                   }}>
-                    {ps.icon}
+                    <Glyph>{ps.icon}</Glyph>
                   </span>
                   <div>
                     <span style={{ color: theme.colors.text }}>{p.description}</span>
@@ -420,18 +421,18 @@ export function GovernedActionPanel({
           <div role="alert" style={{
             padding: '0.5rem 0.75rem',
             borderRadius: theme.radius.sm,
-            backgroundColor: '#fef3c7',
-            border: '1px solid #fde047',
+            backgroundColor: 'light-dark(#fef3c7, var(--hari-warning-subtle))',
+            border: '1px solid light-dark(#fde047, #854d0e)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '0.5rem',
           }}>
             <div>
-              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#854d0e' }}>
-                🔒 Requires "{governedAction.requiredAuthority}" authority
+              <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'light-dark(#854d0e, var(--hari-warning-text))' }}>
+                <Glyph>🔒</Glyph> Requires "{governedAction.requiredAuthority}" authority
               </div>
-              <div style={{ fontSize: '0.7rem', color: '#92400e' }}>
+              <div style={{ fontSize: '0.7rem', color: 'light-dark(#92400e, var(--hari-warning-text))' }}>
                 Current: {currentAuthority}
               </div>
             </div>
@@ -441,9 +442,9 @@ export function GovernedActionPanel({
                 style={{
                   padding: '0.375rem 0.75rem',
                   borderRadius: theme.radius.sm,
-                  border: '1px solid #b45309',
-                  backgroundColor: '#fff',
-                  color: '#b45309',
+                  border: '1px solid light-dark(#b45309, var(--hari-warning-text))',
+                  backgroundColor: 'var(--hari-surface, #fff)',
+                  color: 'light-dark(#b45309, var(--hari-warning-text))',
                   fontSize: '0.8rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -517,7 +518,7 @@ export function GovernedActionPanel({
                   borderRadius: theme.radius.sm,
                   border: 'none',
                   backgroundColor: theme.colors.danger,
-                  color: '#fff',
+                  color: 'var(--hari-surface, #fff)',
                   fontWeight: 600,
                   fontSize: '0.8rem',
                   cursor: ready ? 'pointer' : 'not-allowed',
@@ -574,7 +575,7 @@ export function GovernedActionPanel({
                 backgroundColor: action.variant === 'destructive'
                   ? theme.colors.danger
                   : theme.colors.accent,
-                color: '#fff',
+                color: action.variant === 'destructive' ? 'var(--hari-surface, #fff)' : theme.colors.accentText,
                 fontWeight: 600,
                 fontSize: '0.875rem',
                 cursor: approveBlocked ? 'not-allowed' : 'pointer',

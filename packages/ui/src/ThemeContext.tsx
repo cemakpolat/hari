@@ -1,5 +1,6 @@
 import React from 'react';
 import { lightTheme, themeToCSSVars, type Theme } from './theme';
+import { BASE_STYLES } from './baseStyles';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ThemeContext
@@ -27,10 +28,18 @@ interface ThemeContextValue {
   setTheme: (theme: Theme) => void;
 }
 
-const ThemeContext = React.createContext<ThemeContextValue>({
+// ponytail: reads the red channel only, and needs a #rrggbb background. Every built-in theme
+// has a neutral one; use real luminance if a strongly tinted or non-hex theme is added.
+function isDarkTheme(theme: Theme): boolean {
+  return parseInt(theme.colors.background.slice(1, 3), 16) < 128;
+}
+
+const NO_PROVIDER: ThemeContextValue = {
   theme: lightTheme,
   setTheme: () => undefined,
-});
+};
+
+const ThemeContext = React.createContext<ThemeContextValue>(NO_PROVIDER);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // ThemeProvider
@@ -62,6 +71,7 @@ export function ThemeProvider({ theme: initialTheme, onThemeChange, children }: 
 
   // Derive CSS custom properties once per theme change.
   const cssVars = React.useMemo(() => themeToCSSVars(theme), [theme]);
+  const isDark = isDarkTheme(theme);
 
   return (
     <ThemeContext.Provider value={{ theme, setTheme }}>
@@ -69,11 +79,15 @@ export function ThemeProvider({ theme: initialTheme, onThemeChange, children }: 
         data-hari-theme={theme.id}
         style={{
           ...(cssVars as React.CSSProperties),
+          // Native pickers, scrollbars and hover shading follow the theme.
+          colorScheme: isDark ? 'dark' : 'light',
+          ...(isDark && ({ '--hari-hover': 1.15, '--hari-active': 1.25 } as React.CSSProperties)),
           backgroundColor: theme.colors.background,
           color: theme.colors.text,
           fontFamily: theme.typography.family,
         }}
       >
+        <style>{BASE_STYLES}</style>
         {children}
       </div>
     </ThemeContext.Provider>
@@ -93,4 +107,21 @@ export function ThemeProvider({ theme: initialTheme, onThemeChange, children }: 
  */
 export function useTheme(): ThemeContextValue {
   return React.useContext(ThemeContext);
+}
+
+/** Whether to render dark: follows the active theme, or the OS setting when there is no ThemeProvider. */
+export function useIsDark(): boolean {
+  const context = React.useContext(ThemeContext);
+  const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-color-scheme: dark)')
+    : null;
+  const [osDark, setOsDark] = React.useState(mq?.matches ?? false);
+  React.useEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query) return;
+    const handler = (e: MediaQueryListEvent) => setOsDark(e.matches);
+    query.addEventListener('change', handler);
+    return () => query.removeEventListener('change', handler);
+  }, []);
+  return context === NO_PROVIDER ? osDark : isDarkTheme(context.theme);
 }

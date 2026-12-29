@@ -113,7 +113,7 @@ export const TrustValidationTesting: React.FC = () => {
       <div style={{ marginBottom: '20px', borderBottom: '1px solid #ccc', paddingBottom: '20px' }}>
         <h2>Blast Radius Comprehension Testing</h2>
         {selectedScenario && (
-          <div style={{ marginBottom: '15px', padding: '15px', backgroundColor: '#f5f5f5', borderRadius: '8px' }}>
+          <div style={{ marginBottom: '15px', padding: '15px', backgroundColor: '#f5f5f5', borderRadius: 'var(--hari-radius-md)' }}>
             <h3>{selectedScenario.title}</h3>
             <p>{selectedScenario.description}</p>
             <p><strong>Scope:</strong> {selectedScenario.scope}</p>
@@ -125,7 +125,7 @@ export const TrustValidationTesting: React.FC = () => {
                 backgroundColor: '#007bff',
                 color: 'white',
                 border: 'none',
-                borderRadius: '4px',
+                borderRadius: 'var(--hari-radius-sm)',
                 cursor: 'pointer',
               }}
             >
@@ -139,7 +139,7 @@ export const TrustValidationTesting: React.FC = () => {
             const found = BLAST_RADIUS_TEST_SCENARIOS.find((s) => s.id === e.target.value);
             setSelectedScenario(found || null);
           }}
-          style={{ padding: '8px', borderRadius: '4px', marginTop: '10px' }}
+          style={{ padding: '8px', borderRadius: 'var(--hari-radius-sm)', marginTop: '10px' }}
         >
           {BLAST_RADIUS_TEST_SCENARIOS.map((s) => (
             <option key={s.id} value={s.id}>
@@ -151,7 +151,7 @@ export const TrustValidationTesting: React.FC = () => {
         {state.blastRadiusTracker.getMetrics().length > 0 && (
           <div style={{ marginTop: '15px' }}>
             <h4>Results:</h4>
-            <pre style={{ backgroundColor: '#f0f0f0', padding: '10px', borderRadius: '4px', overflow: 'auto' }}>
+            <pre style={{ backgroundColor: '#f0f0f0', padding: '10px', borderRadius: 'var(--hari-radius-sm)', overflow: 'auto' }}>
               {JSON.stringify(state.blastRadiusTracker.getSummary(), null, 2)}
             </pre>
           </div>
@@ -167,7 +167,7 @@ export const TrustValidationTesting: React.FC = () => {
             backgroundColor: '#28a745',
             color: 'white',
             border: 'none',
-            borderRadius: '4px',
+            borderRadius: 'var(--hari-radius-sm)',
             cursor: 'pointer',
           }}
         >
@@ -210,7 +210,7 @@ export const TrustValidationTesting: React.FC = () => {
             backgroundColor: '#ffc107',
             color: 'black',
             border: 'none',
-            borderRadius: '4px',
+            borderRadius: 'var(--hari-radius-sm)',
             cursor: 'pointer',
           }}
         >
@@ -220,7 +220,7 @@ export const TrustValidationTesting: React.FC = () => {
         {state.confidenceCalibrator.getRecords().length > 0 && (
           <div style={{ marginTop: '15px' }}>
             <h4>Summary:</h4>
-            <div style={{ backgroundColor: '#f9f9f9', padding: '10px', borderRadius: '4px' }}>
+            <div style={{ backgroundColor: '#f9f9f9', padding: '10px', borderRadius: 'var(--hari-radius-sm)' }}>
               <p>
                 <strong>Total Records:</strong> {state.confidenceCalibrator.getRecords().length}
               </p>
@@ -244,7 +244,7 @@ export const TrustValidationTesting: React.FC = () => {
             backgroundColor: '#dc3545',
             color: 'white',
             border: 'none',
-            borderRadius: '4px',
+            borderRadius: 'var(--hari-radius-sm)',
             cursor: 'pointer',
           }}
         >
@@ -254,7 +254,7 @@ export const TrustValidationTesting: React.FC = () => {
         {state.errorRecoveryTracker.getErrors().length > 0 && (
           <div style={{ marginTop: '15px' }}>
             <h4>Summary:</h4>
-            <div style={{ backgroundColor: '#fff3cd', padding: '10px', borderRadius: '4px' }}>
+            <div style={{ backgroundColor: '#fff3cd', padding: '10px', borderRadius: 'var(--hari-radius-sm)' }}>
               <p>
                 <strong>Total Errors:</strong> {state.errorRecoveryTracker.getErrors().length}
               </p>

@@ -83,7 +83,7 @@ export function DecisionRecordViewer({
             <span style={{
               fontSize: '0.6rem',
               padding: '0.05rem 0.35rem',
-              borderRadius: '8px',
+              borderRadius: 'var(--hari-radius-md)',
               backgroundColor: theme.colors.border,
               color: theme.colors.textMuted,
               textTransform: 'uppercase',
