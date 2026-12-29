@@ -414,7 +414,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       json(res, 403, { error: 'Agents can only read their own requests by ID' });
       return;
     }
-    json(res, 200, { requests: approvals.listPending(principal) });
+    json(res, 200, { requests: approvals.listPending() });
     return;
   }
 
