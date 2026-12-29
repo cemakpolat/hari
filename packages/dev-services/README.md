@@ -111,7 +111,8 @@ import { ApprovalGate } from '@hari/core';
 
 const gate = new ApprovalGate({ serverUrl, token: agentToken, publicKey });
 
-// Throws, without executing, if the request is rejected or expires
+// Throws ApprovalDeniedError, without executing, if the request is rejected or
+// expires. `reason` has what the person wrote. Pass it on to the agent.
 await gate.run(governedAction, perception, (approved) => dropDatabase(approved.action.payload));
 ```
 
@@ -168,6 +169,11 @@ It goes through the requests that are waiting, one by one, and then exits. Add
 
 `src/approve-cli.ts` is also an example of a client in another medium. It uses
 only `@hari/core`, and the server applies the same rules to it as to the screen.
+
+### Trying It with Claude
+
+[examples/claude](examples/claude/README.md) puts Claude in front of a sample
+database. It can read freely, but every change waits for your approval.
 
 **Where to put the gate:** in the service that holds the credentials for the
 action, not in the agent. An agent with direct database access can skip the gate.

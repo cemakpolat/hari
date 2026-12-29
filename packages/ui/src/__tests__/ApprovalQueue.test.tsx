@@ -113,8 +113,9 @@ describe('ApprovalQueue', () => {
   it('can reject an action whose unmet preconditions block approval', async () => {
     const { server } = setup({ action: makeAction({ preconditions: [{ description: 'backup', status: 'unmet' }] }) });
     expect(await screen.findByRole('button', { name: 'Drop table' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Reason for rejecting/), { target: { value: 'No backup' } });
     await click('Reject');
-    await waitFor(() => expect(server.decisions[0]?.outcome).toBe('rejected'));
+    await waitFor(() => expect(server.decisions[0]).toMatchObject({ outcome: 'rejected', rationale: 'No backup' }));
   });
 
   it('keeps the request and gives the reason when the server refuses', async () => {

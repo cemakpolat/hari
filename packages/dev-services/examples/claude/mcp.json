@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "db": {
+      "command": "npx",
+      "args": ["tsx", "examples/claude/db-mcp.ts"],
+      "env": {
+        "AGENT_TOKEN": "${AGENT_TOKEN}",
+        "GOVERNANCE_PUBLIC_KEY": "${GOVERNANCE_PUBLIC_KEY}"
+      }
+    }
+  }
+}
