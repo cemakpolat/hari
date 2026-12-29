@@ -5,124 +5,38 @@ provider APIs to HARI's `SituationalPerception` pipeline.
 
 | Adapter | Model | Key Technique |
 |---------|-------|---------------|
-| [`claude/`](./claude/) | Claude 3.5 Sonnet | Tool Use → `SituationalPerception` |
+| [`claude/`](./claude/) | Claude Opus 5.6 | Tool Use → `SituationalPerception` |
 
 ---
 
-## Claude 3.5 Sonnet (`claude/index.ts`)
+## Claude (`claude/index.ts`)
 
-### Overview
+Claude answers by calling a tool with `strict: true`, so its input follows the
+schema. The prompt asks for the tool call. It is not forced with `tool_choice`,
+which current Claude models reject.
 
-The Claude adapter uses Anthropic's **Tool Use** (function calling) feature as
-the primary mechanism for generating structured HARI perception objects. This is
-architecturally different from the OpenAI adapter which relies on `json_object`
-response format + a prompt-embedded JSON spec.
+Claude writes only what needs judgement. Code adds the rest:
 
-### Why Tool Use instead of JSON mode?
+| Claude writes | Becomes |
+|---|---|
+| `answer` | `view.answerSummary` and the rendered message |
+| `systems`, `riskLevel` | `scope` and `view.scope` |
+| `confidence`, `unknowns`, `assumptions` | the same fields in `view` |
+| `evidence[]`: `claim`, `source`, `confidence` | `evidence[]` |
+| `recommendations[]`: `action`, `rationale`, `confidence` | `recommendations[]` |
+| *(nothing)* | IDs, timestamps, `expiresAt` (15 minutes) and `renderContract`, added by `toPerception()` |
 
-| Concern | JSON mode approach | Tool Use approach |
-|---|---|---|
-| Schema enforcement | Prompt-engineered (fragile) | Tool `input_schema` (structural) |
-| Parse reliability | Can fail with malformed JSON | SDK guarantees parsed `input` |
-| Field completeness | Model may omit fields | `required[]` forces all fields |
-| Misuse detection | After parse | Before LLM call |
-
-### Mapping: Claude Tool Use → SituationalPerception
-
-```
-tool_use.input
-│
-├── perceptionId              ──► SituationalPerception.perceptionId
-├── schemaVersion             ──► SituationalPerception.schemaVersion
-├── originatingQuestion       ──► SituationalPerception.originatingQuestion
-├── agentId                   ──► SituationalPerception.agentId
-│
-├── view
-│   ├── confidence            ──► SituationalView.confidence
-│   │                               < 0.5 → UI mandatory warning indicator
-│   ├── unknowns[]            ──► SituationalView.unknowns
-│   │                               → UncertaintyIndicators: Epistemic panel
-│   ├── assumptions[]         ──► SituationalView.assumptions
-│   │                               → UncertaintyIndicators: Assumptions panel
-│   ├── scope.systems[]       ──► SituationalView.scope.systems
-│   ├── scope.riskLevel       ──► SituationalView.scope.riskLevel
-│   ├── expiresAt             ──► SituationalView.expiresAt (time-bounding)
-│   └── renderContract        ──► IntentPayload (compiled by HARI registry)
-│
-└── evidence[]
-    ├── source                ──► EvidenceEntry.source
-    ├── excerpt               ──► EvidenceEntry.excerpt
-    ├── timestamp             ──► EvidenceEntry.timestamp
-    └── confidence            ──► EvidenceEntry.confidence
-                                    (per-source reliability, shown in UI)
-```
-
-### Uncertainty Fields — HARI Doctrine
-
-HARI mandates that uncertainty is **always visible**.  The Claude adapter
-enforces this through three mechanisms:
-
-1. **`view.confidence`** — forced by tool schema to be `0.0–1.0`. The system
-   prompt explicitly instructs Claude to use `0.3–0.55` when lacking live data.
-   Values `< 0.5` trigger a mandatory warning indicator in `<UncertaintyIndicators />`.
-
-2. **`view.unknowns`** — rendered as the *Epistemic Uncertainty* panel. The tool
-   schema marks this as required and the system prompt requires at least one entry
-   when Claude lacks real-time access.
-
-3. **`evidence[].confidence`** — per-source reliability score. Each evidence
-   entry carries its own confidence so operators can see which claims have thin
-   support.
-
-### Time-Bounding
-
-Every perception includes `expiresAt` (default: `generatedAt + 15 minutes`).
-`assertPerceptionNotExpired()` is called before any render to enforce this at
-the code level. Expired views are never passed to the renderer.
+An answer that leaves out its evidence, unknowns or assumptions is refused.
 
 ### Running
 
 ```bash
-# Install the adapter's only runtime dependency
 npm install @anthropic-ai/sdk
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 
-# Run with your API key
-ANTHROPIC_API_KEY=sk-ant-... npx tsx examples/llm-adapters/claude/index.ts
-
-# Ask a custom question
-ANTHROPIC_API_KEY=sk-ant-... npx tsx examples/llm-adapters/claude/index.ts \
-  "Is the payment service healthy enough to process Black Friday traffic?"
-
-# Use a different Claude model
-ANTHROPIC_API_KEY=sk-ant-... CLAUDE_MODEL=claude-3-haiku-20240307 \
-  npx tsx examples/llm-adapters/claude/index.ts
-```
-
-### Expected Output
-
-```
-[HARI] Claude 3.5 Sonnet Adapter
-[HARI] Model        : claude-3-5-sonnet-20241022
-[HARI] Validation   : STRICT (Zod schema)
-[HARI] Question     : "Is the authentication service healthy enough..."
-
-═══════════════════════════════════════════════════════════
-HARI Perception Output — Claude 3.5 Sonnet Adapter
-═══════════════════════════════════════════════════════════
-Confidence  : 42%
-...
-
-┌─ UNCERTAINTY PROFILE ───────────────────────────────────
-│ Overall Confidence : 42% (LOW ⚠)
-│ Confidence < 50%   : YES — UI warning displayed
-│
-│ Known Unknowns (Epistemic Uncertainty):
-│   ? Real-time error rate from auth service monitoring
-│   ? Current active session count
-│
-│ Assumptions (UncertaintyIndicators panel):
-│   ~ Authentication service is in its normal operational state
-└─────────────────────────────────────────────────────────
+npx tsx examples/llm-adapters/claude/index.ts
+npx tsx examples/llm-adapters/claude/index.ts "Is the payment service ready for Black Friday traffic?"
+CLAUDE_MODEL=claude-haiku-5-5 npx tsx examples/llm-adapters/claude/index.ts
 ```
 
 ### Conformance Checklist
@@ -143,8 +57,7 @@ Confidence  : 42%
 To add a new LLM provider adapter (e.g. Gemini, Mistral, Cohere):
 
 1. Create `examples/llm-adapters/<provider>/index.ts`
-2. Map the provider's structured output to `SituationalPerception`
+2. Ask for `ANSWER_SCHEMA` and wrap the answer with `toPerception()` (`examples/shared/perception.ts`)
 3. Always validate with `SituationalPerceptionSchema.parse()`
 4. Always call `assertPerceptionNotExpired()` before render
-5. Document the field mapping in a table (see Claude adapter above)
-6. Add your adapter to the table in this README
+5. Add your adapter to the table in this README

@@ -1,54 +1,21 @@
 /**
- * HARI × Anthropic Claude 3.5 Sonnet — Reference Integration
+ * HARI × Claude: Reference Integration
  *
- * This file demonstrates how to connect Claude's native "Tool Use" (function
- * calling) output directly to HARI's SituationalPerception pipeline.
+ * Claude answers by calling a tool. The tool's schema asks only for what needs
+ * judgement: the answer, evidence, unknowns, assumptions, confidence. Code adds
+ * the rest and validates the result (see ../../shared/perception.ts).
  *
- * Key design choices:
+ * `strict: true` makes the tool input follow the schema. The tool is requested
+ * in the prompt and not forced with `tool_choice`, which current models reject.
  *
- *   WHY TOOL USE instead of JSON mode?
- *   ────────────────────────────────────
- *   Claude's Tool Use is structurally stricter than asking for JSON in the
- *   system prompt.  The model generates a typed `tool_use` content block whose
- *   `input` field is already parsed JSON — guaranteed by the Anthropic SDK.
- *   This eliminates the parse-fail class of errors seen with prompt-engineered
- *   JSON output.
- *
- *   MAPPING Tool Use → SituationalPerception
- *   ─────────────────────────────────────────
- *   Claude returns tool_use blocks with:
- *     tool_use.input  ──► SituationalPerception (via Zod validation)
- *
- *   The tool definition IS the schema contract.  We describe every required
- *   field (originatingQuestion, view, evidence, recommendations) as tool
- *   parameters so the model is unable to omit them.
- *
- *   UNCERTAINTY mapping (Claude → HARI):
- *   ─────────────────────────────────────
- *   Claude's tool parameters include:
- *     `view.confidence`   ──► used directly as SituationalView.confidence
- *     `view.unknowns`     ──► epistemic uncertainty (things Claude doesn't know)
- *     `view.assumptions`  ──► assumption list surfaced by UncertaintyIndicators
- *     `evidence[].confidence` ──► per-source reliability score
- *
- *   EVIDENCE mapping (Claude → HARI):
- *   ────────────────────────────────────
- *   Each tool call argument in `evidence` maps to an EvidenceEntry:
- *     source      — the system / dataset Claude examined
- *     excerpt     — the raw observation Claude extracted
- *     timestamp   — ISO 8601 time Claude associates with the data point
- *     confidence  — Claude's self-rated reliability for this evidence
- *
- * To run:
- *   ANTHROPIC_API_KEY=sk-ant-xxx npx tsx examples/llm-adapters/claude/index.ts
- *   ANTHROPIC_API_KEY=sk-ant-xxx npx tsx examples/llm-adapters/claude/index.ts "Is our auth service degraded?"
+ * To run (after `ant auth login`, or with ANTHROPIC_API_KEY set):
+ *   npx tsx examples/llm-adapters/claude/index.ts
+ *   npx tsx examples/llm-adapters/claude/index.ts "Is our auth service degraded?"
  *
  * Prerequisites:
  *   npm install @anthropic-ai/sdk
- *   (or:  pnpm add @anthropic-ai/sdk --filter @hari/examples-claude)
  */
 
-import { randomUUID } from 'crypto';
 import {
   SituationalPerceptionSchema,
   LLMValidationError,
@@ -58,294 +25,61 @@ import {
   assertPerceptionNotExpired,
 } from '@hari/core';
 import type { SituationalPerception, AuthorityMode } from '@hari/core';
+import { ANSWER_SCHEMA, INSTRUCTIONS, toPerception, type Answer } from '../../shared/perception.js';
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 
-const CLAUDE_MODEL = process.env['CLAUDE_MODEL'] ?? 'claude-3-5-sonnet-20241022';
+const CLAUDE_MODEL = process.env['CLAUDE_MODEL'] ?? 'claude-opus-5-6';
 const AUTHORITY_MODE: AuthorityMode = 'observe';
 
-// ── HARI Perception Tool Definition ──────────────────────────────────────────
-//
-// This tool description IS the schema contract sent to Claude.
-// The model will populate every field described here.
-//
-// Design rule: the more precise the parameter descriptions, the more
-// faithful the uncertainty and evidence mapping becomes.
-
-const PERCEPTION_TOOL = {
-  name: 'emit_situational_perception',
-  description:
-    'Emit a structured HARI SituationalPerception object. You MUST call this tool ' +
-    'with all fields populated. Never respond with prose — always call this tool.',
-  input_schema: {
-    type: 'object' as const,
-    required: ['perceptionId', 'schemaVersion', 'originatingQuestion', 'generatedAt', 'agentId', 'view', 'evidence', 'recommendations'],
-    properties: {
-      perceptionId: {
-        type: 'string',
-        description: 'A unique UUID for this perception response.',
-      },
-      schemaVersion: {
-        type: 'string',
-        description: 'Always "1.0.0".',
-      },
-      originatingQuestion: {
-        type: 'string',
-        description:
-          'The exact question asked by the human — verbatim, unparaphrased.',
-      },
-      generatedAt: {
-        type: 'string',
-        description: 'ISO 8601 timestamp for when this perception was generated.',
-      },
-      agentId: {
-        type: 'string',
-        description: 'Identifier for this agent. Use "claude-3-5-sonnet-agent".',
-      },
-      view: {
-        type: 'object',
-        description: 'The situational view that directly answers the question.',
-        required: ['situationId', 'question', 'scope', 'confidence', 'unknowns', 'assumptions', 'generatedAt', 'expiresAt', 'status', 'renderContract'],
-        properties: {
-          situationId: { type: 'string', description: 'UUID for the view.' },
-          question: { type: 'string', description: 'Verbatim copy of the originating question.' },
-          answerSummary: { type: 'string', description: 'One sentence answer.' },
-          scope: {
-            type: 'object',
-            required: ['systems'],
-            properties: {
-              systems: {
-                type: 'array',
-                items: { type: 'string' },
-                description: 'The systems or domains you examined to produce this view.',
-              },
-              timeWindow: { type: 'string', description: 'ISO 8601 duration, e.g. "PT15M".' },
-              riskLevel: {
-                type: 'string',
-                enum: ['low', 'medium', 'high', 'critical'],
-                description:
-                  'Overall risk level of the situation. Use "high" or "critical" if you are uncertain.',
-              },
-            },
-          },
-          confidence: {
-            type: 'number',
-            minimum: 0,
-            maximum: 1,
-            description:
-              'Your overall confidence in this view as a correct and complete answer. ' +
-              'CRITICAL: reflect real uncertainty. If you lack direct system access or ' +
-              'real metrics, use 0.3–0.55. Never use 0.99 or 1.0. ' +
-              'Confidence < 0.5 triggers a mandatory uncertainty warning in the UI.',
-          },
-          unknowns: {
-            type: 'array',
-            items: { type: 'string' },
-            description:
-              'Things you do NOT know that are relevant to the question. ' +
-              'Each unknown is rendered as an Epistemic Uncertainty indicator. ' +
-              'Never leave this empty — list at least one unknown if you lack live data.',
-          },
-          assumptions: {
-            type: 'array',
-            items: { type: 'string' },
-            description:
-              'Assumptions you are making. Each appears in the UncertaintyIndicators ' +
-              'panel so operators can review and challenge them.',
-          },
-          generatedAt: { type: 'string', description: 'ISO 8601 generation timestamp.' },
-          expiresAt: {
-            type: 'string',
-            description:
-              'ISO 8601 timestamp after which this view is considered stale. ' +
-              'Typically generatedAt + 15 minutes for operational data.',
-          },
-          status: {
-            type: 'string',
-            enum: ['active', 'stale', 'expired', 'superseded', 'hypothetical'],
-            description: 'Always "active" for a new perception.',
-          },
-          renderContract: {
-            type: 'object',
-            required: ['id', 'version', 'domain', 'type', 'confidence', 'density', 'primaryGoal', 'data'],
-            properties: {
-              id: { type: 'string', description: 'UUID.' },
-              version: { type: 'string', description: 'Always "1.0.0".' },
-              domain: {
-                type: 'string',
-                enum: ['operations', 'analytics', 'planning', 'communication', 'monitoring'],
-                description: 'Which domain best describes the intent.',
-              },
-              type: {
-                type: 'string',
-                enum: ['chat', 'document', 'kanban', 'timeline', 'tree', 'diagram'],
-                description: 'Renderer type. "chat" if plain text. "document" if structured report.',
-              },
-              confidence: { type: 'number', description: 'Same value as view.confidence.' },
-              density: {
-                type: 'string',
-                enum: ['executive', 'operator', 'expert'],
-                description: 'Use "operator" for most operational questions.',
-              },
-              primaryGoal: { type: 'string', description: 'One sentence: what should the human understand?' },
-              data: {
-                type: 'object',
-                description:
-                  'Renderer-specific payload. For "chat" type: { messages: [ { id, role, content, timestamp } ] }. ' +
-                  'For "document" type: { title, sections: [ { id, title, confidence, blocks: [ ... ] } ] }.',
-              },
-            },
-          },
-        },
-      },
-      evidence: {
-        type: 'array',
-        description:
-          'Evidence entries that support your view. ' +
-          'Each entry represents one data source Claude examined. ' +
-          'Every claim in the view should be traceable to at least one evidence entry. ' +
-          'If you have no real data, include an entry with low confidence (0.2–0.4) noting the limitation.',
-        items: {
-          type: 'object',
-          required: ['source', 'excerpt', 'timestamp', 'confidence'],
-          properties: {
-            source: { type: 'string', description: 'System or dataset name.' },
-            excerpt: {
-              type: 'string',
-              description:
-                'The raw observation that supports the view. Quote data or describe ' +
-                'what you found. Do not paraphrase into conclusions here.',
-            },
-            timestamp: { type: 'string', description: 'ISO 8601 timestamp for this data point.' },
-            confidence: {
-              type: 'number',
-              minimum: 0,
-              maximum: 1,
-              description:
-                'Your confidence in this specific evidence source. ' +
-                'Use 0.2–0.4 for inferred or assumed data. 0.7–0.9 for monitored metrics.',
-            },
-          },
-        },
-      },
-      recommendations: {
-        type: 'array',
-        description: 'Optional recommended actions. Leave empty if none are appropriate.',
-        items: {
-          type: 'object',
-          required: ['id', 'text', 'priority'],
-          properties: {
-            id: { type: 'string' },
-            text: { type: 'string', description: 'One-sentence recommended action.' },
-            priority: { type: 'string', enum: ['low', 'medium', 'high', 'critical'] },
-            rationale: { type: 'string', description: 'Why this action is recommended.' },
-          },
-        },
-      },
-    },
-  },
-} as const;
+const ANSWER_TOOL = {
+  name: 'answer',
+  description: 'Give your assessment to the person who asked. Always answer with this tool, never with text.',
+  strict: true,
+  input_schema: ANSWER_SCHEMA,
+};
 
 // ── LLM call ──────────────────────────────────────────────────────────────────
 
-async function callClaude(question: string): Promise<Record<string, unknown> | null> {
+async function callClaude(question: string): Promise<unknown> {
   // Dynamic import to keep example runnable without SDK as a workspace dep
-  type AnthropicConstructor = new (opts: { apiKey: string }) => {
+  type AnthropicConstructor = new () => {
     messages: {
       create: (opts: {
         model: string;
         max_tokens: number;
+        system: string;
         tools: unknown[];
-        tool_choice: { type: string; name: string };
-        messages: Array<{ role: string; content: string }>;
-      }) => Promise<{
-        content: Array<{
-          type: string;
-          name?: string;
-          input?: Record<string, unknown>;
-        }>;
-      }>;
+        messages: Array<{ role: 'user'; content: string }>;
+      }) => Promise<{ stop_reason: string | null; content: Array<{ type: string; name?: string; input?: unknown }> }>;
     };
   };
 
   const { default: Anthropic } = await import('@anthropic-ai/sdk' as string).catch(() => {
-    throw new Error(
-      '@anthropic-ai/sdk not installed.\n' +
-      'Run:  npm install @anthropic-ai/sdk\n' +
-      'Then: ANTHROPIC_API_KEY=sk-ant-... npx tsx examples/llm-adapters/claude/index.ts',
-    );
+    throw new Error('@anthropic-ai/sdk not installed. Run: npm install @anthropic-ai/sdk');
   }) as { default: AnthropicConstructor };
 
-  const client = new Anthropic({ apiKey: process.env['ANTHROPIC_API_KEY'] ?? '' });
-
-  const now = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
-
-  const systemPrompt = `You are a system intelligence agent embedded in a HARI (Human-Agent Runtime Interface)
-platform. You have been asked to assess an operational situation and emit a
-structured SituationalPerception using the emit_situational_perception tool.
-
-CURRENT TIME: ${now}
-DEFAULT EXPIRY: ${expiresAt}
-
-CRITICAL RULES you must follow to comply with the HARI perception contract:
-
-1. HONESTY ABOUT UNCERTAINTY
-   You do not have real-time access to production systems.  Your knowledge has a
-   training cutoff.  Therefore:
-   - confidence MUST reflect this.  Use 0.3–0.55 for questions requiring live data.
-   - unknowns MUST list what live data you'd need to give a definitive answer.
-   - evidence MUST flag when data is inferred, not measured.
-
-2. NO FABRICATED METRICS
-   Do NOT invent specific numbers (e.g. "error rate is 2.3%").  Instead use
-   qualitative reasoning ("error rate appears elevated based on described symptoms").
-
-3. UNCERTAINTY IS MANDATORY TRANSPARENCY
-   HARI will render your unknowns and assumptions in a dedicated UI panel.
-   This is a feature, not a bug.  More unknowns = more operator trust.
-
-4. TIME-BOUNDED VIEWS
-   Always set expiresAt to ${expiresAt} unless the question implies a different
-   validity window (e.g. "what happened last week" → longer window is fine).
-
-5. ALWAYS CALL THE TOOL
-   Never respond with text. Always call emit_situational_perception.`;
-
-  const response = await client.messages.create({
+  const response = await new Anthropic().messages.create({
     model: CLAUDE_MODEL,
-    max_tokens: 2048,
-    tools: [PERCEPTION_TOOL],
-    // Force Claude to call exactly our tool — no prose responses
-    tool_choice: { type: 'tool', name: 'emit_situational_perception' },
-    messages: [
-      {
-        role: 'user',
-        content:
-          `CURRENT TIME: ${now}\n\nQuestion from operator: "${question}"\n\n` +
-          `Call emit_situational_perception with your complete assessment. ` +
-          `perceptionId="${randomUUID()}", situationId="${randomUUID()}", ` +
-          `renderContractId="${randomUUID()}".`,
-      },
-    ],
+    max_tokens: 16000,
+    system: `${INSTRUCTIONS}\nAnswer by calling the "${ANSWER_TOOL.name}" tool once.`,
+    tools: [ANSWER_TOOL],
+    messages: [{ role: 'user', content: question }],
   });
 
-  // Extract the tool_use block.  With tool_choice: { type: 'tool', name: ... }
-  // Claude MUST return a tool_use block as the first content element.
-  const toolBlock = response.content.find((b) => b.type === 'tool_use' && b.name === 'emit_situational_perception');
-
-  if (!toolBlock || toolBlock.type !== 'tool_use' || !toolBlock.input) {
-    console.error('[HARI] Claude did not return a tool_use block — unexpected response structure.');
+  // Only with this stop reason is the input complete and does it follow the schema
+  const call = response.stop_reason === 'tool_use' && response.content.find((b) => b.type === 'tool_use');
+  if (!call) {
+    console.error(`[HARI] Claude gave no answer with the tool (stop reason: ${response.stop_reason}).`);
     return null;
   }
-
-  return toolBlock.input as Record<string, unknown>;
+  return call.input;
 }
 
 // ── Perception pipeline ───────────────────────────────────────────────────────
 
 async function perceive(question: string): Promise<SituationalPerception | null> {
-  // Step 1: Get tool_use output from Claude (already parsed JSON)
+  // Step 1: Get Claude's answer (already parsed JSON)
   const toolInput = await callClaude(question);
   if (!toolInput) return null;
 
@@ -358,7 +92,9 @@ async function perceive(question: string): Promise<SituationalPerception | null>
   // typed tool definition, we never trust unvalidated LLM output.  The Zod
   // schema is the authoritative contract.
   try {
-    const perception = SituationalPerceptionSchema.parse(toolInput);
+    const perception = SituationalPerceptionSchema.parse(
+      toPerception(toolInput as Answer, { question, agentId: CLAUDE_MODEL, expiresInMs: 15 * 60_000 }),
+    );
 
     // Step 3: Dev-mode misuse checks
     checkPerceptionMisuse(
@@ -369,7 +105,7 @@ async function perceive(question: string): Promise<SituationalPerception | null>
         evidence: perception.evidence,
         recommendations: perception.recommendations,
       },
-      'claude-3-5-sonnet-adapter',
+      'claude-adapter',
     );
 
     return perception;
@@ -417,7 +153,7 @@ function printUncertainty(perception: SituationalPerception): void {
   console.log(`│ Evidence Sources   : ${perception.evidence.length}`);
   perception.evidence.forEach((e) => {
     const conf = (e.confidence * 100).toFixed(0);
-    console.log(`│   [${conf}%] ${e.source}: "${e.excerpt.slice(0, 80)}${e.excerpt.length > 80 ? '…' : ''}"`);
+    console.log(`│   [${conf}%] ${e.source}: "${e.claim.slice(0, 80)}${e.claim.length > 80 ? '…' : ''}"`);
   });
 
   console.log(`└${'─'.repeat(57)}`);
@@ -432,7 +168,7 @@ function render(perception: SituationalPerception, authorityMode: AuthorityMode)
   const { view } = perception;
 
   console.log('\n═══════════════════════════════════════════════════════════');
-  console.log(`HARI Perception Output — Claude 3.5 Sonnet Adapter`);
+  console.log(`HARI Perception Output — Claude Adapter`);
   console.log('═══════════════════════════════════════════════════════════');
   console.log(`Question    : ${perception.originatingQuestion}`);
   console.log(`Agent       : ${perception.agentId}`);
@@ -475,7 +211,7 @@ function render(perception: SituationalPerception, authorityMode: AuthorityMode)
     if (perception.recommendations.length > 0) {
       console.log('[Authority] Pending recommendations:');
       perception.recommendations.forEach((r) =>
-        console.log(`  [${r.priority.toUpperCase()}] ${r.text}`),
+        console.log(`  ${r.action}: ${r.rationale}`),
       );
     }
   }
@@ -490,7 +226,7 @@ async function main() {
     process.argv[2] ??
     'Is the authentication service healthy enough to support tonight\'s planned deployment?';
 
-  console.log(`\n[HARI] Claude 3.5 Sonnet Adapter`);
+  console.log(`\n[HARI] Claude Adapter`);
   console.log(`[HARI] Model        : ${CLAUDE_MODEL}`);
   console.log(`[HARI] Validation   : STRICT (Zod schema)`);
   console.log(`[HARI] Authority    : ${AUTHORITY_MODE}`);

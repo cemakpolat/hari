@@ -1,3 +1,4 @@
+import type { RiskAssessment } from '../approval/assessment';
 import type { SituationalPerception, SituationalView } from '../schemas/situational-view';
 import type { AuthorityMode } from '../schemas/authority';
 import type { DecisionRecord, GovernedAction } from '../schemas/governed-action';
@@ -104,6 +105,7 @@ export interface PendingApprovalSummary {
   requestId: string;
   label: string;
   question: string;
+  /** As the server judges it, not as the agent claims */
   reversibility: GovernedAction['reversibility'];
   requestedBy: string;
   requestedAt: string;
@@ -115,6 +117,8 @@ export interface PendingApprovalRequest {
   action: GovernedAction;
   /** What the agent wants the decision to be based on */
   perception: SituationalPerception;
+  /** The server's judgement. Show the action with applyAssessment(), and show the warnings. */
+  assessment: RiskAssessment;
   requestedBy: string;
   requestedAt: string;
   expiresAt: string;
