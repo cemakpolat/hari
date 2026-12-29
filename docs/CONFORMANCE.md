@@ -173,6 +173,10 @@ request.
 control, invisible and text-reordering characters visible in the action's
 parameters, and in all agent text if it writes to a terminal.
 
+**The rejection.** If the human gives a reason for rejecting a request, the
+requesting agent MUST receive it. The client MUST tell the human that the agent
+will see it.
+
 **The approval.** It MUST be verifiable without trusting the agent, cover one
 action only, expire no later than the perception, and be usable once. The action
 MUST NOT run before the approval has been used up.

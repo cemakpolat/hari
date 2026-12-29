@@ -116,7 +116,7 @@ async function ask(request: (typeof requests)[number]): Promise<Pick<DecisionRec
     if (!outcome) continue;
 
     if (outcome !== 'approved') {
-      return { outcome, rationale: (await rl.question('Reason (optional) > ')).trim() || undefined };
+      return { outcome, rationale: (await rl.question(`Reason (optional${outcome === 'rejected' ? ', the agent will see it' : ''}) > `)).trim() || undefined };
     }
 
     const needed: AuthorityMode = hasAuthority(action.requiredAuthority, 'approve') ? action.requiredAuthority : 'approve';

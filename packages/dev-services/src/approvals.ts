@@ -37,6 +37,8 @@ interface ApprovalRequest {
   expiresAt: string;
   /** 'pending', or the outcome of the final decision */
   status: 'pending' | DecisionRecord['outcome'];
+  /** Why it was not approved, for the agent */
+  reason?: string;
   approvalId?: string;
   approval?: string;
   redeemedAt?: string;
@@ -181,7 +183,10 @@ export class ApprovalStore {
     // Deferred and escalated requests stay open for another decision
     if (!request || record.outcome === 'deferred' || record.outcome === 'escalated') return;
     request.status = record.outcome;
-    if (record.outcome !== 'approved') return;
+    if (record.outcome !== 'approved') {
+      request.reason = record.rationale;
+      return;
+    }
 
     const claims: ApprovalClaims = {
       approvalId: randomUUID(),

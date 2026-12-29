@@ -104,8 +104,9 @@ export async function verifyApproval(
 
 /** The request ended without an approval. The action must not run. */
 export class ApprovalDeniedError extends Error {
-  constructor(readonly requestId: string, readonly status: string) {
-    super(`Approval request ${requestId} ended as '${status}'`);
+  /** @param reason What the human wrote when rejecting, if anything */
+  constructor(readonly requestId: string, readonly status: string, readonly reason?: string) {
+    super(`Approval request ${requestId} ended as '${status}'${reason ? `. Reason: ${reason}` : ''}`);
     this.name = 'ApprovalDeniedError';
   }
 }
@@ -157,11 +158,11 @@ export class ApprovalGate {
   async waitForApproval(requestId: string, expiresAt: string): Promise<string> {
     for (;;) {
       try {
-        const { status, approval } = await this.call<{ status: string; approval?: string }>(
+        const { status, approval, reason } = await this.call<{ status: string; approval?: string; reason?: string }>(
           'GET', `/api/requests/${encodeURIComponent(requestId)}`,
         );
         if (approval) return approval;
-        if (status !== 'pending') throw new ApprovalDeniedError(requestId, status);
+        if (status !== 'pending') throw new ApprovalDeniedError(requestId, status, reason);
       } catch (err) {
         // Keep waiting through network errors and 5xx; anything else is final
         const transient = err instanceof HttpError ? err.status >= 500 : !(err instanceof ApprovalDeniedError);

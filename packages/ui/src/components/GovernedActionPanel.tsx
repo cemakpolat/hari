@@ -149,13 +149,15 @@ export function GovernedActionPanel({
     return () => { clearTimeout(timer); clearInterval(interval); };
   }, [confirming, delay]);
 
+  const [rejectReason, setRejectReason] = React.useState('');
+
   const handleDecision = (outcome: DecisionOutcome) => {
     // Timers can lag (background tab, sleep), so check again at click time
     if (outcome === 'approved' && view && isViewExpired(view)) {
       rerender();
       return;
     }
-    onDecision(outcome, rationale || undefined);
+    onDecision(outcome, (outcome === 'rejected' && rejectReason.trim()) || rationale || undefined);
     setConfirming(false);
   };
 
@@ -560,7 +562,7 @@ export function GovernedActionPanel({
           </div>
         ) : (
           /* Normal action buttons */
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
             <button
               onClick={() => setConfirming(true)}
               disabled={approveBlocked}
@@ -610,6 +612,23 @@ export function GovernedActionPanel({
             >
               Reject
             </button>
+            <input
+              aria-label="Reason for rejecting (optional, the agent will see it)"
+              placeholder="Reason for rejecting (optional, the agent will see it)"
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              style={{
+                flex: '1 1 16rem',
+                minWidth: 0,
+                padding: '0.5rem',
+                borderRadius: theme.radius.sm,
+                border: `1px solid ${theme.colors.border}`,
+                backgroundColor: theme.colors.surface,
+                color: theme.colors.text,
+                fontSize: '0.8rem',
+                fontFamily: theme.typography.family,
+              }}
+            />
           </div>
         )}
       </div>
