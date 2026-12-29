@@ -114,6 +114,9 @@ escalation beyond `observe`. The justification:
 - MUST NOT be optional when escalating to `override`.
 - SHOULD be shown to the human at the time of escalation.
 
+`override` MUST end by itself after a limited time, even if it was not used. The
+client MUST tell the human when it ends.
+
 ### 2.3 Governed Actions (MUST)
 
 A conforming implementation MUST present every proposed agent action as a
@@ -153,6 +156,10 @@ the user interface. They hold for any client: web, chat or command line.
 - it has no `expiresAt` in the future. An `invalidationCondition` alone is not
   enough, because it cannot be evaluated automatically.
 
+The server MUST also refuse a request for an action that counts as irreversible
+(see the assessment below) if it has neither `effects` nor `effectsUnavailable`,
+the reason why nothing was measured.
+
 **The assessment.** What an agent says about the risk of its own action can raise
 the requirements, never lower them. An action counts as irreversible unless the
 operator has confirmed that it can be undone. A `critical` risk level needs
@@ -178,7 +185,7 @@ request.
 
 **The client.** It MUST say that the content comes from the agent and its service.
 It MUST show `effects` before and after, apart from the agent's evidence, and MUST
-say so if nothing was measured. It MUST show the assessment, and SHOULD warn if the
+say so if nothing was measured, with the reason if there is one. It MUST show the assessment, and SHOULD warn if the
 agent lists no unknowns or no alternatives. If it draws the agent's own view, it
 MUST mark it as such, and the view MUST NOT contain links, controls or remote
 content. It MUST make

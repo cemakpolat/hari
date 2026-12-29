@@ -122,13 +122,16 @@ SituationalPerceptionSchema = {
   agentId:             string?,       // agent/model identifier
   evidence:            Evidence[],    // observed facts
   effects:             Effect[],      // what the action changes: { what, before, after }
+  effectsUnavailable:  string?,       // why effects is empty
   recommendations:     Recommendation[], // suggested actions
 }
 ```
 
 `effects` is for measured facts, e.g. from a dry run. Fill it from code in the
 service that runs the action. Never pass on text that a model wrote: HARI cannot
-tell the difference. Leave it empty if nothing was measured. The person is told so.
+tell the difference. If nothing was measured, leave it empty and give the reason in
+`effectsUnavailable`. The person sees it. For an action that the server treats as
+irreversible, one of the two is required.
 
 ---
 

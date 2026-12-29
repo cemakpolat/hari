@@ -35,6 +35,9 @@ export type AuthorityMode = z.infer<typeof AuthorityModeSchema>;
  * Authority hierarchy (indexed by escalation level).
  * Higher index = more authority.
  */
+/** Override is for emergencies: a client must end it after this time, even if unused. */
+export const OVERRIDE_DURATION_MS = 15 * 60_000;
+
 export const AUTHORITY_HIERARCHY: AuthorityMode[] = [
   'observe',
   'intervene',
