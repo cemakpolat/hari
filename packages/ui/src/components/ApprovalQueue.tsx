@@ -14,6 +14,7 @@ import { useTheme } from '../ThemeContext';
 import { visibleJson } from '../utils/visibleJson';
 import { AuthorityModeSwitch } from './AuthorityModeSwitch';
 import { GovernedActionPanel } from './GovernedActionPanel';
+import { PerceptionSummary } from './PerceptionSummary';
 import { Alert, type AlertVariant } from './primitives/Alert';
 import { EmptyState } from './primitives/EmptyState';
 
@@ -51,12 +52,11 @@ function timeLeft(expiresAt: string): string {
 export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: ApprovalQueueProps) {
   const { theme } = useTheme();
   const [me, setMe] = React.useState<GovernanceIdentity | null>(null);
-  const [requests, setRequests] = React.useState<PendingApprovalRequest[]>([]);
+  const [requests, setRequests] = React.useState<(PendingApprovalRequest & { approvableAt: number })[]>([]);
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<{ variant: AlertVariant; text: string } | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [chosen, setChosen] = React.useState<{ mode: AuthorityMode; justification?: string } | null>(null);
-  const firstSeen = React.useRef(new Map<string, number>());
   /** Finished here, but possibly still in a poll response that was already under way */
   const finished = React.useRef(new Set<string>());
 
@@ -76,11 +76,9 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
         identity ??= await audit.whoAmI();
         const list = identity.role === 'agent' ? [] : await audit.listPendingRequests();
         if (!alive) return;
-        for (const r of list) {
-          if (!firstSeen.current.has(r.requestId)) firstSeen.current.set(r.requestId, Date.now());
-        }
         setMe(identity);
-        setRequests(list);
+        // Durations, not timestamps, from the server: the two clocks may differ
+        setRequests(list.map((r) => ({ ...r, approvableAt: Date.now() + r.approvableInMs })));
         setLoadError(null);
       } catch (err) {
         if (alive) setLoadError(message(err));
@@ -112,21 +110,17 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
   );
 
   const decide = async (request: PendingApprovalRequest, outcome: DecisionOutcome, typedRationale?: string) => {
-    const { action, requestId, expiresAt } = request;
+    const { action, requestId, perception } = request;
     const rationale = mode === 'override'
       ? [`Override: ${chosen?.justification}`, typedRationale].filter(Boolean).join('\n')
       : typedRationale;
-    const opts = {
-      requestId,
-      rationale,
-      deliberationTimeMs: Date.now() - (firstSeen.current.get(requestId) ?? Date.now()),
-    };
+    const opts = { request, rationale };
     setBusyId(requestId);
     setNotice(null);
     try {
       let record: DecisionRecord | null;
       if (outcome === 'approved') {
-        record = await bridge.approveAction(action, { ...opts, view: { status: 'active', expiresAt } });
+        record = await bridge.approveAction(action, { ...opts, view: perception.view });
       } else if (outcome === 'rejected') {
         record = await bridge.rejectAction(action, opts);
       } else if (outcome === 'escalated') {
@@ -183,20 +177,22 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
       )}
 
       {waiting.map((request) => {
-        const { requestId, action, requestedBy, expiresAt } = request;
+        const { requestId, action, perception, requestedBy, expiresAt, approvableAt } = request;
         // The server never accepts less than 'approve', whatever the agent claims, so show that
         const shown = hasAuthority(action.requiredAuthority, 'approve') ? action : { ...action, requiredAuthority: 'approve' as const };
         return (
           <section key={requestId} aria-label={`Request: ${action.action.label}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.375rem', fontSize: '0.8rem', color: theme.colors.textSecondary }}>
-              <span>Requested by <strong>{requestedBy}</strong>. The description comes from the agent and is not verified.</span>
+              <span>Requested by <strong>{requestedBy}</strong>. Everything below comes from the agent and is not verified.</span>
               <span>Expires in {timeLeft(expiresAt)}</span>
             </div>
+            <PerceptionSummary perception={perception} />
             <fieldset disabled={busyId !== null} style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
               <GovernedActionPanel
                 governedAction={shown}
                 currentAuthority={mode}
-                view={{ status: 'active', expiresAt }}
+                view={perception.view}
+                approvableAt={approvableAt}
                 onDecision={(outcome, rationale) => void decide(request, outcome, rationale)}
                 onEscalate={() => void decide(request, 'escalated')}
               />
@@ -204,7 +200,7 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
             <details style={{ marginTop: '0.25rem', fontSize: '0.75rem', color: theme.colors.textSecondary }}>
               <summary style={{ cursor: 'pointer' }}>Full request</summary>
               <pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: theme.typography.familyMono }}>
-                {visibleJson(action)}
+                {visibleJson({ action, perception })}
               </pre>
             </details>
           </section>

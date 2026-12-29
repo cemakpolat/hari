@@ -183,6 +183,9 @@ export const DecisionRecordSchema = z.object({
   /** hashAction() of the action as shown to the human. Required with requestId. */
   actionHash: z.string().optional(),
 
+  /** hashPerception() of the perception as shown to the human. Required with requestId. */
+  perceptionHash: z.string().optional(),
+
   /** What the human decided */
   outcome: DecisionOutcomeSchema,
 
@@ -232,25 +235,31 @@ export function getUnknownPreconditions(action: GovernedAction): Precondition[] 
   return action.preconditions.filter((p) => p.status === 'unknown');
 }
 
+/** Whether approving needs a written reason, whatever the authority. */
+export function requiresRationale(action: GovernedAction): boolean {
+  return action.reversibility === 'irreversible' || getUnknownPreconditions(action).length > 0;
+}
+
 /**
- * Why the preconditions block approval, or null if they don't.
- * Unmet always blocks; unknown needs a human acknowledgment, given as a
- * rationale; override bypasses both.
+ * Why this action cannot be approved this way, or null if it can.
+ *   - Unmet preconditions block, except in override
+ *   - Unknown preconditions, irreversible actions and override need a rationale
  */
-export function getPreconditionBlocker(
+export function getApprovalBlocker(
   action: GovernedAction,
   mode: AuthorityMode,
   rationale?: string,
 ): string | null {
-  if (mode === 'override') return null;
   const describe = (list: Precondition[]) => list.map((p) => p.description).join('; ');
   const unmet = getUnmetPreconditions(action);
-  if (unmet.length > 0) return `${unmet.length} precondition(s) unmet: ${describe(unmet)}`;
-  const unknown = getUnknownPreconditions(action);
-  if (unknown.length > 0 && !rationale?.trim()) {
-    return `${unknown.length} precondition(s) unknown, rationale required: ${describe(unknown)}`;
+  if (unmet.length > 0 && mode !== 'override') {
+    return `${unmet.length} precondition(s) unmet: ${describe(unmet)}`;
   }
-  return null;
+  if (rationale?.trim()) return null;
+  if (mode === 'override') return 'Override requires a rationale';
+  const unknown = getUnknownPreconditions(action);
+  if (unknown.length > 0) return `${unknown.length} precondition(s) unknown, rationale required: ${describe(unknown)}`;
+  return requiresRationale(action) ? 'An irreversible action requires a rationale' : null;
 }
 
 /**

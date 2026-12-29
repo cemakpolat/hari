@@ -102,8 +102,9 @@ timestamp itself.
 
 ### Making Agents Wait for Approval
 
-`ApprovalGate` runs an action only after a human approved exactly that action.
-Each approval is signed, expires within 5 minutes and works once.
+`ApprovalGate` runs an action only after a human approved exactly that action, on
+the basis of exactly the perception submitted with it. Each approval is signed,
+expires within 5 minutes and works once.
 
 ```ts
 import { ApprovalGate } from '@hari/core';
@@ -111,22 +112,31 @@ import { ApprovalGate } from '@hari/core';
 const gate = new ApprovalGate({ serverUrl, token: agentToken, publicKey });
 
 // Throws, without executing, if the request is rejected or expires
-await gate.run(governedAction, expiresAt, (approved) => dropDatabase(approved.action.payload));
+await gate.run(governedAction, perception, (approved) => dropDatabase(approved.action.payload));
 ```
 
-On the human side, list the waiting requests, show `request.action`, and pass
-the request ID along with the decision:
+`perception` is a `SituationalPerception`: the question, evidence, unknowns and
+confidence. The request ends at `perception.view.expiresAt`.
+
+On the human side, list the waiting requests, show `request.action` and
+`request.perception`, and pass the request along with the decision:
 
 ```ts
 const [request] = await bridge.audit.listPendingRequests();
 await bridge.approveAction(request.action, {
-  view: { status: 'active', expiresAt: request.expiresAt },
-  requestId: request.requestId,
+  view: request.perception.view,
+  request,
+  rationale: 'Backup verified in the log',
 });
 ```
 
-The decision carries a hash of the action that was shown. The server refuses it
-if the agent requested something else.
+The decision carries hashes of the action and the perception that were shown.
+The server refuses it if the agent submitted something else.
+
+The rules hold for every client, because the server enforces them. See
+[CONFORMANCE.md, section 2.5](../../docs/CONFORMANCE.md#25-binding-approvals-must).
+The minimum wait for irreversible actions is 10 seconds. Change it with
+`GOVERNANCE_IRREVERSIBLE_DELAY_MS`.
 
 ### Trying the Approval Screen
 

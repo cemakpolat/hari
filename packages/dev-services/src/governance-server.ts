@@ -51,13 +51,17 @@ import {
   type StoredConflictRecord,
 } from './audit-db.js';
 import { authenticate, checkDecision, isAgent, loadPrincipals } from './governance-auth.js';
-import { ApprovalStore, RedeemBodySchema, RequestBodySchema, loadSigningKey } from './approvals.js';
+import { ApprovalRequestSchema } from '@hari/core';
+import { ApprovalStore, RedeemBodySchema, loadIrreversibleDelay, loadSigningKey } from './approvals.js';
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
 const PORT = parseInt(process.env.GOVERNANCE_PORT ?? '3005', 10);
 const principals = loadPrincipals(process.env.GOVERNANCE_TOKENS);
-const approvals = new ApprovalStore(loadSigningKey(process.env.GOVERNANCE_SIGNING_KEY));
+const approvals = new ApprovalStore(
+  loadSigningKey(process.env.GOVERNANCE_SIGNING_KEY),
+  loadIrreversibleDelay(process.env.GOVERNANCE_IRREVERSIBLE_DELAY_MS),
+);
 const LOCK_DEFAULT_TTL_MS = 60_000;   // 1 minute
 const PARTICIPANT_IDLE_MS = 120_000;  // 2 minutes — mark as idle
 const PARTICIPANT_DEAD_MS = 300_000;  // 5 minutes — remove from session
@@ -297,13 +301,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         json(res, check.status, { error: check.error });
         return;
       }
-      const { record } = check;
       // No await between this check and applyDecision
-      const refusal = approvals.checkDecision(record);
+      const refusal = approvals.checkDecision(check.record);
       if (refusal) {
         json(res, refusal.status, { error: refusal.error });
         return;
       }
+      const record = approvals.completeDecision(check.record);
       if (!auditDB.insertDecision(record)) {
         json(res, 409, { error: `Decision already recorded: ${record.decisionId}` });
         return;
@@ -381,12 +385,17 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       return;
     }
     if (pathname === '/api/requests') {
-      const parsed = RequestBodySchema.safeParse(body);
-      if (!parsed.success || Date.parse(parsed.data.expiresAt) <= Date.now()) {
-        json(res, 400, { error: parsed.success ? 'expiresAt is in the past' : parsed.error.message });
+      const parsed = ApprovalRequestSchema.safeParse(body);
+      if (!parsed.success) {
+        json(res, 400, { error: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ') });
         return;
       }
-      const { requestId } = await approvals.create(parsed.data.action, parsed.data.expiresAt, principal.id);
+      const { action, perception } = parsed.data;
+      if (Date.parse(perception.view.expiresAt as string) <= Date.now()) {
+        json(res, 400, { error: 'perception.view.expiresAt: is in the past' });
+        return;
+      }
+      const { requestId } = await approvals.create(action, perception, principal.id);
       json(res, 201, { requestId });
       return;
     }
@@ -405,15 +414,14 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       json(res, 403, { error: 'Agents can only read their own requests by ID' });
       return;
     }
-    json(res, 200, { requests: approvals.listPending() });
+    json(res, 200, { requests: approvals.listPending(principal) });
     return;
   }
 
   const requestMatch = pathname.match(/^\/api\/requests\/([^/]+)$/);
   if (principal && requestMatch && method === 'GET') {
-    const agent = isAgent(principal);
-    const request = approvals.get(requestMatch[1], agent ? principal.id : undefined);
-    if (!request || (agent && request.requestedBy !== principal.id)) {
+    const request = approvals.get(requestMatch[1], principal);
+    if (!request) {
       json(res, 404, { error: 'Approval request not found' });
       return;
     }

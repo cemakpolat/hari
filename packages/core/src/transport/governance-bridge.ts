@@ -18,10 +18,10 @@ import {
   type GovernedAction,
   type DecisionRecord,
   assertPerceptionNotExpired,
-  getPreconditionBlocker,
+  getApprovalBlocker,
 } from '../schemas/governed-action';
-import { hashAction } from '../approval/gate';
-import { GovernanceAuditClient, type DecisionQueryFilter } from '../audit/client';
+import { hashAction, hashPerception } from '../approval/gate';
+import { GovernanceAuditClient, type DecisionQueryFilter, type PendingApprovalRequest } from '../audit/client';
 import { CollaborationClient } from '../collaboration/client';
 import type {
   DecisionLock,
@@ -50,6 +50,9 @@ import type { SituationalView } from '../schemas/situational-view';
 // delegate AgentBridge and forwards all base transport calls, while
 // intercepting and enriching the `intent` event stream.
 // ─────────────────────────────────────────────────────────────────────────────
+
+/** The part of an approval request that a decision is bound to, next to the action. */
+export type DecidedRequest = Pick<PendingApprovalRequest, 'requestId' | 'perception'>;
 
 export interface GovernanceCheckResult {
   allowed: boolean;
@@ -242,13 +245,13 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
 
   /**
    * Check whether the current authority allows approving a governed action.
-   * Unknown preconditions need a human acknowledgment, given as a rationale.
+   * See getApprovalBlocker() for the rules on preconditions and rationale.
    * Does not record or side-effect — pure read.
    */
   checkAuthority(action: GovernedAction, rationale?: string): GovernanceCheckResult {
     const modeCheck = this._checkMode(action);
     if (!modeCheck.allowed) return modeCheck;
-    const reason = getPreconditionBlocker(action, this._authorityContext.currentMode, rationale);
+    const reason = getApprovalBlocker(action, this._authorityContext.currentMode, rationale);
     return reason ? { allowed: false, reason } : { allowed: true };
   }
 
@@ -291,8 +294,8 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
     opts: {
       /** The view the human is deciding on */
       view: Pick<SituationalView, 'status' | 'expiresAt'>;
-      /** The agent's approval request. Needed for the agent to be able to act. */
-      requestId?: string;
+      /** The agent's approval request, as shown. Needed for the agent to be able to act. */
+      request?: DecidedRequest;
       rationale?: string;
       modifications?: Record<string, unknown>;
       situationId?: string;
@@ -344,7 +347,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
         deliberationTimeMs: opts.deliberationTimeMs,
       };
 
-      await this._record(record, action, opts.requestId);
+      await this._record(record, action, opts.request);
 
       this.emitGov('governance:approved', { decision: record, action });
       return record;
@@ -363,8 +366,8 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
   async rejectAction(
     action: GovernedAction,
     opts: {
-      /** The agent's approval request. Needed for the agent to be able to act. */
-      requestId?: string;
+      /** The agent's approval request, as shown. Needed for the agent to be able to act. */
+      request?: DecidedRequest;
       rationale?: string;
       situationId?: string;
       deliberationTimeMs?: number;
@@ -395,7 +398,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       deliberationTimeMs: opts.deliberationTimeMs,
     };
 
-    await this._record(record, action, opts.requestId);
+    await this._record(record, action, opts.request);
 
     this.emitGov('governance:rejected', { decision: record, action });
     return record;
@@ -408,8 +411,8 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
   async escalateAction(
     action: GovernedAction,
     opts: {
-      /** The agent's approval request. Needed for the agent to be able to act. */
-      requestId?: string;
+      /** The agent's approval request, as shown. Needed for the agent to be able to act. */
+      request?: DecidedRequest;
       rationale?: string;
       situationId?: string;
     } = {},
@@ -425,7 +428,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       rationale: opts.rationale,
     };
 
-    await this._record(record, action, opts.requestId);
+    await this._record(record, action, opts.request);
 
     return record;
   }
@@ -435,7 +438,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
    */
   async deferAction(
     action: GovernedAction,
-    opts: { requestId?: string; rationale?: string; situationId?: string } = {},
+    opts: { request?: DecidedRequest; rationale?: string; situationId?: string } = {},
   ): Promise<DecisionRecord> {
     const record: DecisionRecord = {
       decisionId: crypto.randomUUID(),
@@ -448,7 +451,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       rationale: opts.rationale,
     };
 
-    await this._record(record, action, opts.requestId);
+    await this._record(record, action, opts.request);
 
     return record;
   }
@@ -570,11 +573,12 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
 
   // ── Private helpers ───────────────────────────────────────────────────────
 
-  /** Store the decision. With a requestId, bind it to the action as shown here. */
-  private async _record(record: DecisionRecord, action: GovernedAction, requestId?: string): Promise<void> {
-    if (requestId) {
-      record.requestId = requestId;
+  /** Store the decision. With a request, bind it to the action and perception as shown here. */
+  private async _record(record: DecisionRecord, action: GovernedAction, request?: DecidedRequest): Promise<void> {
+    if (request) {
+      record.requestId = request.requestId;
       record.actionHash = await hashAction(action);
+      record.perceptionHash = await hashPerception(request.perception);
     }
     await this.audit.recordDecision(record);
   }

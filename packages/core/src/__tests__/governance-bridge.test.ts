@@ -42,13 +42,13 @@ afterEach(() => {
 describe('GovernanceAgentBridge: expiry', () => {
   it('approves on a fresh view', async () => {
     const { bridge, approved } = setup();
-    expect((await bridge.approveAction(makeAction(), { view: fresh() }))?.outcome).toBe('approved');
+    expect((await bridge.approveAction(makeAction(), { view: fresh(), rationale: 'ok' }))?.outcome).toBe('approved');
     expect(approved).toHaveBeenCalledOnce();
   });
 
   it('refuses approval on an expired view, but still allows rejection', async () => {
     const { bridge, fetchMock, approved } = setup();
-    await expect(bridge.approveAction(makeAction(), { view: past() })).rejects.toThrow(/expired/);
+    await expect(bridge.approveAction(makeAction(), { view: past(), rationale: 'ok' })).rejects.toThrow(/expired/);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(approved).not.toHaveBeenCalled();
     expect((await bridge.rejectAction(makeAction()))?.outcome).toBe('rejected');
@@ -61,7 +61,7 @@ describe('GovernanceAgentBridge: audit', () => {
     ['the server returns an error', async () => new Response('', { status: 500 })],
   ])('no decision succeeds when %s', async (_name, impl) => {
     const { bridge, approved } = setup('approve', impl);
-    await expect(bridge.approveAction(makeAction(), { view: fresh() })).rejects.toThrow();
+    await expect(bridge.approveAction(makeAction(), { view: fresh(), rationale: 'ok' })).rejects.toThrow();
     await expect(bridge.rejectAction(makeAction())).rejects.toThrow();
     await expect(bridge.escalateAction(makeAction())).rejects.toThrow();
     await expect(bridge.deferAction(makeAction())).rejects.toThrow();
@@ -80,10 +80,18 @@ describe('GovernanceAgentBridge: preconditions', () => {
     expect(record?.rationale).toBe('Checked by hand');
   });
 
-  it('a rationale does not unlock an unmet precondition; override does', () => {
+  it('an irreversible action needs a rationale, a reversible one does not', () => {
+    const { bridge } = setup();
+    expect(bridge.checkAuthority(makeAction()).allowed).toBe(false);
+    expect(bridge.checkAuthority(makeAction(), 'ok').allowed).toBe(true);
+    expect(bridge.checkAuthority({ ...makeAction(), reversibility: 'fully_reversible' }).allowed).toBe(true);
+  });
+
+  it('a rationale does not unlock an unmet precondition; override with a rationale does', () => {
     const action = makeAction('unmet', 'unknown');
     expect(setup().bridge.checkAuthority(action, 'please').allowed).toBe(false);
-    expect(setup('override').bridge.checkAuthority(action).allowed).toBe(true);
+    expect(setup('override').bridge.checkAuthority(action).allowed).toBe(false);
+    expect(setup('override').bridge.checkAuthority(action, 'emergency').allowed).toBe(true);
   });
 
   it('rejection is not blocked by preconditions', async () => {
