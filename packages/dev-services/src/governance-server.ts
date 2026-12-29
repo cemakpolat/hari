@@ -24,6 +24,17 @@
  *                         authority-sync | escalation-alert | conflict-detected |
  *                         conflict-resolved | error
  *
+ *   Approvals (see approvals.ts)
+ *     POST /api/requests           — agent asks for approval of an action
+ *     GET  /api/requests           — people list what is waiting
+ *     GET  /api/requests/:id       — status, plus the approval for its agent
+ *     POST /api/approvals/redeem   — use up an approval before executing
+ *     GET  /api/approvals/key      — public key for verifying approvals
+ *     GET  /api/me                 — who the bearer token belongs to
+ *
+ * All POST requests, /api/requests and /api/me need `Authorization: Bearer <token>`, see
+ * governance-auth.ts. Other reads and the WebSockets are NOT authenticated.
+ *
  * Usage:
  *   pnpm --filter @hari/dev-services dev:governance
  *   node dist/governance-server.js
@@ -39,10 +50,14 @@ import {
   type StoredSituationalView,
   type StoredConflictRecord,
 } from './audit-db.js';
+import { authenticate, checkDecision, isAgent, loadPrincipals } from './governance-auth.js';
+import { ApprovalStore, RedeemBodySchema, RequestBodySchema, loadSigningKey } from './approvals.js';
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
 const PORT = parseInt(process.env.GOVERNANCE_PORT ?? '3005', 10);
+const principals = loadPrincipals(process.env.GOVERNANCE_TOKENS);
+const approvals = new ApprovalStore(loadSigningKey(process.env.GOVERNANCE_SIGNING_KEY));
 const LOCK_DEFAULT_TTL_MS = 60_000;   // 1 minute
 const PARTICIPANT_IDLE_MS = 120_000;  // 2 minutes — mark as idle
 const PARTICIPANT_DEAD_MS = 300_000;  // 5 minutes — remove from session
@@ -259,6 +274,13 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
     return;
   }
 
+  // Authenticate every write before reading its body
+  const principal = authenticate(principals, req.headers.authorization);
+  if (!principal && (method === 'POST' || /^\/api\/(me|requests)(\/|$)/.test(pathname))) {
+    json(res, 401, { error: 'Missing or invalid bearer token' });
+    return;
+  }
+
   // ── Health ──────────────────────────────────────────────────────────────────
 
   if (pathname === '/health' && method === 'GET') {
@@ -268,17 +290,28 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
 
   // ── Decisions ───────────────────────────────────────────────────────────────
 
-  if (pathname === '/api/decisions' && method === 'POST') {
+  if (pathname === '/api/decisions' && method === 'POST' && principal) {
     try {
-      const body = (await readBody(req)) as StoredDecisionRecord;
-      if (!body.decisionId || !body.governedActionId || !body.outcome) {
-        json(res, 400, { error: 'Missing required fields: decisionId, governedActionId, outcome' });
+      const check = checkDecision(principal, await readBody(req));
+      if (!check.ok) {
+        json(res, check.status, { error: check.error });
         return;
       }
-      auditDB.insertDecision(body);
+      const { record } = check;
+      // No await between this check and applyDecision
+      const refusal = approvals.checkDecision(record);
+      if (refusal) {
+        json(res, refusal.status, { error: refusal.error });
+        return;
+      }
+      if (!auditDB.insertDecision(record)) {
+        json(res, 409, { error: `Decision already recorded: ${record.decisionId}` });
+        return;
+      }
+      approvals.applyDecision(record);
       // Phase 7.3: Push to all connected decision streamers immediately.
-      pushDecisionToStreamers(body);
-      json(res, 201, { ok: true, decisionId: body.decisionId });
+      pushDecisionToStreamers(record);
+      json(res, 201, { ok: true, decisionId: record.decisionId });
     } catch (err) {
       json(res, 400, { error: String(err) });
     }
@@ -320,6 +353,71 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
       return;
     }
     json(res, 200, { decision });
+    return;
+  }
+
+  // ── Approvals ───────────────────────────────────────────────────────────────
+
+  if (principal && pathname === '/api/me' && method === 'GET') {
+    json(res, 200, principal);
+    return;
+  }
+
+  if (pathname === '/api/approvals/key' && method === 'GET') {
+    json(res, 200, { publicKey: approvals.publicKey });
+    return;
+  }
+
+  if (principal && method === 'POST' && (pathname === '/api/requests' || pathname === '/api/approvals/redeem')) {
+    if (!isAgent(principal)) {
+      json(res, 403, { error: 'Only agents can request or redeem approvals' });
+      return;
+    }
+    let body: unknown;
+    try {
+      body = await readBody(req);
+    } catch (err) {
+      json(res, 400, { error: String(err) });
+      return;
+    }
+    if (pathname === '/api/requests') {
+      const parsed = RequestBodySchema.safeParse(body);
+      if (!parsed.success || Date.parse(parsed.data.expiresAt) <= Date.now()) {
+        json(res, 400, { error: parsed.success ? 'expiresAt is in the past' : parsed.error.message });
+        return;
+      }
+      const { requestId } = await approvals.create(parsed.data.action, parsed.data.expiresAt, principal.id);
+      json(res, 201, { requestId });
+      return;
+    }
+    const parsed = RedeemBodySchema.safeParse(body);
+    if (!parsed.success) {
+      json(res, 400, { error: parsed.error.message });
+      return;
+    }
+    const refusal = await approvals.redeem(parsed.data.approval, parsed.data.action, principal.id);
+    json(res, refusal?.status ?? 200, refusal ? { error: refusal.error } : { ok: true });
+    return;
+  }
+
+  if (principal && pathname === '/api/requests' && method === 'GET') {
+    if (isAgent(principal)) {
+      json(res, 403, { error: 'Agents can only read their own requests by ID' });
+      return;
+    }
+    json(res, 200, { requests: approvals.listPending() });
+    return;
+  }
+
+  const requestMatch = pathname.match(/^\/api\/requests\/([^/]+)$/);
+  if (principal && requestMatch && method === 'GET') {
+    const agent = isAgent(principal);
+    const request = approvals.get(requestMatch[1], agent ? principal.id : undefined);
+    if (!request || (agent && request.requestedBy !== principal.id)) {
+      json(res, 404, { error: 'Approval request not found' });
+      return;
+    }
+    json(res, 200, request);
     return;
   }
 
@@ -866,6 +964,12 @@ httpServer.on('error', (err: NodeJS.ErrnoException) => {
 });
 
 httpServer.listen(PORT, () => {
+  if (principals.size === 0) {
+    console.warn('[GovernanceServer] GOVERNANCE_TOKENS is not set: all writes will be rejected (401).');
+  }
+  if (!process.env.GOVERNANCE_SIGNING_KEY) {
+    console.warn('[GovernanceServer] GOVERNANCE_SIGNING_KEY is not set: using a new key, so executors must be reconfigured after every restart.');
+  }
   console.log(`
 ╔══════════════════════════════════════════════════════╗
 ║    HARI Governance Server  (Phase 5.2 + 5.3 + 7.3)  ║

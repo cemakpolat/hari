@@ -79,6 +79,82 @@ VITE_TRANSPORT=mcp
 VITE_MCP_URL=ws://localhost:3003
 ```
 
+### Governance Server Tokens
+
+Every `POST` to the governance server needs a bearer token. With no tokens
+configured, all writes are rejected with 401.
+
+```bash
+TOKEN=$(openssl rand -hex 32)
+GOVERNANCE_TOKENS="{\"$TOKEN\":{\"id\":\"alice\",\"maxAuthority\":\"approve\"}}" pnpm run dev:governance
+```
+
+Pass the token to `GovernanceAgentBridge` as `auditAuthToken`, with
+`authorityContext.holderId` equal to the token's `id`. The server rejects a
+decision made in someone else's name or above `maxAuthority`, and sets the
+timestamp itself.
+
+- Never give a person's token to an agent. Agents get their own entry,
+  `{"id": "deploy-bot", "role": "agent"}`, which can request approvals but not
+  grant them.
+- Both WebSockets and all reads except `/api/requests` are **not**
+  authenticated, so do not expose this server outside a trusted network.
+
+### Making Agents Wait for Approval
+
+`ApprovalGate` runs an action only after a human approved exactly that action.
+Each approval is signed, expires within 5 minutes and works once.
+
+```ts
+import { ApprovalGate } from '@hari/core';
+
+const gate = new ApprovalGate({ serverUrl, token: agentToken, publicKey });
+
+// Throws, without executing, if the request is rejected or expires
+await gate.run(governedAction, expiresAt, (approved) => dropDatabase(approved.action.payload));
+```
+
+On the human side, list the waiting requests, show `request.action`, and pass
+the request ID along with the decision:
+
+```ts
+const [request] = await bridge.audit.listPendingRequests();
+await bridge.approveAction(request.action, {
+  view: { status: 'active', expiresAt: request.expiresAt },
+  requestId: request.requestId,
+});
+```
+
+The decision carries a hash of the action that was shown. The server refuses it
+if the agent requested something else.
+
+### Trying the Approval Screen
+
+```bash
+# Terminal 1: server with one person and one agent
+export GOVERNANCE_TOKENS='{"alice-dev-token-0001":{"id":"alice","maxAuthority":"override"},"agent-dev-token-0001":{"id":"demo-agent","role":"agent"}}'
+pnpm run dev:governance
+
+# Terminal 2: the demo. Open "Approvals" and sign in with alice-dev-token-0001
+pnpm --filter @hari/demo dev
+
+# Terminal 3: an agent that asks for two approvals and waits (nothing real is executed)
+AGENT_TOKEN=agent-dev-token-0001 pnpm run dev:agent
+```
+
+These tokens are for local use only. The screen is `ApprovalQueue` in `@hari/ui`.
+
+**Where to put the gate:** in the service that holds the credentials for the
+action, not in the agent. An agent with direct database access can skip the gate.
+
+**Signing key:** set `GOVERNANCE_SIGNING_KEY` to keep the same key across
+restarts. Executors need the public key, from `GET /api/approvals/key`. Copy it
+into their configuration once instead of fetching it at runtime.
+
+```bash
+node -e "console.log(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))"
+```
+
 ## Architecture
 
 ### Message Flow

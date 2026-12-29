@@ -6,7 +6,7 @@
 
 ## Prerequisites
 
-- **Node.js 20+** (`node -v`)
+- **Node.js 22+** (`node -v`)
 - **pnpm 9+** (`pnpm -v`)
 
 ---

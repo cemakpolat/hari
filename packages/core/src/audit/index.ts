@@ -5,5 +5,7 @@ export type {
   ComplianceReport,
   OutOfAuthorityDecision,
   DecisionReplay,
+  GovernanceIdentity,
+  PendingApprovalRequest,
   ReplayStep,
 } from './client';

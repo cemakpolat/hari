@@ -5,6 +5,7 @@ import type { TransportType } from './transport-config';
 import {
   MessagesSquare, Puzzle, Wrench, Play, Zap, ShoppingBag, Bot,
   BarChart2, Download, Upload, GitBranch, AlertTriangle, X,
+  ShieldCheck,
 } from 'lucide-react';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -89,7 +90,7 @@ export function TransportHeader({
         </div>
 
         {/* View toggle */}
-        <div style={{ display: 'flex', gap: '0.375rem', borderRight: `1px solid ${activeTheme.colors.border}`, paddingRight: '0.75rem', marginRight: '0.25rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.375rem', borderRight: `1px solid ${activeTheme.colors.border}`, paddingRight: '0.75rem', marginRight: '0.25rem' }}>
           {(['chat', 'demo', 'playground', 'builder', 'test'] as const).map((view) => (
             <button key={view} onClick={() => onViewChange(view)} style={{
               padding: '0.375rem 0.875rem', borderRadius: activeTheme.radius.md, border: 'none',
@@ -104,7 +105,7 @@ export function TransportHeader({
             </button>
           ))}
           {/* Phase 8 views */}
-          {([['marketplace', 'Marketplace', <ShoppingBag size={14} key="mp" />], ['ai-gov', 'AI Gov', <Bot size={14} key="ai" />], ['observatory', 'Observatory', <BarChart2 size={14} key="obs" />]] as const).map(([view, label, icon]) => (
+          {([['approvals', 'Approvals', <ShieldCheck size={14} key="apr" />], ['marketplace', 'Marketplace', <ShoppingBag size={14} key="mp" />], ['ai-gov', 'AI Gov', <Bot size={14} key="ai" />], ['observatory', 'Observatory', <BarChart2 size={14} key="obs" />]] as const).map(([view, label, icon]) => (
             <button key={view} onClick={() => onViewChange(view as string)} style={{
               padding: '0.375rem 0.875rem', borderRadius: activeTheme.radius.md, border: 'none',
               backgroundColor: activeView === view ? activeTheme.colors.accent : activeTheme.colors.surface,
@@ -120,7 +121,7 @@ export function TransportHeader({
 
         {/* Transport selector — only shown in demo view */}
         {activeView === 'demo' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', borderRight: `1px solid ${activeTheme.colors.border}`, paddingRight: '0.75rem', marginRight: '0.25rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.375rem', borderRight: `1px solid ${activeTheme.colors.border}`, paddingRight: '0.75rem', marginRight: '0.25rem' }}>
             <label style={{ fontSize: '0.75rem', color: activeTheme.colors.textSecondary, fontWeight: 600 }}>Transport:</label>
             <select value={transportType} onChange={(e) => onTransportChange(e.target.value as TransportType)} style={{
               padding: '0.375rem 0.5rem', borderRadius: activeTheme.radius.md, border: `1px solid ${activeTheme.colors.border}`,
@@ -140,7 +141,7 @@ export function TransportHeader({
 
         {/* Export / Import buttons — shown in demo view */}
         {activeView === 'demo' && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', borderLeft: `1px solid ${activeTheme.colors.border}`, paddingLeft: '0.75rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.375rem', borderLeft: `1px solid ${activeTheme.colors.border}`, paddingLeft: '0.75rem' }}>
             <button onClick={onExportScenario} disabled={!currentIntent} title="Export current scenario as JSON" style={{
               padding: '0.375rem 0.75rem', borderRadius: activeTheme.radius.md,
               border: `1px solid ${activeTheme.colors.border}`, backgroundColor: activeTheme.colors.surface,
@@ -163,7 +164,7 @@ export function TransportHeader({
         )}
 
         {/* Right side: live sim + connection badge + density selector + theme */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
           {hasLiveMutator && (
             <button onClick={onLiveToggle} title={isLive ? 'Stop live simulation' : 'Start live data simulation — bridge pushes updated intents every 2 s'} style={{
               padding: '0.375rem 0.75rem', borderRadius: activeTheme.radius.md,
@@ -199,7 +200,7 @@ export function TransportHeader({
           {compiled && <DensitySelector agentRecommended={compiled.density} />}
 
           {/* Theme picker */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', borderLeft: `1px solid ${activeTheme.colors.border}`, paddingLeft: '0.75rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.375rem', borderLeft: `1px solid ${activeTheme.colors.border}`, paddingLeft: '0.75rem' }}>
             <label style={{ fontSize: '0.72rem', color: activeTheme.colors.textSecondary, fontWeight: 600, whiteSpace: 'nowrap' }}>🎨 Theme:</label>
             <select value={activeTheme.id} onChange={(e) => {
               const found = ALL_THEMES.find((t) => t.id === e.target.value);
@@ -246,7 +247,7 @@ function ConnectionBadge({ state }: { state: string }) {
   };
   const { dot, label, text } = cfg[state] ?? cfg.idle;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontSize: '0.7rem', color: text }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.375rem', fontSize: '0.7rem', color: text }}>
       <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: dot, display: 'inline-block' }} />
       {label}
     </div>

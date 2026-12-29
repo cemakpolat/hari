@@ -55,3 +55,4 @@ export * from './validation/index';
 
 // Phase 8.1 — Governance Marketplace
 export * from './marketplace/index';
+export * from './approval/gate';

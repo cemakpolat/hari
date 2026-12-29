@@ -17,8 +17,10 @@ import {
 import {
   type GovernedAction,
   type DecisionRecord,
-  getUnmetPreconditions,
+  assertPerceptionNotExpired,
+  getPreconditionBlocker,
 } from '../schemas/governed-action';
+import { hashAction } from '../approval/gate';
 import { GovernanceAuditClient, type DecisionQueryFilter } from '../audit/client';
 import { CollaborationClient } from '../collaboration/client';
 import type {
@@ -61,6 +63,8 @@ export interface GovernanceBridgeOptions extends TransportOptions {
   delegate: AgentBridge;
   /** Base URL of the governance audit server */
   auditServerUrl: string;
+  /** The current user's bearer token. The governance server rejects writes without one. */
+  auditAuthToken?: string;
   /** Initial authority context for the current user */
   authorityContext: AuthorityContext;
   /** Situational view this session is focused on (for collaboration) */
@@ -138,6 +142,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
 
     this.audit = new GovernanceAuditClient({
       baseUrl: opts.auditServerUrl,
+      authToken: opts.auditAuthToken,
       onError: (err, ctx) => {
         this.log('error', `[GovernanceAuditClient] ${ctx}`, err);
       },
@@ -236,10 +241,19 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
   // ── Governance Decision Methods ───────────────────────────────────────────
 
   /**
-   * Check whether the current authority allows acting on a governed action.
+   * Check whether the current authority allows approving a governed action.
+   * Unknown preconditions need a human acknowledgment, given as a rationale.
    * Does not record or side-effect — pure read.
    */
-  checkAuthority(action: GovernedAction): GovernanceCheckResult {
+  checkAuthority(action: GovernedAction, rationale?: string): GovernanceCheckResult {
+    const modeCheck = this._checkMode(action);
+    if (!modeCheck.allowed) return modeCheck;
+    const reason = getPreconditionBlocker(action, this._authorityContext.currentMode, rationale);
+    return reason ? { allowed: false, reason } : { allowed: true };
+  }
+
+  /** Authority level only. Rejecting must stay possible when preconditions are not met. */
+  private _checkMode(action: GovernedAction): GovernanceCheckResult {
     const required = action.requiredAuthority;
     const current = this._authorityContext.currentMode;
     const reqIdx = AUTHORITY_HIERARCHY.indexOf(required);
@@ -254,15 +268,6 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       };
     }
 
-    // Check preconditions
-    const unmet = getUnmetPreconditions(action);
-    if (unmet.length > 0 && current !== 'override') {
-      return {
-        allowed: false,
-        reason: `${unmet.length} precondition(s) unmet: ${unmet.map(p => p.description).join('; ')}`,
-      };
-    }
-
     return { allowed: true };
   }
 
@@ -270,25 +275,31 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
    * Approve a governed action.
    *
    * Steps:
-   *   1. Check authority level
+   *   1. Check authority level and preconditions
    *   2. Acquire collaboration lock (if collaboration enabled)
-   *   3. Create DecisionRecord with 'approved' outcome
-   *   4. Record to audit backend (fire-and-forget)
+   *   3. Check that the view has not expired
+   *   4. Store a DecisionRecord with 'approved' outcome in the audit backend
    *   5. Release lock
    *   6. Emit governance:approved event
    *
-   * @returns The DecisionRecord on success, null if authority blocked.
+   * @returns The DecisionRecord on success, null if authority or lock blocked.
+   * @throws If the view has expired or the audit record could not be stored.
+   *         The action must not be executed in either case.
    */
   async approveAction(
     action: GovernedAction,
     opts: {
+      /** The view the human is deciding on */
+      view: Pick<SituationalView, 'status' | 'expiresAt'>;
+      /** The agent's approval request. Needed for the agent to be able to act. */
+      requestId?: string;
       rationale?: string;
       modifications?: Record<string, unknown>;
       situationId?: string;
       deliberationTimeMs?: number;
-    } = {},
+    },
   ): Promise<DecisionRecord | null> {
-    const check = this.checkAuthority(action);
+    const check = this.checkAuthority(action, opts.rationale);
     if (!check.allowed) {
       this.log('warn', '[GovernanceAgentBridge] Authority denied for approve', check);
       this.emitGov('governance:authority-denied', {
@@ -317,6 +328,9 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
     }
 
     try {
+      // After the lock wait, so time spent waiting counts towards expiry
+      assertPerceptionNotExpired(opts.view);
+
       const record: DecisionRecord = {
         decisionId: crypto.randomUUID(),
         governedActionId: action.action.id,
@@ -330,10 +344,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
         deliberationTimeMs: opts.deliberationTimeMs,
       };
 
-      // Fire & forget audit recording
-      this.audit.recordDecision(record).catch((err) => {
-        this.log('error', '[GovernanceAgentBridge] audit.recordDecision failed', err);
-      });
+      await this._record(record, action, opts.requestId);
 
       this.emitGov('governance:approved', { decision: record, action });
       return record;
@@ -346,17 +357,20 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
 
   /**
    * Reject a governed action.
-   * Follows the same authority check + audit recording flow as approveAction.
+   * Checks authority level only: preconditions and expiry never block a rejection.
+   * @throws If the audit record could not be stored.
    */
   async rejectAction(
     action: GovernedAction,
     opts: {
+      /** The agent's approval request. Needed for the agent to be able to act. */
+      requestId?: string;
       rationale?: string;
       situationId?: string;
       deliberationTimeMs?: number;
     } = {},
   ): Promise<DecisionRecord | null> {
-    const check = this.checkAuthority(action);
+    const check = this._checkMode(action);
     if (!check.allowed) {
       this.emitGov('governance:authority-denied', {
         actionId: action.action.id,
@@ -381,9 +395,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       deliberationTimeMs: opts.deliberationTimeMs,
     };
 
-    this.audit.recordDecision(record).catch((err) => {
-      this.log('error', '[GovernanceAgentBridge] audit.recordDecision failed', err);
-    });
+    await this._record(record, action, opts.requestId);
 
     this.emitGov('governance:rejected', { decision: record, action });
     return record;
@@ -396,6 +408,8 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
   async escalateAction(
     action: GovernedAction,
     opts: {
+      /** The agent's approval request. Needed for the agent to be able to act. */
+      requestId?: string;
       rationale?: string;
       situationId?: string;
     } = {},
@@ -411,9 +425,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       rationale: opts.rationale,
     };
 
-    this.audit.recordDecision(record).catch((err) => {
-      this.log('error', '[GovernanceAgentBridge] audit.escalateAction failed', err);
-    });
+    await this._record(record, action, opts.requestId);
 
     return record;
   }
@@ -423,7 +435,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
    */
   async deferAction(
     action: GovernedAction,
-    opts: { rationale?: string; situationId?: string } = {},
+    opts: { requestId?: string; rationale?: string; situationId?: string } = {},
   ): Promise<DecisionRecord> {
     const record: DecisionRecord = {
       decisionId: crypto.randomUUID(),
@@ -436,9 +448,7 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
       rationale: opts.rationale,
     };
 
-    this.audit.recordDecision(record).catch((err) => {
-      this.log('error', '[GovernanceAgentBridge] audit.deferAction failed', err);
-    });
+    await this._record(record, action, opts.requestId);
 
     return record;
   }
@@ -559,6 +569,15 @@ export class GovernanceAgentBridge extends BaseAgentBridge {
   }
 
   // ── Private helpers ───────────────────────────────────────────────────────
+
+  /** Store the decision. With a requestId, bind it to the action as shown here. */
+  private async _record(record: DecisionRecord, action: GovernedAction, requestId?: string): Promise<void> {
+    if (requestId) {
+      record.requestId = requestId;
+      record.actionHash = await hashAction(action);
+    }
+    await this.audit.recordDecision(record);
+  }
 
   private emitGov<K extends GovernanceEventName>(
     event: K,
