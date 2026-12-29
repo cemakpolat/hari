@@ -16,6 +16,7 @@
  *   />
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -244,7 +245,7 @@ export function DataTable<T = Record<string, unknown>>({
                   {col.header}
                   {col.sortable && sortCol === col.id && (
                     <span aria-hidden="true" style={{ marginLeft: 4 }}>
-                      {sortDir === 'asc' ? '↑' : '↓'}
+                      <Glyph>{sortDir === 'asc' ? '↑' : '↓'}</Glyph>
                     </span>
                   )}
                 </th>

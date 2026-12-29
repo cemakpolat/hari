@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useEffect } from 'react';
+import { Glyph } from './primitives/Glyph';
 import { useTheme } from '../ThemeContext';
 import {
   useDecisionStream,
@@ -28,11 +29,11 @@ const STATUS_META: Record<DecisionStreamStatus, {
   color: string;
   pulse: boolean;
 }> = {
-  idle:         { label: 'Idle',         color: '#94a3b8', pulse: false },
+  idle:         { label: 'Idle',         color: 'light-dark(#94a3b8, var(--hari-text-muted))', pulse: false },
   connecting:   { label: 'Connecting…',  color: '#f59e0b', pulse: true  },
   connected:    { label: 'Live',         color: '#22c55e', pulse: true  },
   reconnecting: { label: 'Reconnecting', color: '#f59e0b', pulse: true  },
-  disconnected: { label: 'Disconnected', color: '#94a3b8', pulse: false },
+  disconnected: { label: 'Disconnected', color: 'light-dark(#94a3b8, var(--hari-text-muted))', pulse: false },
   error:        { label: 'Error',        color: '#ef4444', pulse: false },
 };
 
@@ -178,7 +179,7 @@ export function DecisionStreamPanel({
                 fontSize: '0.65rem',
                 fontWeight: 700,
                 padding: '0.05rem 0.4rem',
-                borderRadius: '8px',
+                borderRadius: 'var(--hari-radius-md)',
                 backgroundColor: '#3b82f6',
                 color: '#fff',
                 border: 'none',
@@ -204,14 +205,14 @@ export function DecisionStreamPanel({
                 marginLeft: '0.375rem',
                 fontSize: '0.65rem',
                 padding: '0.15rem 0.45rem',
-                borderRadius: '4px',
+                borderRadius: 'var(--hari-radius-sm)',
                 border: `1px solid ${theme.colors.border}`,
                 backgroundColor: theme.colors.surface,
                 color: theme.colors.text,
                 cursor: 'pointer',
               }}
             >
-              ↺ Reconnect
+              <Glyph>↺</Glyph> Reconnect
             </button>
           )}
 
@@ -223,14 +224,14 @@ export function DecisionStreamPanel({
                 marginLeft: '0.375rem',
                 fontSize: '0.65rem',
                 padding: '0.15rem 0.45rem',
-                borderRadius: '4px',
+                borderRadius: 'var(--hari-radius-sm)',
                 border: `1px solid ${theme.colors.border}`,
                 backgroundColor: theme.colors.surface,
                 color: theme.colors.textMuted,
                 cursor: 'pointer',
               }}
             >
-              ■ Stop
+              <Glyph>■</Glyph> Stop
             </button>
           )}
         </div>

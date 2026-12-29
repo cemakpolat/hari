@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import { useIntentStore, compileIntent, type ComponentRegistryManager } from '@hari/core';
 import { IntentRenderer } from './IntentRenderer';
 
@@ -63,9 +64,9 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
       aria-label="Hypothetical vs actual comparison"
       style={{
         border: '2px solid #a78bfa',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--hari-radius-lg)',
         overflow: 'hidden',
-        backgroundColor: '#faf5ff',
+        backgroundColor: 'light-dark(#faf5ff, #2e1065)',
       }}
     >
       {/* ── Header ──────────────────────────────────────────────────────── */}
@@ -81,7 +82,7 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
           <span style={{ fontWeight: 800, fontSize: '0.8rem', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            ⎇ Hypothetical Branch
+            <Glyph>⎇</Glyph> Hypothetical Branch
           </span>
           <span style={{ fontSize: '0.72rem', opacity: 0.8 }}>
             — no changes committed to actual state
@@ -92,7 +93,7 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
             onClick={handleCommit}
             style={{
               padding: '0.3rem 0.875rem',
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               border: 'none',
               backgroundColor: '#22c55e',
               color: 'white',
@@ -109,7 +110,7 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
             onClick={handleRollback}
             style={{
               padding: '0.3rem 0.875rem',
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               border: 'none',
               backgroundColor: '#dc2626',
               color: 'white',
@@ -129,35 +130,35 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
         <div
           style={{
             padding: '0.625rem 1.25rem',
-            backgroundColor: '#ede9fe',
-            borderBottom: '1px solid #c4b5fd',
+            backgroundColor: 'light-dark(#ede9fe, #2e1065)',
+            borderBottom: '1px solid light-dark(#c4b5fd, #5b21b6)',
             display: 'flex',
             flexWrap: 'wrap',
             gap: '0.5rem',
             alignItems: 'center',
           }}
         >
-          <span style={{ fontSize: '0.65rem', fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+          <span style={{ fontSize: '0.65rem', fontWeight: 700, color: 'light-dark(#7c3aed, #c4b5fd)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
             Changes ({diffEntries.length}):
           </span>
           {diffEntries.map(([key, { was, becomes }]) => (
             <span
               key={key}
               style={{
-                backgroundColor: 'white',
-                border: '1px solid #ddd6fe',
-                borderRadius: '0.25rem',
+                backgroundColor: 'var(--hari-surface, #fff)',
+                border: '1px solid light-dark(#ddd6fe, #5b21b6)',
+                borderRadius: 'var(--hari-radius-sm)',
                 padding: '0.15rem 0.5rem',
                 fontSize: '0.72rem',
-                color: '#4c1d95',
+                color: 'light-dark(#4c1d95, #c4b5fd)',
               }}
             >
               <strong>{key}</strong>:{' '}
-              <span style={{ color: '#6b7280', textDecoration: 'line-through' }}>
+              <span style={{ color: 'light-dark(#6b7280, var(--hari-text-secondary))', textDecoration: 'line-through' }}>
                 {JSON.stringify(was)}
               </span>{' '}
-              →{' '}
-              <span style={{ color: '#15803d', fontWeight: 600 }}>
+              <Glyph>→</Glyph>{' '}
+              <span style={{ color: 'light-dark(#15803d, var(--hari-success-text))', fontWeight: 600 }}>
                 {JSON.stringify(becomes)}
               </span>
             </span>
@@ -168,15 +169,15 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
       {/* ── Side-by-side renders ─────────────────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 0 }}>
         {/* Actual */}
-        <div style={{ borderRight: '1px dashed #c4b5fd' }}>
+        <div style={{ borderRight: '1px dashed light-dark(#c4b5fd, #5b21b6)' }}>
           <div
             style={{
               padding: '0.5rem 1rem',
-              backgroundColor: '#f8fafc',
-              borderBottom: '1px solid #e2e8f0',
+              backgroundColor: 'light-dark(#f8fafc, var(--hari-surface-alt))',
+              borderBottom: '1px solid light-dark(#e2e8f0, var(--hari-border))',
               fontSize: '0.65rem',
               fontWeight: 700,
-              color: '#64748b',
+              color: 'light-dark(#64748b, var(--hari-text-secondary))',
               textTransform: 'uppercase',
               letterSpacing: '0.08em',
             }}
@@ -193,16 +194,16 @@ export function HypotheticalCompare({ registry, onCommit, onRollback }: Props) {
           <div
             style={{
               padding: '0.5rem 1rem',
-              backgroundColor: '#f5f3ff',
-              borderBottom: '1px solid #ddd6fe',
+              backgroundColor: 'light-dark(#f5f3ff, #2e1065)',
+              borderBottom: '1px solid light-dark(#ddd6fe, #5b21b6)',
               fontSize: '0.65rem',
               fontWeight: 700,
-              color: '#7c3aed',
+              color: 'light-dark(#7c3aed, #c4b5fd)',
               textTransform: 'uppercase',
               letterSpacing: '0.08em',
             }}
           >
-            ⎇ Hypothetical (uncommitted)
+            <Glyph>⎇</Glyph> Hypothetical (uncommitted)
           </div>
           <div style={{ padding: '1rem' }}>
             <IntentRenderer compiledView={compiledHypothetical} />

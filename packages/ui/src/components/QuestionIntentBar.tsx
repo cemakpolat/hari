@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import type {
   QuestionIntent,
   QuestionStatus,
@@ -23,7 +24,7 @@ import type { Theme } from '../theme';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const URGENCY_META: Record<QuestionUrgency, { icon: string; color: string; label: string }> = {
-  background: { icon: 'ℹ', color: '#6b7280', label: 'Background' },
+  background: { icon: 'ℹ', color: 'light-dark(#6b7280, var(--hari-text-secondary))', label: 'Background' },
   normal:     { icon: '●', color: '#3b82f6', label: 'Normal' },
   urgent:     { icon: '!', color: '#f59e0b', label: 'Urgent' },
   critical:   { icon: '‼', color: '#ef4444', label: 'Critical' },
@@ -109,7 +110,7 @@ export function QuestionIntentBar({
             title={urgency.label}
             aria-label={`Urgency: ${urgency.label}`}
           >
-            {urgency.icon}
+            <Glyph>{urgency.icon}</Glyph>
           </span>
 
           {/* Question text */}
@@ -131,10 +132,10 @@ export function QuestionIntentBar({
               marginTop: '0.25rem',
               flexWrap: 'wrap',
             }}>
-              <span style={chipStyle(theme, '#e0e7ff', '#3730a3')}>
+              <span style={chipStyle(theme, 'light-dark(#e0e7ff, var(--hari-accent-subtle))', 'light-dark(#3730a3, var(--hari-accent))')}>
                 {ORIGIN_LABELS[question.origin] ?? question.origin}
               </span>
-              <span style={chipStyle(theme, '#f0fdf4', '#166534')}>
+              <span style={chipStyle(theme, 'light-dark(#f0fdf4, var(--hari-success-subtle))', 'light-dark(#166534, var(--hari-success-text))')}>
                 {question.domain}
               </span>
               <StatusBadge status={status} theme={theme} />
@@ -150,10 +151,10 @@ export function QuestionIntentBar({
             marginBottom: '0.5rem',
             padding: '0.375rem 0.5rem',
             borderRadius: theme.radius.sm,
-            backgroundColor: '#f0fdf4',
-            border: '1px solid #bbf7d0',
+            backgroundColor: 'light-dark(#f0fdf4, var(--hari-success-subtle))',
+            border: '1px solid light-dark(#bbf7d0, #166534)',
             fontSize: '0.8rem',
-            color: '#166534',
+            color: 'light-dark(#166534, var(--hari-success-text))',
             lineHeight: 1.4,
           }}>
             <span style={{ fontWeight: 700, marginRight: '0.25rem' }}>Agent:</span>
@@ -174,7 +175,7 @@ export function QuestionIntentBar({
                 alignItems: 'flex-start',
                 gap: '0.3rem',
               }}>
-                <span style={{ color: '#f59e0b', flexShrink: 0 }}>⚠</span>
+                <span style={{ color: '#f59e0b', flexShrink: 0 }}><Glyph>⚠</Glyph></span>
                 <span>{lim}</span>
               </div>
             ))}
@@ -224,8 +225,8 @@ export function QuestionIntentBar({
             marginBottom: '0.5rem',
           }}>
             {question.humanFeedback.adequate
-              ? '✓ Marked as adequate'
-              : `✎ Refined: "${question.humanFeedback.refinedQuestion ?? '—'}"`}
+              ? <><Glyph>✓</Glyph> Marked as adequate</>
+              : <><Glyph>✎</Glyph> Refined: "{question.humanFeedback.refinedQuestion ?? '—'}"</>}
           </div>
         )}
 
@@ -271,15 +272,15 @@ export function QuestionIntentBar({
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
                   onClick={onMarkAdequate}
-                  style={smallBtn(theme, '#166534', '#dcfce7')}
+                  style={smallBtn(theme, 'light-dark(#166534, var(--hari-success-text))', 'light-dark(#dcfce7, var(--hari-success-subtle))')}
                 >
-                  ✓ Adequate
+                  <Glyph>✓</Glyph> Adequate
                 </button>
                 <button
                   onClick={() => setRefining(true)}
                   style={smallBtn(theme, theme.colors.accent, theme.colors.accentSubtle)}
                 >
-                  ✎ Refine question
+                  <Glyph>✎</Glyph> Refine question
                 </button>
               </div>
             )}
@@ -294,12 +295,12 @@ export function QuestionIntentBar({
 
 function StatusBadge({ status, theme }: { status: QuestionStatus; theme: Theme }) {
   const meta: Record<QuestionStatus, { label: string; color: string; bg: string }> = {
-    pending:   { label: 'Pending',   color: '#854d0e', bg: '#fef9c3' },
-    answering: { label: 'Thinking…', color: '#1d4ed8', bg: '#dbeafe' },
-    answered:  { label: 'Answered',  color: '#166534', bg: '#dcfce7' },
-    refined:   { label: 'Refined',   color: '#6d28d9', bg: '#ede9fe' },
-    resolved:  { label: 'Resolved',  color: '#065f46', bg: '#d1fae5' },
-    dismissed: { label: 'Dismissed', color: '#6b7280', bg: '#f3f4f6' },
+    pending:   { label: 'Pending',   color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+    answering: { label: 'Thinking…', color: 'light-dark(#1d4ed8, var(--hari-info-text))', bg: 'light-dark(#dbeafe, var(--hari-info-subtle))' },
+    answered:  { label: 'Answered',  color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+    refined:   { label: 'Refined',   color: 'light-dark(#6d28d9, #c4b5fd)', bg: 'light-dark(#ede9fe, #2e1065)' },
+    resolved:  { label: 'Resolved',  color: 'light-dark(#065f46, var(--hari-success-text))', bg: 'light-dark(#d1fae5, var(--hari-success-subtle))' },
+    dismissed: { label: 'Dismissed', color: 'light-dark(#6b7280, var(--hari-text-secondary))', bg: 'light-dark(#f3f4f6, var(--hari-surface-alt))' },
   };
   const m = meta[status];
   return (
@@ -307,7 +308,7 @@ function StatusBadge({ status, theme }: { status: QuestionStatus; theme: Theme }
       fontSize: '0.6rem',
       fontWeight: 700,
       padding: '0.1rem 0.35rem',
-      borderRadius: '3px',
+      borderRadius: 'var(--hari-radius-sm)',
       backgroundColor: m.bg,
       color: m.color,
       textTransform: 'uppercase',
@@ -324,7 +325,7 @@ function chipStyle(theme: Theme, bg: string, color: string): React.CSSProperties
     fontSize: '0.6rem',
     fontWeight: 600,
     padding: '0.1rem 0.35rem',
-    borderRadius: '3px',
+    borderRadius: 'var(--hari-radius-sm)',
     backgroundColor: bg,
     color,
   };

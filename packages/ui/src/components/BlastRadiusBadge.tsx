@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import type { ActionSafety } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -13,10 +14,10 @@ import type { ActionSafety } from '@hari/core';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const RISK = {
-  low:      { bg: '#f0fdf4', text: '#166534', border: '#86efac', icon: '✓' },
-  medium:   { bg: '#fefce8', text: '#854d0e', border: '#fde047', icon: '⚠' },
-  high:     { bg: '#fee2e2', text: '#991b1b', border: '#fca5a5', icon: '⚠' },
-  critical: { bg: '#fdf2f8', text: '#831843', border: '#f0abfc', icon: '⛔' },
+  low:      { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', text: 'light-dark(#166534, var(--hari-success-text))', border: 'light-dark(#86efac, #166534)', icon: '✓' },
+  medium:   { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', text: 'light-dark(#854d0e, var(--hari-warning-text))', border: 'light-dark(#fde047, #854d0e)', icon: '⚠' },
+  high:     { bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))', text: 'light-dark(#991b1b, var(--hari-danger-text))', border: 'light-dark(#fca5a5, #991b1b)', icon: '⚠' },
+  critical: { bg: 'light-dark(#fdf2f8, #500724)', text: 'light-dark(#831843, #f9a8d4)', border: 'light-dark(#f0abfc, #9d174d)', icon: '⛔' },
 };
 
 const SCOPE_LABEL: Record<string, string> = {
@@ -47,7 +48,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
           backgroundColor: c.bg,
           color: c.text,
           border: `1px solid ${c.border}`,
-          borderRadius: '0.375rem',
+          borderRadius: 'var(--hari-radius-md)',
           padding: '0.125rem 0.5rem',
           fontSize: '0.7rem',
           fontWeight: 700,
@@ -56,7 +57,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
           textTransform: 'uppercase',
         }}
       >
-        {c.icon} {safety.riskLevel}
+        <Glyph>{c.icon}</Glyph> {safety.riskLevel}
       </button>
     );
   }
@@ -66,7 +67,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
       style={{
         backgroundColor: c.bg,
         border: `1px solid ${c.border}`,
-        borderRadius: '0.5rem',
+        borderRadius: 'var(--hari-radius-md)',
         padding: '0.875rem 1rem',
         fontSize: '0.875rem',
         lineHeight: '1.5',
@@ -82,7 +83,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
         }}
       >
         <span style={{ fontWeight: 700, color: c.text, fontSize: '0.875rem' }}>
-          {c.icon}&nbsp;{safety.riskLevel.toUpperCase()} RISK
+          <Glyph>{c.icon}</Glyph>&nbsp;{safety.riskLevel.toUpperCase()} RISK
         </span>
         {compact && (
           <button
@@ -104,14 +105,14 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
       {/* Irreversible warning */}
       {!safety.reversible && (
         <div style={{ color: c.text, fontWeight: 600, marginBottom: '0.25rem' }}>
-          ⛔ Irreversible — cannot be undone
+          <Glyph>⛔</Glyph> Irreversible — cannot be undone
         </div>
       )}
 
       {/* Cost */}
       {safety.cost != null && (
         <div style={{ color: c.text, marginBottom: '0.25rem' }}>
-          💰 Estimated cost: {safety.currency ?? '$'}
+          <Glyph>💰</Glyph> Estimated cost: {safety.currency ?? '$'}
           {safety.cost.toLocaleString()}
         </div>
       )}
@@ -120,7 +121,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
       {safety.blastRadius && (
         <div style={{ marginTop: '0.375rem' }}>
           <span style={{ color: c.text, fontWeight: 600 }}>
-            📡 Scope:&nbsp;
+            <Glyph>📡</Glyph> Scope:&nbsp;
           </span>
           <span style={{ color: c.text }}>
             {SCOPE_LABEL[safety.blastRadius.scope] ?? safety.blastRadius.scope}
@@ -137,7 +138,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
                     margin: '0 0.25rem 0.25rem 0',
                     padding: '0.1rem 0.375rem',
                     backgroundColor: 'rgba(0,0,0,0.08)',
-                    borderRadius: '0.25rem',
+                    borderRadius: 'var(--hari-radius-sm)',
                     fontSize: '0.75rem',
                     color: c.text,
                     fontFamily: 'monospace',
@@ -157,7 +158,7 @@ export function BlastRadiusBadge({ safety, compact = false }: Props) {
 
           {safety.blastRadius.estimatedImpact && (
             <div style={{ marginTop: '0.25rem', color: c.text }}>
-              ⏱ {safety.blastRadius.estimatedImpact}
+              <Glyph>⏱</Glyph> {safety.blastRadius.estimatedImpact}
             </div>
           )}
         </div>

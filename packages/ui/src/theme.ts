@@ -92,7 +92,7 @@ export const lightTheme: Theme = {
     borderFocus:   '#4f46e5',
     text:          '#1e293b',
     textSecondary: '#475569',
-    textMuted:     '#94a3b8',
+    textMuted:     '#64748b',
 
     accent:        '#4f46e5',
     accentText:    '#ffffff',
@@ -119,9 +119,9 @@ export const lightTheme: Theme = {
     familyMono: '"Fira Code", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace',
   },
   radius: {
-    sm: '0.25rem',
-    md: '0.5rem',
-    lg: '0.75rem',
+    sm: '0.375rem',
+    md: '0.625rem',
+    lg: '0.875rem',
   },
 };
 
@@ -136,7 +136,7 @@ export const darkTheme: Theme = {
     borderFocus:   '#818cf8',
     text:          '#f1f5f9',
     textSecondary: '#94a3b8',
-    textMuted:     '#64748b',
+    textMuted:     '#8494ab',
 
     accent:        '#818cf8',
     accentText:    '#0f172a',
@@ -163,9 +163,9 @@ export const darkTheme: Theme = {
     familyMono: '"Fira Code", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace',
   },
   radius: {
-    sm: '0.25rem',
-    md: '0.5rem',
-    lg: '0.75rem',
+    sm: '0.375rem',
+    md: '0.625rem',
+    lg: '0.875rem',
   },
 };
 
@@ -444,7 +444,7 @@ export const spotifyTheme: Theme = {
     borderFocus:   '#1db954',
     text:          '#ffffff',
     textSecondary: '#b3b3b3',
-    textMuted:     '#535353',
+    textMuted:     '#8a8a8a',
 
     accent:        '#1db954',
     accentText:    '#000000',

@@ -10,6 +10,7 @@
  *   // Render <ToastContainer /> at the root of your app
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -140,7 +141,7 @@ function SingleToast({ toast, onDismiss }: SingleToastProps) {
         }}
         aria-hidden="true"
       >
-        {variantIcons[toast.variant]}
+        <Glyph>{variantIcons[toast.variant]}</Glyph>
       </span>
 
       {/* Content */}

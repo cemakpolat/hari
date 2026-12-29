@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
+import { Glyph } from './primitives/Glyph';
 import { ChatDataSchema, type ChatMessage, type ChatAttachment } from '@hari/core';
 import { User, Bot, Info } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
@@ -92,7 +93,7 @@ function renderMarkdownInline(content: string): React.ReactNode {
     }
     if (part.startsWith('`') && part.endsWith('`')) {
       return (
-        <code key={i} style={{ background: 'rgba(0,0,0,0.06)', borderRadius: '3px', padding: '0 3px', fontSize: '0.85em', fontFamily: 'monospace' }}>
+        <code key={i} style={{ background: 'rgba(0,0,0,0.06)', borderRadius: 'var(--hari-radius-sm)', padding: '0 3px', fontSize: '0.85em', fontFamily: 'monospace' }}>
           {part.slice(1, -1)}
         </code>
       );
@@ -126,7 +127,7 @@ function AttachmentPill({ attachment }: { attachment: ChatAttachment }) {
       marginTop: '0.25rem',
       marginRight: '0.25rem',
     }}>
-      <span>{isImage ? '🖼' : '📎'}</span>
+      <span><Glyph>{isImage ? '🖼' : '📎'}</Glyph></span>
       <span>{attachment.name}</span>
       {attachment.size && <span style={{ color: '#94a3b8' }}>({attachment.size})</span>}
     </div>
@@ -219,7 +220,7 @@ function MessageBubble({ message, density, isStreaming, onExplain }: MessageBubb
             <span style={{ fontSize: '0.65rem', color: theme.colors.textMuted }}>{formatTime(message.timestamp)}</span>
           ) : null}
           {statusBadge && (
-            <span style={{ fontSize: '0.65rem', borderRadius: '3px', padding: '0 4px', ...statusBadge.style }}>
+            <span style={{ fontSize: '0.65rem', borderRadius: 'var(--hari-radius-sm)', padding: '0 4px', ...statusBadge.style }}>
               {statusBadge.label}
             </span>
           )}
@@ -230,7 +231,7 @@ function MessageBubble({ message, density, isStreaming, onExplain }: MessageBubb
       <div style={{
         background: config.bubbleBg,
         border: `1px solid ${config.bubbleBorder}`,
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--hari-radius-lg)',
         borderTopLeftRadius: message.role === 'user' ? '0.75rem' : '0.2rem',
         borderTopRightRadius: message.role === 'user' ? '0.2rem' : '0.75rem',
         padding: '0.55rem 0.75rem',
@@ -270,7 +271,7 @@ function MessageBubble({ message, density, isStreaming, onExplain }: MessageBubb
         {density === 'expert' && message.metadata && Object.keys(message.metadata).length > 0 && (
           <div style={{ marginTop: '0.35rem', display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
             {Object.entries(message.metadata).map(([k, v]) => (
-              <span key={k} style={{ fontSize: '0.65rem', background: theme.colors.surfaceAlt, color: theme.colors.textSecondary, borderRadius: '3px', padding: '1px 5px' }}>
+              <span key={k} style={{ fontSize: '0.65rem', background: theme.colors.surfaceAlt, color: theme.colors.textSecondary, borderRadius: 'var(--hari-radius-sm)', padding: '1px 5px' }}>
                 {k}: {String(v)}
               </span>
             ))}
@@ -282,7 +283,7 @@ function MessageBubble({ message, density, isStreaming, onExplain }: MessageBubb
           <button
             onClick={() => onExplain?.(message.explainElementId!)}
             aria-label={m.explain}
-            style={{ marginTop: '0.3rem', fontSize: '0.7rem', background: 'none', border: `1px solid ${theme.colors.border}`, borderRadius: '3px', padding: '1px 6px', cursor: 'pointer', color: theme.colors.textMuted }}
+            style={{ marginTop: '0.3rem', fontSize: '0.7rem', background: 'none', border: `1px solid ${theme.colors.border}`, borderRadius: 'var(--hari-radius-sm)', padding: '1px 6px', cursor: 'pointer', color: theme.colors.textMuted }}
           >
             {m.explain}
           </button>
@@ -344,7 +345,7 @@ function InputBar({ placeholder, allowAttachments, onSend }: InputBarProps) {
           aria-label="Attach file"
           style={{ background: 'none', border: `1px solid ${theme.colors.border}`, borderRadius: theme.radius.sm, padding: '0.4rem 0.5rem', cursor: 'pointer', fontSize: '1rem', color: theme.colors.textMuted, flexShrink: 0 }}
         >
-          📎
+          <Glyph>📎</Glyph>
         </button>
       )}
       <textarea
@@ -386,7 +387,7 @@ function InputBar({ placeholder, allowAttachments, onSend }: InputBarProps) {
         }}
         aria-label={m.chatSend}
       >
-        ↑
+        <Glyph>↑</Glyph>
       </button>
     </div>
   );

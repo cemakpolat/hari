@@ -33,6 +33,7 @@ import {
   ChevronDown,
   ChevronUp,
   Monitor,
+  Settings,
 } from 'lucide-react';
 import { IntentRenderer, IntentErrorBoundary } from '@hari/ui';
 import { registry } from '../registry';
@@ -430,7 +431,7 @@ export function TestDashboard() {
                 onClick={() => setShowSettings(!showSettings)}
                 className="inline-flex items-center gap-2 px-2 py-2 text-sm bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg hover:bg-slate-300 dark:hover:bg-slate-700 transition"
               >
-                ⚙️
+                <Settings className="w-4 h-4" />
               </button>
             </div>
           </div>

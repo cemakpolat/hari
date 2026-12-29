@@ -1,7 +1,9 @@
 import React, { useState, useCallback } from 'react';
+import { Glyph } from './primitives/Glyph';
 import { WorkflowDataSchema, type WorkflowStep, type WorkflowStepStatus } from '@hari/core';
 import { FormRenderer } from './FormRenderer';
 import { useTheme } from '../ThemeContext';
+import { resolveIcon } from '../utils/icon-resolver';
 import { useMessages } from '../i18n';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -132,6 +134,12 @@ function StepContent({ step, density, collectedValues, onFormChange, onConfirm }
   }
 }
 
+function StepIcon({ name }: { name: string }) {
+  const { theme } = useTheme();
+  const Icon = resolveIcon(name, theme.id);
+  return Icon ? <Icon size="1.1em" aria-hidden style={{ verticalAlign: '-0.15em' }} /> : <Glyph>{name}</Glyph>;
+}
+
 // ── Step dot (for sidebar / header) ───────────────────────────────────────
 
 function StepDot({ status, index, active }: { status: WorkflowStepStatus; index: number; active: boolean }) {
@@ -144,9 +152,9 @@ function StepDot({ status, index, active }: { status: WorkflowStepStatus; index:
       backgroundColor: active ? theme.colors.accent : cfg.dotBg,
       border: `2px solid ${active ? theme.colors.accent : cfg.dotBorder}`,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontSize: '0.6rem', fontWeight: 700, color: active ? theme.colors.accentText : cfg.textColor,
+      fontSize: '0.6rem', fontWeight: 700, color: active || status === 'completed' || status === 'failed' || status === 'in_progress' ? theme.colors.accentText : cfg.textColor,
     }}>
-      {status === 'completed' ? '✓' : status === 'failed' ? '✕' : index + 1}
+      <Glyph>{status === 'completed' ? '✓' : status === 'failed' ? '✕' : String(index + 1)}</Glyph>
     </div>
   );
 }
@@ -269,7 +277,7 @@ export function WorkflowRenderer({
           </span>
         </div>
         <div style={{ fontSize: '0.8rem', fontWeight: 600, color: theme.colors.text }}>
-          {currentStep?.icon && <span style={{ marginRight: '0.25rem' }}>{currentStep.icon}</span>}
+          {currentStep?.icon && <span style={{ marginRight: '0.25rem' }}><StepIcon name={currentStep.icon} /></span>}
           {currentStep?.title}
         </div>
         {currentStep?.description && (
@@ -347,7 +355,7 @@ export function WorkflowRenderer({
                     lineHeight: 1.3,
                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                   }}>
-                    {step.icon && <span style={{ marginRight: '0.2rem' }}>{step.icon}</span>}
+                    {step.icon && <span style={{ marginRight: '0.2rem' }}><StepIcon name={step.icon} /></span>}
                     {step.title}
                   </div>
                   {density === 'expert' && step.status !== 'pending' && (
@@ -371,7 +379,7 @@ export function WorkflowRenderer({
             <>
               <div style={{ marginBottom: '0.75rem' }}>
                 <h4 style={{ margin: '0 0 0.2rem', fontSize: '0.875rem', fontWeight: 700, color: theme.colors.text }}>
-                  {currentStep.icon && <span style={{ marginRight: '0.3rem' }}>{currentStep.icon}</span>}
+                  {currentStep.icon && <span style={{ marginRight: '0.3rem' }}><StepIcon name={currentStep.icon} /></span>}
                   {currentStep.title}
                 </h4>
                 {currentStep.description && (

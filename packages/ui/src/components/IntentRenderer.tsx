@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import { useUIStore, useIntentStore, type CompiledView, type AgentAction } from '@hari/core';
 import { BlastRadiusBadge } from './BlastRadiusBadge';
 import { ExplainPanel } from './ExplainPanel';
@@ -65,13 +66,13 @@ export function IntentRenderer({ compiledView, onActionExecute, onAmbiguityChang
     <div style={{ width: '100%' }}>
       {/* ── Compiler warnings (dev aid) ─────────────────────────────────── */}
       {compiledView.warnings.map((w, i) => (
-        <div key={i} style={warnBannerStyle(theme)}>⚙ {w}</div>
+        <div key={i} style={warnBannerStyle(theme)}><Glyph>⚙</Glyph> {w}</div>
       ))}
 
       {/* ── Low-confidence notice ──────────────────────────────────────── */}
       {compiledView.confidence < 0.65 && (
         <div style={infoBannerStyle(theme)}>
-          ⚠ Low confidence ({(compiledView.confidence * 100).toFixed(0)}%) — use the
+          <Glyph>⚠</Glyph> Low confidence ({(compiledView.confidence * 100).toFixed(0)}%) — use the
           controls below to clarify your intent.
         </div>
       )}
@@ -570,8 +571,8 @@ function actionButtonStyle(variant: string, theme: Theme): React.CSSProperties {
   const base: Record<string, React.CSSProperties> = {
     primary:     { backgroundColor: theme.colors.accent, color: theme.colors.accentText, border: 'none' },
     secondary:   { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.textSecondary, border: `1px solid ${theme.colors.border}` },
-    destructive: { backgroundColor: theme.colors.danger, color: '#ffffff', border: 'none' },
-    info:        { backgroundColor: theme.colors.info, color: '#ffffff', border: 'none' },
+    destructive: { backgroundColor: theme.colors.danger, color: 'var(--hari-surface, #ffffff)', border: 'none' },
+    info:        { backgroundColor: theme.colors.info, color: 'var(--hari-surface, #ffffff)', border: 'none' },
   };
   return {
     ...(base[variant] ?? base['primary']),

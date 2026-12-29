@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   AUTHORITY_HIERARCHY,
   hasAuthority,
@@ -49,29 +50,29 @@ const MODE_META: Record<AuthorityMode, {
     icon: '👁',
     label: 'Observe',
     description: 'Read-only perception — see the state, no controls',
-    color: '#0369a1',
-    bgColor: '#e0f2fe',
+    color: 'light-dark(#0369a1, var(--hari-info-text))',
+    bgColor: 'light-dark(#e0f2fe, var(--hari-info-subtle))',
   },
   intervene: {
     icon: '🔧',
     label: 'Intervene',
     description: 'Modify constraints — adjust parameters, filters, thresholds',
-    color: '#6d28d9',
-    bgColor: '#ede9fe',
+    color: 'light-dark(#6d28d9, #c4b5fd)',
+    bgColor: 'light-dark(#ede9fe, #2e1065)',
   },
   approve: {
     icon: '✅',
     label: 'Approve',
     description: 'Authorize actions — confirm proposed agent actions',
-    color: '#b45309',
-    bgColor: '#fef3c7',
+    color: 'light-dark(#b45309, var(--hari-warning-text))',
+    bgColor: 'light-dark(#fef3c7, var(--hari-warning-subtle))',
   },
   override: {
     icon: '⚡',
     label: 'Override',
     description: 'Emergency control — full access, mandatory justification',
-    color: '#dc2626',
-    bgColor: '#fee2e2',
+    color: 'light-dark(#dc2626, var(--hari-danger-text))',
+    bgColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))',
   },
 };
 
@@ -214,7 +215,7 @@ export function AuthorityModeSwitch({
               }}
             >
               <span style={{ fontSize: compact ? '0.9rem' : '1rem' }}>
-                {isHigher && !isActive ? '🔒' : meta.icon}
+                <Glyph>{isHigher && !isActive ? '🔒' : meta.icon}</Glyph>
               </span>
               <span style={{
                 whiteSpace: 'nowrap',
@@ -264,7 +265,7 @@ export function AuthorityModeSwitch({
                 color: expiresIn === 'Expired' ? theme.colors.danger : theme.colors.warning,
                 fontWeight: 600,
               }}>
-              ⏱ {expiresIn}
+              <Glyph>⏱</Glyph> {expiresIn}
             </span>
           )}
           {authority.reason && (
@@ -294,7 +295,7 @@ export function AuthorityModeSwitch({
             color: MODE_META[escalationTarget].color,
             marginBottom: '0.5rem',
           }}>
-            {MODE_META[escalationTarget].icon} Escalate to {MODE_META[escalationTarget].label}
+            <Glyph>{MODE_META[escalationTarget].icon}</Glyph> Escalate to {MODE_META[escalationTarget].label}
           </div>
 
           <div style={{ marginBottom: '0.5rem' }}>
@@ -338,7 +339,7 @@ export function AuthorityModeSwitch({
                 borderRadius: theme.radius.sm,
                 border: 'none',
                 backgroundColor: MODE_META[escalationTarget].color,
-                color: '#fff',
+                color: 'var(--hari-surface, #fff)',
                 fontWeight: 600,
                 fontSize: '0.8rem',
                 cursor: escalationTarget === 'override' && !justification.trim()

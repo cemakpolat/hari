@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import { useIntentStore, type AmbiguityControl } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -33,8 +34,8 @@ export function AmbiguityControls({ controls, onModify }: Props) {
       role="group"
       aria-label="Clarify intent"
       style={{
-        backgroundColor: '#f8fafc',
-        border: '1px solid #e2e8f0',
+        backgroundColor: 'var(--hari-surface-alt, #f8fafc)',
+        border: '1px solid var(--hari-border, #e2e8f0)',
         borderRadius: '0.625rem',
         padding: '1rem 1.25rem',
       }}
@@ -44,7 +45,7 @@ export function AmbiguityControls({ controls, onModify }: Props) {
         style={{
           fontSize: '0.65rem',
           fontWeight: 700,
-          color: '#64748b',
+          color: 'var(--hari-text-secondary, #64748b)',
           textTransform: 'uppercase',
           letterSpacing: '0.08em',
           marginBottom: '0.875rem',
@@ -80,17 +81,17 @@ function ControlItem({
               marginBottom: '0.25rem',
             }}
           >
-            <label htmlFor={inputId} style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155' }}>
+            <label htmlFor={inputId} style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--hari-text, #334155)' }}>
               {control.label}
             </label>
-            <span aria-hidden="true" style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-              {control.minLabel ?? control.min}&nbsp;←&nbsp;
-              <strong style={{ color: '#475569' }}>{control.value.toFixed(1)}</strong>
-              &nbsp;→&nbsp;{control.maxLabel ?? control.max}
+            <span aria-hidden="true" style={{ fontSize: '0.75rem', color: 'var(--hari-text-muted, #94a3b8)' }}>
+              {control.minLabel ?? control.min}&nbsp;<Glyph>←</Glyph>&nbsp;
+              <strong style={{ color: 'var(--hari-text-secondary, #475569)' }}>{control.value.toFixed(1)}</strong>
+              &nbsp;<Glyph>→</Glyph>&nbsp;{control.maxLabel ?? control.max}
             </span>
           </div>
           {control.description && (
-            <p style={{ margin: '0 0 0.375rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+            <p style={{ margin: '0 0 0.375rem', fontSize: '0.75rem', color: 'var(--hari-text-muted, #94a3b8)' }}>
               {control.description}
             </p>
           )}
@@ -106,7 +107,7 @@ function ControlItem({
             aria-valuenow={control.value}
             aria-valuetext={`${control.value.toFixed(1)} — range ${control.minLabel ?? control.min} to ${control.maxLabel ?? control.max}`}
             onChange={(e) => onChange(control.id, parseFloat(e.target.value))}
-            style={{ width: '100%', accentColor: '#4f46e5' }}
+            style={{ width: '100%', accentColor: 'var(--hari-accent, #4f46e5)' }}
           />
         </div>
       );
@@ -123,11 +124,11 @@ function ControlItem({
           }}
         >
           <div>
-            <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155' }}>
+            <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--hari-text, #334155)' }}>
               {control.label}
             </div>
             {control.description && (
-              <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--hari-text-muted, #94a3b8)' }}>
                 {control.description}
               </div>
             )}
@@ -143,11 +144,11 @@ function ControlItem({
     case 'multi_select':
       return (
         <div style={{ marginBottom: '0.875rem' }}>
-          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--hari-text, #334155)', marginBottom: '0.25rem' }}>
             {control.label}
           </div>
           {control.description && (
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.375rem' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--hari-text-muted, #94a3b8)', marginBottom: '0.375rem' }}>
               {control.description}
             </div>
           )}
@@ -175,11 +176,11 @@ function ControlItem({
     case 'single_select':
       return (
         <div style={{ marginBottom: '0.875rem' }}>
-          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.25rem' }}>
+          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--hari-text, #334155)', marginBottom: '0.25rem' }}>
             {control.label}
           </div>
           {control.description && (
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginBottom: '0.375rem' }}>
+            <div style={{ fontSize: '0.75rem', color: 'var(--hari-text-muted, #94a3b8)', marginBottom: '0.375rem' }}>
               {control.description}
             </div>
           )}
@@ -225,7 +226,7 @@ function Toggle({
         height: '1.5rem',
         borderRadius: '9999px',
         border: 'none',
-        backgroundColor: checked ? '#4f46e5' : '#cbd5e1',
+        backgroundColor: checked ? 'var(--hari-accent, #4f46e5)' : 'var(--hari-border, #cbd5e1)',
         cursor: 'pointer',
         transition: prefersReducedMotion ? 'none' : 'background-color 0.2s',
         flexShrink: 0,
@@ -239,7 +240,7 @@ function Toggle({
           width: '1.25rem',
           height: '1.25rem',
           borderRadius: '50%',
-          backgroundColor: 'white',
+          backgroundColor: 'var(--hari-surface, white)',
           transition: prefersReducedMotion ? 'none' : 'left 0.2s',
           boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
         }}
@@ -263,10 +264,10 @@ function Chip({
       aria-pressed={active}
       style={{
         padding: '0.25rem 0.75rem',
-        borderRadius: '0.375rem',
-        border: `1.5px solid ${active ? '#4f46e5' : '#cbd5e1'}`,
-        backgroundColor: active ? '#eef2ff' : 'white',
-        color: active ? '#3730a3' : '#64748b',
+        borderRadius: 'var(--hari-radius-md)',
+        border: `1.5px solid ${active ? 'var(--hari-accent, #4f46e5)' : 'var(--hari-border, #cbd5e1)'}`,
+        backgroundColor: active ? 'var(--hari-accent-subtle, #eef2ff)' : 'var(--hari-surface, white)',
+        color: active ? 'var(--hari-accent, #3730a3)' : 'var(--hari-text-secondary, #64748b)',
         fontSize: '0.875rem',
         fontWeight: active ? 600 : 400,
         cursor: 'pointer',

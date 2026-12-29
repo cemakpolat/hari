@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import { TreeDataSchema, type TreeNode } from '@hari/core';
+import { Glyph } from './primitives/Glyph';
 import { resolveIcon } from '../utils/icon-resolver';
 import { useTheme } from '../ThemeContext';
 import { useMessages } from '../i18n';
@@ -137,7 +138,7 @@ function TreeNodeRow({
         {/* Expand/collapse toggle */}
         <span style={{ width: '1rem', textAlign: 'center', color: theme.colors.textMuted, fontSize: '0.7rem', flexShrink: 0 }}>
           {canExpand
-            ? isExpanded ? '▾' : '▸'
+            ? <Glyph>{isExpanded ? '▾' : '▸'}</Glyph>
             : isLeaf || atMaxDepth
             ? '·'
             : ''}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Calendar, MapPin } from 'lucide-react';
 import {
   ComponentRegistryManager,
   GENERIC_DOMAIN,
@@ -67,8 +68,8 @@ function FlightListExecutive({ flights, onExplain, fromCity, toCity, departureDa
         <div style={{ fontSize: '0.875rem', color: '#666' }}>
           {fromCity || toCity ? (
             <div>
-              <div>📍 {fromCity} → {toCity}</div>
-              {departureDate && <div>📅 {departureDate}{returnDate ? ` to ${returnDate}` : ''}</div>}
+              <div><MapPin size={13} aria-hidden style={{ verticalAlign: '-0.15em' }} /> {fromCity} → {toCity}</div>
+              {departureDate && <div><Calendar size={13} aria-hidden style={{ verticalAlign: '-0.15em' }} /> {departureDate}{returnDate ? ` to ${returnDate}` : ''}</div>}
               <div style={{ marginTop: '0.5rem', color: '#999' }}>Searching for flights...</div>
             </div>
           ) : (
@@ -103,8 +104,8 @@ function FlightListOperator({ flights, onExplain, fromCity, toCity, departureDat
         <div style={{ fontSize: '0.875rem', color: '#666' }}>
           {fromCity || toCity ? (
             <div>
-              <div>📍 {fromCity} → {toCity}</div>
-              {departureDate && <div>📅 {departureDate}{returnDate ? ` to ${returnDate}` : ''}</div>}
+              <div><MapPin size={13} aria-hidden style={{ verticalAlign: '-0.15em' }} /> {fromCity} → {toCity}</div>
+              {departureDate && <div><Calendar size={13} aria-hidden style={{ verticalAlign: '-0.15em' }} /> {departureDate}{returnDate ? ` to ${returnDate}` : ''}</div>}
               <div style={{ marginTop: '0.5rem', color: '#999' }}>Searching for flights...</div>
             </div>
           ) : (
@@ -139,8 +140,8 @@ function FlightListExpert({ flights, onExplain, fromCity, toCity, departureDate,
         <div style={{ fontSize: '0.875rem', color: '#666' }}>
           {fromCity || toCity ? (
             <div>
-              <div>📍 {fromCity} → {toCity}</div>
-              {departureDate && <div>📅 {departureDate}{returnDate ? ` to ${returnDate}` : ''}</div>}
+              <div><MapPin size={13} aria-hidden style={{ verticalAlign: '-0.15em' }} /> {fromCity} → {toCity}</div>
+              {departureDate && <div><Calendar size={13} aria-hidden style={{ verticalAlign: '-0.15em' }} /> {departureDate}{returnDate ? ` to ${returnDate}` : ''}</div>}
               <div style={{ marginTop: '0.5rem', color: '#999' }}>Searching for flights...</div>
             </div>
           ) : (

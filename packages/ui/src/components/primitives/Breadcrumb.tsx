@@ -13,6 +13,7 @@
  *   />
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 export interface BreadcrumbItem {
@@ -90,7 +91,7 @@ export function Breadcrumb({ items, separator, maxItems }: BreadcrumbProps) {
                     gap: 4,
                   }}
                 >
-                  {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                  {item.icon && <span aria-hidden="true"><Glyph>{item.icon}</Glyph></span>}
                   {item.label}
                 </span>
               ) : isEllipsis ? (
@@ -128,7 +129,7 @@ export function Breadcrumb({ items, separator, maxItems }: BreadcrumbProps) {
                     gap: 4,
                   }}
                 >
-                  {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                  {item.icon && <span aria-hidden="true"><Glyph>{item.icon}</Glyph></span>}
                   {item.label}
                 </a>
               ) : (
@@ -147,7 +148,7 @@ export function Breadcrumb({ items, separator, maxItems }: BreadcrumbProps) {
                     gap: 4,
                   }}
                 >
-                  {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                  {item.icon && <span aria-hidden="true"><Glyph>{item.icon}</Glyph></span>}
                   {item.label}
                 </button>
               )}

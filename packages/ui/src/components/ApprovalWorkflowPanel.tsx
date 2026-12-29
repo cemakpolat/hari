@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   getActiveStep,
   isChainApproved,
@@ -35,20 +36,20 @@ const STEP_STATUS_META: Record<
   ApprovalStepStatus,
   { icon: string; label: string; color: string; bgColor: string }
 > = {
-  pending:  { icon: '⏳', label: 'Pending',  color: '#854d0e', bgColor: '#fef9c3' },
-  approved: { icon: '✅', label: 'Approved', color: '#166534', bgColor: '#dcfce7' },
-  rejected: { icon: '❌', label: 'Rejected', color: '#991b1b', bgColor: '#fee2e2' },
-  delegated:{ icon: '🔀', label: 'Delegated',color: '#1d4ed8', bgColor: '#dbeafe' },
-  expired:  { icon: '⌛', label: 'Expired',  color: '#6b7280', bgColor: '#f3f4f6' },
-  skipped:  { icon: '⏭', label: 'Skipped',  color: '#6d28d9', bgColor: '#ede9fe' },
+  pending:  { icon: '⏳', label: 'Pending',  color: 'light-dark(#854d0e, var(--hari-warning-text))', bgColor: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  approved: { icon: '✅', label: 'Approved', color: 'light-dark(#166534, var(--hari-success-text))', bgColor: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  rejected: { icon: '❌', label: 'Rejected', color: 'light-dark(#991b1b, var(--hari-danger-text))', bgColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  delegated:{ icon: '🔀', label: 'Delegated',color: 'light-dark(#1d4ed8, var(--hari-info-text))', bgColor: 'light-dark(#dbeafe, var(--hari-info-subtle))' },
+  expired:  { icon: '⌛', label: 'Expired',  color: 'light-dark(#6b7280, var(--hari-text-secondary))', bgColor: 'light-dark(#f3f4f6, var(--hari-surface-alt))' },
+  skipped:  { icon: '⏭', label: 'Skipped',  color: 'light-dark(#6d28d9, #c4b5fd)', bgColor: 'light-dark(#ede9fe, #2e1065)' },
 };
 
 const CHAIN_STATUS_META = {
-  pending:   { label: 'Awaiting Approval', color: '#854d0e', bgColor: '#fef9c3' },
-  approved:  { label: 'Approved',          color: '#166534', bgColor: '#dcfce7' },
-  rejected:  { label: 'Rejected',          color: '#991b1b', bgColor: '#fee2e2' },
-  expired:   { label: 'Expired',           color: '#6b7280', bgColor: '#f3f4f6' },
-  cancelled: { label: 'Cancelled',         color: '#475569', bgColor: '#f1f5f9' },
+  pending:   { label: 'Awaiting Approval', color: 'light-dark(#854d0e, var(--hari-warning-text))', bgColor: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  approved:  { label: 'Approved',          color: 'light-dark(#166534, var(--hari-success-text))', bgColor: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  rejected:  { label: 'Rejected',          color: 'light-dark(#991b1b, var(--hari-danger-text))', bgColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  expired:   { label: 'Expired',           color: 'light-dark(#6b7280, var(--hari-text-secondary))', bgColor: 'light-dark(#f3f4f6, var(--hari-surface-alt))' },
+  cancelled: { label: 'Cancelled',         color: 'light-dark(#475569, var(--hari-text-secondary))', bgColor: 'light-dark(#f1f5f9, var(--hari-surface-alt))' },
 };
 
 // ── Utility ───────────────────────────────────────────────────────────────────
@@ -212,7 +213,7 @@ export function ApprovalWorkflowPanel({
                 color: expiresIn === 'Expired' ? theme.colors.danger : theme.colors.warning,
               }}
             >
-              ⏱ {expiresIn}
+              <Glyph>⏱</Glyph> {expiresIn}
             </span>
           )}
           <span style={{
@@ -229,7 +230,7 @@ export function ApprovalWorkflowPanel({
         <div style={{
           padding: '0.5rem 0.875rem',
           borderBottom: `1px solid ${theme.colors.border}`,
-          backgroundColor: blockedConditions.length > 0 ? '#fef2f2' : '#f0fdf4',
+          backgroundColor: blockedConditions.length > 0 ? 'light-dark(#fef2f2, var(--hari-danger-subtle))' : 'light-dark(#f0fdf4, var(--hari-success-subtle))',
         }}>
           <div style={{ fontSize: '0.65rem', fontWeight: 700, color: theme.colors.textSecondary, marginBottom: '0.25rem' }}>
             Conditions
@@ -244,7 +245,7 @@ export function ApprovalWorkflowPanel({
                 padding: '0.1rem 0',
               }}>
                 <span aria-label={c.isSatisfied ? 'Condition met' : 'Condition not met'}>
-                  {c.isSatisfied ? '✅' : c.severity === 'blocking' ? '🔴' : '⚠️'}
+                  <Glyph>{c.isSatisfied ? '✅' : c.severity === 'blocking' ? '🔴' : '⚠️'}</Glyph>
                 </span>
                 <span style={{ color: theme.colors.text }}>{c.description}</span>
                 {c.currentValue && (
@@ -263,14 +264,14 @@ export function ApprovalWorkflowPanel({
         <div style={{
           padding: '0.375rem 0.875rem',
           borderBottom: `1px solid ${theme.colors.border}`,
-          backgroundColor: '#eff6ff',
+          backgroundColor: 'light-dark(#eff6ff, var(--hari-info-subtle))',
         }}>
-          <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#1d4ed8', marginBottom: '0.15rem' }}>
+          <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'light-dark(#1d4ed8, var(--hari-info-text))', marginBottom: '0.15rem' }}>
             Active Delegations
           </div>
           {activeDelegations.map((d) => (
             <div key={d.delegateId} style={{ fontSize: '0.7rem', color: theme.colors.textSecondary }}>
-              🔀 {d.fromApproverName} → {d.toApproverName}
+              <Glyph>🔀</Glyph> {d.fromApproverName} → {d.toApproverName}
               {d.expiresAt && ` (expires ${computeExpiresIn(d.expiresAt)})`}
             </div>
           ))}
@@ -324,7 +325,7 @@ export function ApprovalWorkflowPanel({
                   marginTop: '0.1rem',
                   zIndex: 1,
                 }}>
-                  {meta.icon}
+                  <Glyph>{meta.icon}</Glyph>
                 </div>
 
                 {/* Step details */}
@@ -345,7 +346,7 @@ export function ApprovalWorkflowPanel({
                     <span style={{
                       fontSize: '0.6rem',
                       padding: '0.1rem 0.3rem',
-                      borderRadius: '3px',
+                      borderRadius: 'var(--hari-radius-sm)',
                       backgroundColor: meta.bgColor,
                       color: meta.color,
                       fontWeight: 700,
@@ -355,9 +356,9 @@ export function ApprovalWorkflowPanel({
                     {step.delegatedTo && (
                       <span style={{
                         fontSize: '0.6rem',
-                        color: '#1d4ed8',
+                        color: 'light-dark(#1d4ed8, var(--hari-info-text))',
                       }}>
-                        → {step.delegatedTo}
+                        <Glyph>→</Glyph> {step.delegatedTo}
                       </span>
                     )}
                   </div>
@@ -419,13 +420,13 @@ export function ApprovalWorkflowPanel({
               style={{
                 padding: '0.375rem 0.5rem',
                 borderRadius: theme.radius.sm,
-                backgroundColor: '#fee2e2',
-                color: '#991b1b',
+                backgroundColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))',
+                color: 'light-dark(#991b1b, var(--hari-danger-text))',
                 fontSize: '0.75rem',
                 marginBottom: '0.5rem',
               }}
             >
-              ⚠️ {blockedConditions.length} blocking condition{blockedConditions.length > 1 ? 's' : ''} not met — approval not recommended
+              <Glyph>⚠️</Glyph> {blockedConditions.length} blocking condition{blockedConditions.length > 1 ? 's' : ''} not met — approval not recommended
             </div>
           )}
 
@@ -472,7 +473,7 @@ export function ApprovalWorkflowPanel({
                 cursor: 'pointer',
               }}
             >
-              ✓ Approve
+              <Glyph>✓</Glyph> Approve
             </button>
             <button
               onClick={handleReject}
@@ -491,7 +492,7 @@ export function ApprovalWorkflowPanel({
                 opacity: !rationale.trim() ? 0.6 : 1,
               }}
             >
-              ✗ Reject
+              <Glyph>✗</Glyph> Reject
             </button>
 
             {onDelegate && (
@@ -521,7 +522,7 @@ export function ApprovalWorkflowPanel({
                         borderRadius: theme.radius.sm,
                         border: 'none',
                         backgroundColor: theme.colors.accent,
-                        color: '#fff',
+                        color: theme.colors.accentText,
                         fontSize: '0.75rem',
                         cursor: !delegateTo.trim() ? 'not-allowed' : 'pointer',
                       }}
@@ -557,7 +558,7 @@ export function ApprovalWorkflowPanel({
                       cursor: 'pointer',
                     }}
                   >
-                    🔀 Delegate
+                    <Glyph>🔀</Glyph> Delegate
                   </button>
                 )}
               </>

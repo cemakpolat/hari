@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { Glyph } from './primitives/Glyph';
 import { Check } from 'lucide-react';
 import {
   normalizeListItemText,
@@ -172,7 +173,7 @@ function CollabHeader({ title, pendingCount, canUndo, onUndo, focusedBlocks, edi
           color: '#d97706',
           backgroundColor: '#fefce8',
           border: '1px solid #fcd34d',
-          borderRadius: '0.25rem',
+          borderRadius: 'var(--hari-radius-sm)',
           padding: '0.15rem 0.4rem',
         }}>
           Syncing…
@@ -190,13 +191,13 @@ function CollabHeader({ title, pendingCount, canUndo, onUndo, focusedBlocks, edi
             fontSize: '0.75rem',
             padding: '0.25rem 0.5rem',
             border: '1px solid #e2e8f0',
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             backgroundColor: 'white',
             color: canUndo ? '#334155' : '#cbd5e1',
             cursor: canUndo ? 'pointer' : 'not-allowed',
           }}
         >
-          ↩ Undo
+          <Glyph>↩</Glyph> Undo
         </button>
       )}
     </div>
@@ -215,7 +216,7 @@ interface CollabSectionProps {
 
 function CollabSection({ section, collab, editable, comments }: CollabSectionProps) {
   return (
-    <div style={{ borderRadius: '0.5rem', border: '1px solid #f1f5f9', padding: '1rem' }}>
+    <div style={{ borderRadius: 'var(--hari-radius-md)', border: '1px solid #f1f5f9', padding: '1rem' }}>
       {section.title && (
         <h3 style={{ margin: '0 0 0.75rem', fontSize: '0.95rem', fontWeight: 700, color: '#1e293b' }}>
           {section.title}
@@ -308,7 +309,7 @@ function CollabBlock({
           left: -2,
           right: -2,
           bottom: -2,
-          borderRadius: '0.25rem',
+          borderRadius: 'var(--hari-radius-sm)',
           border: `2px solid ${focusedBy.authorColor}`,
           pointerEvents: 'none',
           zIndex: 1,
@@ -339,7 +340,7 @@ function CollabBlock({
         display: 'flex',
         alignItems: 'flex-start',
         gap: '0.5rem',
-        borderRadius: '0.375rem',
+        borderRadius: 'var(--hari-radius-md)',
         padding: '0.375rem 0.5rem',
         backgroundColor: editing ? '#fffbeb' : hovered ? '#f8fafc' : 'transparent',
         transition: 'background-color 0.15s',
@@ -433,7 +434,7 @@ function CollabBlock({
                   fontSize: '0.75rem',
                   padding: '0.3rem 0.5rem',
                   border: '1px solid #cbd5e1',
-                  borderRadius: '0.25rem',
+                  borderRadius: 'var(--hari-radius-sm)',
                   outline: 'none',
                 }}
               />
@@ -451,7 +452,7 @@ function CollabBlock({
                   backgroundColor: '#4f46e5',
                   color: 'white',
                   border: 'none',
-                  borderRadius: '0.25rem',
+                  borderRadius: 'var(--hari-radius-sm)',
                   cursor: 'pointer',
                 }}
               >
@@ -514,7 +515,7 @@ function BlockPreview({
           style={{
             ...baseStyle,
             padding: '0.5rem 0.75rem',
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             borderLeft: `4px solid ${
               block.variant === 'critical' ? '#ef4444'
               : block.variant === 'warning' ? '#f59e0b'
@@ -554,7 +555,7 @@ function BlockPreview({
             backgroundColor: '#1e293b',
             color: '#e2e8f0',
             padding: '0.75rem',
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             overflowX: 'auto',
           }}
         >
@@ -569,7 +570,7 @@ function BlockPreview({
           {block.unit && <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>{block.unit}</span>}
           {block.trend && (
             <span style={{ fontSize: '0.75rem', color: block.trend === 'up' ? '#16a34a' : block.trend === 'down' ? '#dc2626' : '#64748b' }}>
-              {block.trend === 'up' ? '↑' : block.trend === 'down' ? '↓' : '→'}
+              <Glyph>{block.trend === 'up' ? '↑' : block.trend === 'down' ? '↓' : '→'}</Glyph>
             </span>
           )}
         </div>
@@ -662,9 +663,9 @@ function BlockEditor({
                 next[i] = e.target.value;
                 setListItems(next);
               }}
-              style={{ flex: 1, fontSize: '0.875rem', padding: '0.25rem 0.375rem', border: '1px solid #93c5fd', borderRadius: '0.25rem' }}
+              style={{ flex: 1, fontSize: '0.875rem', padding: '0.25rem 0.375rem', border: '1px solid #93c5fd', borderRadius: 'var(--hari-radius-sm)' }}
             />
-            <button type="button" onClick={() => setListItems((prev) => prev.filter((_, j) => j !== i))} style={{ fontSize: '0.7rem', color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}>✕</button>
+            <button type="button" onClick={() => setListItems((prev) => prev.filter((_, j) => j !== i))} style={{ fontSize: '0.7rem', color: '#ef4444', border: 'none', background: 'none', cursor: 'pointer' }}><Glyph>✕</Glyph></button>
           </div>
         ))}
         <button type="button" onClick={() => setListItems((prev) => [...prev, ''])} style={{ fontSize: '0.75rem', color: '#4f46e5', border: 'none', background: 'none', cursor: 'pointer', alignSelf: 'flex-start' }}>+ Add item</button>
@@ -687,7 +688,7 @@ function BlockEditor({
           fontFamily: isJson ? 'monospace' : 'inherit',
           padding: '0.375rem 0.5rem',
           border: '1px solid #93c5fd',
-          borderRadius: '0.25rem',
+          borderRadius: 'var(--hari-radius-sm)',
           resize: 'vertical',
           lineHeight: 1.5,
           outline: 'none',
@@ -709,14 +710,14 @@ function EditorActions({ onSave, onCancel }: { onSave: () => void; onCancel: () 
       <button
         type="button"
         onClick={onSave}
-        style={{ fontSize: '0.75rem', padding: '0.2rem 0.625rem', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: '0.25rem', cursor: 'pointer' }}
+        style={{ fontSize: '0.75rem', padding: '0.2rem 0.625rem', backgroundColor: '#4f46e5', color: 'white', border: 'none', borderRadius: 'var(--hari-radius-sm)', cursor: 'pointer' }}
       >
         Save
       </button>
       <button
         type="button"
         onClick={onCancel}
-        style={{ fontSize: '0.75rem', padding: '0.2rem 0.625rem', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: '0.25rem', cursor: 'pointer' }}
+        style={{ fontSize: '0.75rem', padding: '0.2rem 0.625rem', backgroundColor: 'white', color: '#475569', border: '1px solid #cbd5e1', borderRadius: 'var(--hari-radius-sm)', cursor: 'pointer' }}
       >
         Cancel
       </button>
@@ -755,7 +756,7 @@ function BlockToolbar({
     height: '1.5rem',
     fontSize: '0.7rem',
     border: '1px solid #e2e8f0',
-    borderRadius: '0.25rem',
+    borderRadius: 'var(--hari-radius-sm)',
     backgroundColor: 'white',
     cursor: 'pointer',
     color: '#475569',
@@ -763,11 +764,11 @@ function BlockToolbar({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', flexShrink: 0 }}>
-      <button type="button" onClick={onEdit} style={btn} title="Edit block" aria-label="Edit block">✏️</button>
-      <button type="button" onClick={onMoveUp} disabled={blockIndex === 0} style={{ ...btn, opacity: blockIndex === 0 ? 0.3 : 1 }} title="Move up" aria-label="Move block up">↑</button>
-      <button type="button" onClick={onMoveDown} disabled={blockIndex === totalBlocks - 1} style={{ ...btn, opacity: blockIndex === totalBlocks - 1 ? 0.3 : 1 }} title="Move down" aria-label="Move block down">↓</button>
+      <button type="button" onClick={onEdit} style={btn} title="Edit block" aria-label="Edit block"><Glyph>✏️</Glyph></button>
+      <button type="button" onClick={onMoveUp} disabled={blockIndex === 0} style={{ ...btn, opacity: blockIndex === 0 ? 0.3 : 1 }} title="Move up" aria-label="Move block up"><Glyph>↑</Glyph></button>
+      <button type="button" onClick={onMoveDown} disabled={blockIndex === totalBlocks - 1} style={{ ...btn, opacity: blockIndex === totalBlocks - 1 ? 0.3 : 1 }} title="Move down" aria-label="Move block down"><Glyph>↓</Glyph></button>
       <button type="button" onClick={onToggleComments} style={{ ...btn, position: 'relative' }} title="Comments" aria-label="Toggle comments">
-        💬
+        <Glyph>💬</Glyph>
         {commentCount > 0 && (
           <span style={{
             position: 'absolute', top: -4, right: -4,
@@ -779,7 +780,7 @@ function BlockToolbar({
           </span>
         )}
       </button>
-      <button type="button" onClick={onDelete} style={{ ...btn, color: '#ef4444', borderColor: '#fca5a5' }} title="Delete block" aria-label="Delete block">🗑</button>
+      <button type="button" onClick={onDelete} style={{ ...btn, color: '#ef4444', borderColor: '#fca5a5' }} title="Delete block" aria-label="Delete block"><Glyph>🗑</Glyph></button>
     </div>
   );
 }
@@ -809,7 +810,7 @@ function InsertBlockButton({ onInsert }: { onInsert: (block: DocumentBlock) => v
           fontSize: '0.72rem',
           padding: '0.25rem',
           border: '1px dashed #c7d2fe',
-          borderRadius: '0.25rem',
+          borderRadius: 'var(--hari-radius-sm)',
           backgroundColor: 'transparent',
           color: '#6366f1',
           cursor: 'pointer',
@@ -825,7 +826,7 @@ function InsertBlockButton({ onInsert }: { onInsert: (block: DocumentBlock) => v
           right: 0,
           backgroundColor: 'white',
           border: '1px solid #e2e8f0',
-          borderRadius: '0.375rem',
+          borderRadius: 'var(--hari-radius-md)',
           boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
           padding: '0.25rem',
           display: 'flex',
@@ -842,7 +843,7 @@ function InsertBlockButton({ onInsert }: { onInsert: (block: DocumentBlock) => v
                 fontSize: '0.7rem',
                 padding: '0.25rem 0.5rem',
                 border: '1px solid #e2e8f0',
-                borderRadius: '0.25rem',
+                borderRadius: 'var(--hari-radius-sm)',
                 backgroundColor: '#f8fafc',
                 cursor: 'pointer',
                 color: '#334155',
@@ -873,7 +874,7 @@ function CommentThread({
       fontSize: '0.75rem',
       backgroundColor: comment.resolved ? '#f8fafc' : 'white',
       border: `1px solid ${comment.resolved ? '#e2e8f0' : '#c7d2fe'}`,
-      borderRadius: '0.25rem',
+      borderRadius: 'var(--hari-radius-sm)',
       padding: '0.375rem 0.5rem',
       opacity: comment.resolved ? 0.65 : 1,
     }}>

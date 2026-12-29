@@ -222,7 +222,7 @@ export function OllamaPanel() {
 
       {/* Info Box */}
       <div className="rounded bg-blue-50 p-3 text-xs text-blue-800 dark:bg-blue-900 dark:text-blue-200">
-        <p className="font-semibold">💡 How it works:</p>
+        <p className="font-semibold">How it works:</p>
         <ol className="mt-2 list-inside list-decimal space-y-1">
           <li>Describe what you want to change to the form</li>
           <li>Ollama generates a JSON modification based on your request</li>

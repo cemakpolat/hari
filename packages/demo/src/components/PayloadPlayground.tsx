@@ -230,7 +230,7 @@ export function PayloadPlayground() {
           <select
             value={density}
             onChange={(e) => setDensity(e.target.value as 'executive' | 'operator' | 'expert')}
-            style={{ fontSize: '0.72rem', border: '1px solid var(--hari-border)', borderRadius: '0.375rem', padding: '0.2rem 0.4rem', background: 'var(--hari-surface)', color: 'var(--hari-text)' }}
+            style={{ fontSize: '0.72rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', padding: '0.2rem 0.4rem', background: 'var(--hari-surface)', color: 'var(--hari-text)' }}
           >
             <option value="executive">Executive</option>
             <option value="operator">Operator</option>
@@ -255,7 +255,7 @@ export function PayloadPlayground() {
               title="Prettify JSON"
               style={{
                 fontSize: '0.7rem', padding: '0.15rem 0.5rem',
-                border: '1px solid var(--hari-border)', borderRadius: '0.25rem',
+                border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-sm)',
                 background: 'var(--hari-surface)', color: 'var(--hari-text-secondary)', cursor: 'pointer',
               }}
             >
@@ -277,7 +277,7 @@ export function PayloadPlayground() {
               lineHeight: 1.6,
               padding: '0.75rem',
               border: `1.5px solid ${validation.ok ? '#22c55e' : validation.errors.length ? '#ef4444' : 'var(--hari-border)'}`,
-              borderRadius: '0.5rem',
+              borderRadius: 'var(--hari-radius-md)',
               resize: 'vertical',
               outline: 'none',
               background: '#0f172a',
@@ -312,7 +312,7 @@ export function PayloadPlayground() {
           <div style={{
             minHeight: '480px',
             border: '1.5px solid var(--hari-border)',
-            borderRadius: '0.5rem',
+            borderRadius: 'var(--hari-radius-md)',
             background: 'var(--hari-surface)',
             padding: '1rem',
             overflowY: 'auto',

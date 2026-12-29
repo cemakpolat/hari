@@ -140,7 +140,7 @@ function buildPayload(state: BuilderState): { ok: true; payload: IntentPayloadIn
 const inputStyle: React.CSSProperties = {
   width: '100%',
   padding: '0.4rem 0.625rem',
-  borderRadius: '0.375rem',
+  borderRadius: 'var(--hari-radius-md)',
   border: '1px solid var(--hari-border)',
   fontSize: '0.8rem',
   fontFamily: 'inherit',
@@ -384,7 +384,7 @@ export function IntentPayloadBuilder() {
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             <button
               onClick={handleReset}
-              style={{ padding: '0.4rem 0.875rem', borderRadius: '0.375rem', border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface)', cursor: 'pointer', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
+              style={{ padding: '0.4rem 0.875rem', borderRadius: 'var(--hari-radius-md)', border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface)', cursor: 'pointer', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}
             >
               <RefreshCw size={14} /> Reset
             </button>
@@ -393,7 +393,7 @@ export function IntentPayloadBuilder() {
               disabled={!buildResult.ok}
               style={{
                 padding: '0.4rem 0.875rem',
-                borderRadius: '0.375rem',
+                borderRadius: 'var(--hari-radius-md)',
                 border: 'none',
                 backgroundColor: buildResult.ok ? '#4f46e5' : '#c7d2fe',
                 color: 'white',
@@ -410,7 +410,7 @@ export function IntentPayloadBuilder() {
 
         {/* Export panel */}
         {exportVisible && exportJson && (
-          <div style={{ marginTop: '1rem', backgroundColor: '#0f172a', borderRadius: '0.5rem', padding: '1rem' }}>
+          <div style={{ marginTop: '1rem', backgroundColor: '#0f172a', borderRadius: 'var(--hari-radius-md)', padding: '1rem' }}>
             <pre style={{ margin: 0, fontSize: '0.72rem', color: '#e2e8f0', overflow: 'auto', maxHeight: '250px', whiteSpace: 'pre-wrap' }}>
               {exportJson}
             </pre>
@@ -422,7 +422,7 @@ export function IntentPayloadBuilder() {
       <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: '1.5rem', alignItems: 'start' }}>
 
         {/* ── Left: builder form ─────────────────────────────────────────── */}
-        <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: '0.75rem', border: '1px solid var(--hari-border)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: 'var(--hari-radius-lg)', border: '1px solid var(--hari-border)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
 
           {/* Section: Identity */}
           <SectionHeader title="Identity" />
@@ -441,7 +441,7 @@ export function IntentPayloadBuilder() {
               <button
                 onClick={() => setState((prev) => ({ ...prev, intentId: uuid() }))}
                 title="Generate new UUID"
-                style={{ padding: '0.4rem 0.6rem', borderRadius: '0.375rem', border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface-alt)', cursor: 'pointer', fontSize: '0.72rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
+                style={{ padding: '0.4rem 0.6rem', borderRadius: 'var(--hari-radius-md)', border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface-alt)', cursor: 'pointer', fontSize: '0.72rem', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: '0.25rem' }}
               >
                 <RefreshCw size={12} /> New
               </button>
@@ -570,7 +570,7 @@ export function IntentPayloadBuilder() {
           <div
             style={{
               padding: '0.625rem 0.875rem',
-              borderRadius: '0.375rem',
+              borderRadius: 'var(--hari-radius-md)',
               backgroundColor: buildResult.ok ? '#f0fdf4' : '#fef2f2',
               border: `1px solid ${buildResult.ok ? '#86efac' : '#fca5a5'}`,
               fontSize: '0.75rem',
@@ -600,7 +600,7 @@ export function IntentPayloadBuilder() {
 
           {/* Header */}
           {compiledView && (
-            <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: '0.75rem', padding: '0.875rem 1.25rem', border: '1px solid var(--hari-border)' }}>
+            <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: 'var(--hari-radius-lg)', padding: '0.875rem 1.25rem', border: '1px solid var(--hari-border)' }}>
             <div style={{ fontSize: '0.65rem', color: 'var(--hari-text-muted)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
                 {compiledView.domain} / {compiledView.type}
               </div>
@@ -611,7 +611,7 @@ export function IntentPayloadBuilder() {
           )}
 
           {/* Rendered output */}
-          <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: '0.75rem', padding: '1.25rem', border: '1px solid var(--hari-border)', minHeight: '300px' }}>
+          <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: 'var(--hari-radius-lg)', padding: '1.25rem', border: '1px solid var(--hari-border)', minHeight: '300px' }}>
             {compiledView ? (
               <IntentErrorBoundary
                 fallbackData={compiledView.data}
@@ -628,7 +628,7 @@ export function IntentPayloadBuilder() {
           </div>
 
           {/* Schema reference */}
-          <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: '0.75rem', border: '1px solid var(--hari-border)', overflow: 'hidden' }}>
+          <div style={{ backgroundColor: 'var(--hari-surface)', borderRadius: 'var(--hari-radius-lg)', border: '1px solid var(--hari-border)', overflow: 'hidden' }}>
             <div style={{ padding: '0.5rem 1rem', backgroundColor: 'var(--hari-surface-alt)', borderBottom: '1px solid var(--hari-border)', fontSize: '0.65rem', fontWeight: 700, color: 'var(--hari-text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
               Builder Tips
             </div>
