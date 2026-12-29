@@ -3,7 +3,10 @@
  *
  * GOVERNANCE_TOKENS is a JSON object mapping bearer tokens to people and agents:
  *   {"<token>": {"id": "alice", "maxAuthority": "approve"},
- *    "<token>": {"id": "deploy-bot", "role": "agent"}}
+ *    "<token>": {"id": "deploy-bot", "role": "agent", "reversible": ["restart-replica"]}}
+ *
+ * `reversible` lists the action IDs of this agent that can be undone. All its
+ * other actions count as irreversible, whatever the agent says.
  *
  * People decide. Agents request approvals and redeem them, but never decide.
  * Never give a person's token to an agent.
@@ -18,7 +21,7 @@ import { AuthorityModeSchema, DecisionRecordSchema, hasAuthority, type DecisionR
 // Strict: an entry with both role and maxAuthority is a mistake, not a choice
 const PrincipalSchema = z.union([
   z.object({ id: z.string().min(1), maxAuthority: AuthorityModeSchema }).strict(),
-  z.object({ id: z.string().min(1), role: z.literal('agent') }).strict(),
+  z.object({ id: z.string().min(1), role: z.literal('agent'), reversible: z.array(z.string()).optional() }).strict(),
 ]);
 export type Principal = z.infer<typeof PrincipalSchema>;
 

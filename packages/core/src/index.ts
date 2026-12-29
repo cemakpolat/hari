@@ -57,3 +57,4 @@ export * from './validation/index';
 export * from './marketplace/index';
 export * from './approval/gate';
 export * from './approval/visible';
+export * from './approval/assessment';

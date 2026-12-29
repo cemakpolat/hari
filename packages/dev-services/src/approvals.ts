@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { isAgent, type Principal } from './governance-auth.js';
 import {
   GovernedActionSchema,
+  applyAssessment,
+  assessRisk,
   getApprovalBlocker,
   hasAuthority,
   hashAction,
@@ -18,6 +20,7 @@ import {
   type ApprovalClaims,
   type DecisionRecord,
   type GovernedAction,
+  type RiskAssessment,
   type SituationalPerception,
 } from '@hari/core';
 
@@ -32,6 +35,7 @@ interface ApprovalRequest {
   actionHash: string;
   perception: SituationalPerception;
   perceptionHash: string;
+  assessment: RiskAssessment;
   requestedBy: string;
   requestedAt: string;
   expiresAt: string;
@@ -83,14 +87,17 @@ export class ApprovalStore {
     this.publicKey = createPublicKey(key).export({ format: 'der', type: 'spki' }).toString('base64');
   }
 
-  async create(action: GovernedAction, perception: SituationalPerception, requestedBy: string): Promise<ApprovalRequest> {
+  async create(
+    action: GovernedAction, perception: SituationalPerception, agent: Extract<Principal, { role: 'agent' }>,
+  ): Promise<ApprovalRequest> {
     const request: ApprovalRequest = {
       requestId: randomUUID(),
       action,
       actionHash: await hashAction(action),
       perception,
       perceptionHash: await hashPerception(perception),
-      requestedBy,
+      assessment: assessRisk(action, perception, agent.reversible?.includes(action.action.id) ?? false),
+      requestedBy: agent.id,
       requestedAt: new Date().toISOString(),
       expiresAt: perception.view.expiresAt as string, // guaranteed by ApprovalRequestSchema
       status: 'pending',
@@ -121,11 +128,11 @@ export class ApprovalStore {
   listPending() {
     return [...this.requests.values()]
       .filter((r) => r.status === 'pending' && !isPast(r.expiresAt))
-      .map(({ requestId, action, perception, requestedBy, requestedAt, expiresAt }) => ({
+      .map(({ requestId, action, perception, assessment, requestedBy, requestedAt, expiresAt }) => ({
         requestId,
         label: action.action.label,
         question: perception.originatingQuestion,
-        reversibility: action.reversibility,
+        reversibility: assessment.reversibility,
         requestedBy,
         requestedAt,
         expiresAt,
@@ -139,10 +146,10 @@ export class ApprovalStore {
   }
 
   /** Time left before someone who opened the request at `openedAt` may approve it. */
-  private waitMs({ action }: ApprovalRequest, openedAt = Date.now()): number {
+  private waitMs({ action, assessment }: ApprovalRequest, openedAt = Date.now()): number {
     const delay = Math.max(
       action.action.safety?.confirmationDelay ?? 0,
-      action.reversibility === 'irreversible' ? this.irreversibleDelayMs : 0,
+      assessment.reversibility === 'irreversible' ? this.irreversibleDelayMs : 0,
     );
     return Math.max(0, openedAt + delay - Date.now());
   }
@@ -165,11 +172,12 @@ export class ApprovalStore {
     if (record.modifications) {
       return { status: 400, error: 'A changed action needs a new request: the approval covers the original only' };
     }
-    // requiredAuthority is the agent's own claim, so 'approve' is the minimum
-    if (!hasAuthority(record.decidedAt, 'approve') || !hasAuthority(record.decidedAt, request.action.requiredAuthority)) {
+    // Not request.action: what it says about its own risk is only the agent's claim
+    const judged = applyAssessment(request.action, request.assessment);
+    if (!hasAuthority(record.decidedAt, judged.requiredAuthority)) {
       return { status: 403, error: `'${record.decidedAt}' authority cannot approve this action` };
     }
-    const blocker = getApprovalBlocker(request.action, record.decidedAt, record.rationale);
+    const blocker = getApprovalBlocker(judged, record.decidedAt, record.rationale);
     if (blocker) return { status: 409, error: blocker };
 
     const openedAt = this.openedAt(request.requestId, record.deciderId);

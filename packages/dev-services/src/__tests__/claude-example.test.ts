@@ -53,7 +53,9 @@ test('Claude reads freely, but changes wait, and a rejection comes with its reas
   const drop = () => call('change', {
     label: 'Drop table', sql: 'DROP TABLE invoices_2019', question: 'Can invoices_2019 be dropped?', answer: 'Probably',
     confidence: 0.8, why: 'Free up space', evidence: [{ claim: 'Not read since March', source: 'table_reads', confidence: 0.9 }],
-    unknowns: ['Whether finance needs it'], affected: ['shop.db'], preconditions: [],
+    unknowns: ['Whether finance needs it'], assumptions: ['Backups can be restored'],
+    alternatives: [{ description: 'Archive it', rejectionReason: 'No archive is configured' }],
+    view: { type: 'comparison', data: { tables: [{ name: 'invoices_2019', last_read: '2026-03-02' }] } }, affected: ['shop.db'], preconditions: [],
   });
   const bridge = new GovernanceAgentBridge({
     delegate: new MockAgentBridge(), auditServerUrl: url, auditAuthToken: ALICE,
@@ -89,6 +91,8 @@ test('Claude reads freely, but changes wait, and a rejection comes with its reas
   const first = drop();
   let request = await nextRequest();
   assert.equal(request.action.reversibility, 'irreversible');
+  assert.deepEqual(request.assessment.warnings, []);
+  assert.deepEqual(request.perception.view.renderContract.data, { tables: [{ name: 'invoices_2019', last_read: '2026-03-02' }] });
   const [table, file, ...others] = request.perception.effects;
   assert.deepEqual(table, { what: 'table invoices_2019', before: '5000 rows (id, amount, pdf)', after: 'does not exist' });
   assert.equal(file.what, 'database file');

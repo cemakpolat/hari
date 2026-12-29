@@ -77,6 +77,7 @@ test('approving takes a reason, the wait and a confirmation; then the agent acts
     perception: { effects: [{ what: 'table users_old', before: '12 rows', after: 'does not exist' }] },
   }));
   const t = cli(ALICE);
+  await t.on('! The agent names no alternatives.');
   await t.on('table users_old: 12 rows -> does not exist');
   await t.on('No reads for 90 days (source: pg_stat, 90% confident)');
   await t.on('Whether finance has an offline copy');

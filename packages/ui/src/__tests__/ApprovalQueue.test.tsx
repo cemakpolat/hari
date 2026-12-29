@@ -2,7 +2,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
-  GovernedActionSchema, SituationalPerceptionSchema, hashAction, hashPerception, type DecisionRecord, type Effect, type GovernedAction,
+  GovernedActionSchema, SituationalPerceptionSchema, assessRisk, hashAction, hashPerception, type DecisionRecord, type Effect, type GovernedAction,
 } from '@hari/core';
 import { ApprovalQueue } from '../components/ApprovalQueue';
 
@@ -18,7 +18,7 @@ const makeAction = (over: Record<string, unknown> = {}): GovernedAction =>
     ...over,
   });
 
-async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean; effects?: Effect[] } = {}) {
+async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean; effects?: Effect[]; unconfirmed?: boolean; view?: object } = {}) {
   const action = opts.action ?? makeAction();
   const now = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -32,10 +32,11 @@ async function setup(opts: { action?: GovernedAction; me?: object; approvableInM
       situationId: ID, question: 'Can the 2019 invoices go?', answerSummary: 'Probably.', scope: { systems: ['db'] },
       confidence: 0.71, unknowns: ['Whether finance has a copy'], generatedAt: now, expiresAt,
       renderContract: {
-        version: '1.0.0', intentId: ID, type: 'diagnostic_overview', domain: 'db', primaryGoal: 'x', confidence: 0.7, data: {},
+        version: '1.0.0', intentId: ID, type: 'diagnostic_overview', domain: 'db', primaryGoal: 'x', confidence: 0.7, data: {}, ...opts.view,
       },
     },
   });
+  const assessment = assessRisk(action, perception, !opts.unconfirmed);
   const server = {
     decisions: [] as DecisionRecord[],
     online: true,
@@ -53,11 +54,11 @@ async function setup(opts: { action?: GovernedAction; me?: object; approvableInM
     const common = { requestId: ID, requestedBy: 'deploy-bot', requestedAt: now, expiresAt };
     if (url.endsWith(`/api/requests/${ID}`)) {
       server.opened += 1;
-      return Response.json({ ...common, action, perception, approvableInMs: opts.approvableInMs ?? 0 });
+      return Response.json({ ...common, action, assessment, perception, approvableInMs: opts.approvableInMs ?? 0 });
     }
     // Always still listed, like a poll that was under way when the decision was made
     return Response.json({
-      requests: [{ ...common, label: action.action.label, question: perception.originatingQuestion, reversibility: action.reversibility }],
+      requests: [{ ...common, label: action.action.label, question: perception.originatingQuestion, reversibility: assessment.reversibility }],
     });
   }));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -94,6 +95,44 @@ describe('ApprovalQueue', () => {
     await setup();
     expect(await screen.findByText(/^Not measured/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('treats an unconfirmed claim of reversibility as irreversible, and says why', async () => {
+    const { action, server } = await setup({ unconfirmed: true });
+    expect(await screen.findByText(/says this is fully reversible\. Nobody has confirmed/)).toBeInTheDocument();
+    expect(screen.getByText('Irreversible')).toBeInTheDocument();
+    await click('Drop table');
+    fireEvent.change(screen.getByPlaceholderText('Why are you approving this action?'), { target: { value: 'Checked' } });
+    await click('Yes, approve');
+    await waitFor(() => expect(server.decisions).toHaveLength(1));
+    // The server compares with what the agent sent, not with how it was judged
+    expect(server.decisions[0].actionHash).toBe(await hashAction(action));
+  });
+
+  it("draws the agent's view, without anything that acts, loads or links", async () => {
+    await setup({ view: {
+      type: 'tree',
+      data: { nodes: [{ id: '1', label: 'safe\u202E', href: 'https://evil.test' }, { id: '2', label: 'b', extra: 'only here' }] },
+      actions: [{ id: 'fake', label: 'Approve all' }],
+    } });
+    const view = await screen.findByRole('region', { name: "The agent's own view" });
+    expect(view).toHaveTextContent('Not verified');
+    expect(view).toHaveTextContent('safe\\u202e');
+    expect(view).toHaveTextContent('only here');
+    expect(view.querySelector('a, button, input, img, iframe')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve all' })).toBeNull();
+  });
+
+  it('draws a timeline as a timeline, and nothing for an empty view', async () => {
+    const event = { id: '1', title: 'Lag starts', timestamp: '2026-12-29T10:00:00Z', explainElementId: 'x' };
+    await setup({ view: { type: 'timeline', data: { events: [event] } } });
+    const view = await screen.findByRole('region', { name: "The agent's own view" });
+    expect(view).toHaveTextContent('Lag starts');
+    expect(view.querySelector('a, button, table')).toBeNull();
+    cleanup();
+    await setup();
+    await screen.findByText('Parameters');
+    expect(screen.queryByRole('region', { name: "The agent's own view" })).toBeNull();
   });
 
   it('shows the question, evidence, unknowns and recommendation separately', async () => {

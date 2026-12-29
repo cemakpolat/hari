@@ -395,7 +395,7 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         json(res, 400, { error: 'perception.view.expiresAt: is in the past' });
         return;
       }
-      const { requestId } = await approvals.create(action, perception, principal.id);
+      const { requestId } = await approvals.create(action, perception, principal);
       json(res, 201, { requestId });
       return;
     }

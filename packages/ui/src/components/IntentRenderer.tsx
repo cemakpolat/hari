@@ -333,13 +333,7 @@ function FallbackView({ data, type, domain }: { data: unknown; type: string; dom
         <div style={{ color: theme.colors.textMuted, fontSize: '0.8rem', fontStyle: 'italic' }}>
           No data provided.
         </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {entries.map(([key, value]) => (
-            <FallbackField key={key} label={key} value={value} theme={theme} depth={0} />
-          ))}
-        </div>
-      )}
+      ) : <DataFields data={record} />}
 
       {/* Collapsible raw JSON for developers */}
       <details style={{ marginTop: '1rem' }}>
@@ -369,6 +363,18 @@ function FallbackView({ data, type, domain }: { data: unknown; type: string; dom
           {JSON.stringify(data, null, 2)}
         </pre>
       </details>
+    </div>
+  );
+}
+
+/** Any data as labelled fields, lists and tables. Passive: no links, images or controls. */
+export function DataFields({ data }: { data: Record<string, unknown> }) {
+  const { theme } = useTheme();
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      {Object.entries(data).map(([key, value]) => (
+        <FallbackField key={key} label={key} value={value} theme={theme} depth={0} />
+      ))}
     </div>
   );
 }
@@ -430,7 +436,10 @@ function FallbackField({ label, value, theme, depth }: { label: string; value: u
 
     // Array of objects → table
     if (typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0])) {
-      const headers = Object.keys(value[0] as Record<string, unknown>).slice(0, 6);
+      const rows = value.slice(0, 20).map((row) => (typeof row === 'object' && row !== null ? row : { value: row }) as Record<string, unknown>);
+      // From all rows, so that a field missing in the first one is not dropped
+      const keys = [...new Set(rows.flatMap((row) => Object.keys(row)))];
+      const headers = keys.slice(0, 6);
       return (
         <div>
           <div style={labelStyle}>{humanLabel} ({value.length})</div>
@@ -459,19 +468,16 @@ function FallbackField({ label, value, theme, depth }: { label: string; value: u
                 </tr>
               </thead>
               <tbody>
-                {value.slice(0, 20).map((row, i) => (
+                {rows.map((row, i) => (
                   <tr key={i}>
                     {headers.map((h) => (
                       <td key={h} style={{
                         padding: '0.3rem 0.5rem',
                         borderBottom: `1px solid ${theme.colors.border}`,
                         color: theme.colors.text,
-                        maxWidth: '200px',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
+                        overflowWrap: 'anywhere',
                       }}>
-                        {formatCellValue((row as Record<string, unknown>)[h])}
+                        {formatCellValue(row[h])}
                       </td>
                     ))}
                   </tr>
@@ -479,6 +485,11 @@ function FallbackField({ label, value, theme, depth }: { label: string; value: u
               </tbody>
             </table>
           </div>
+          {keys.length > headers.length && (
+            <div style={{ fontSize: '0.7rem', color: theme.colors.textMuted, marginTop: '0.25rem' }}>
+              Not shown: {keys.slice(headers.length).join(', ')}
+            </div>
+          )}
           {value.length > 20 && (
             <div style={{ fontSize: '0.7rem', color: theme.colors.textMuted, marginTop: '0.25rem' }}>
               …and {value.length - 20} more item(s)

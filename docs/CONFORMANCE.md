@@ -153,12 +153,18 @@ the user interface. They hold for any client: web, chat or command line.
 - it has no `expiresAt` in the future. An `invalidationCondition` alone is not
   enough, because it cannot be evaluated automatically.
 
+**The assessment.** What an agent says about the risk of its own action can raise
+the requirements, never lower them. An action counts as irreversible unless the
+operator has confirmed that it can be undone. A `critical` risk level needs
+`override` authority. In the rules below, "irreversible" and "required authority"
+mean the result of this assessment.
+
 **The decision.** An approval MUST be refused unless:
 
 - it carries hashes of the action and the perception shown to the human, and
   both match the request
 - the human's identity and authority come from authentication, and the authority
-  is at least `approve` and at least `requiredAuthority`
+  is at least `approve` and at least the required authority
 - all preconditions are met or waived, or the authority is `override`
 - it has a rationale, if the action is irreversible, a precondition is unknown,
   or the authority is `override`
@@ -172,7 +178,10 @@ request.
 
 **The client.** It MUST say that the content comes from the agent and its service.
 It MUST show `effects` before and after, apart from the agent's evidence, and MUST
-say so if nothing was measured. It MUST make
+say so if nothing was measured. It MUST show the assessment, and SHOULD warn if the
+agent lists no unknowns or no alternatives. If it draws the agent's own view, it
+MUST mark it as such, and the view MUST NOT contain links, controls or remote
+content. It MUST make
 control, invisible and text-reordering characters visible in the action's
 parameters, and in all agent text if it writes to a terminal.
 

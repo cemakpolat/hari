@@ -59,6 +59,9 @@ Claude's own evidence. It then passes the action and the perception to
   run executes SQL that nobody has approved yet, so it must not reach anything real:
   this one refuses `ATTACH` and `VACUUM INTO`, which can touch other files. It shows
   the state at the time of the request, which can change before the approval.
+- **Let the agent choose what helps.** With `view`, Claude can add a table or a
+  timeline, such as a comparison of the largest tables. The screen marks it as the
+  agent's own and draws it without links or buttons.
 - **Explain the fields in the tool description.** Without a definition, Claude
   reported conditions that it could not check as `unmet`, which blocks approval,
   instead of `unknown`.

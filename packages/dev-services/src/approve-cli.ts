@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import {
   GovernanceAuditClient,
+  applyAssessment,
   getApprovalBlocker,
   hasAuthority,
   hashAction,
@@ -42,13 +43,16 @@ function section(title: string, items: string[], empty?: string): void {
   items.forEach((item) => quote(`- ${item}`));
 }
 
-function show({ action, perception, requestedBy, expiresAt }: PendingApprovalRequest): void {
+function show({ action: claimed, assessment, perception, requestedBy, expiresAt }: PendingApprovalRequest): void {
+  const action = applyAssessment(claimed, assessment);
   const { view, evidence, effects, recommendations } = perception;
   const { impactScope: impact } = action;
   const optional = (label: string, value?: string) => (value ? [`${label}: ${value}`] : []);
 
   console.log(`\n${'='.repeat(60)}\nRequested by ${visibleText(requestedBy)}. Expires ${new Date(expiresAt).toLocaleTimeString()}.`);
   console.log("Lines starting with '|' come from the agent or its service and are not verified by HARI.");
+  if (assessment.warnings.length > 0) console.log('\nBEFORE YOU DECIDE');
+  assessment.warnings.forEach((w) => console.log(`  ! ${w}`));
   section('QUESTION', [perception.originatingQuestion]);
   section('ANSWER', [`${view.answerSummary ?? '(none)'} (${percent(view.confidence)})`]);
   section('WHAT CHANGES (measured by the service that runs the action)',
@@ -72,6 +76,10 @@ function show({ action, perception, requestedBy, expiresAt }: PendingApprovalReq
   section('PRECONDITIONS', action.preconditions.map((p) =>
     `[${p.status.toUpperCase()}] ${p.description}${p.resolution ? ` (to resolve: ${p.resolution})` : ''}`));
   section('ALTERNATIVES CONSIDERED', action.alternatives.map((a) => `${a.description}: ${a.rejectionReason}`));
+  if (Object.keys(view.renderContract.data).length > 0) {
+    console.log("\nTHE AGENT'S OWN VIEW");
+    visibleJson(view.renderContract.data).split('\n').forEach(quote);
+  }
 }
 
 function fail(text: string): never {
@@ -108,11 +116,11 @@ rl.on('close', () => {
 
 /** Ask until there is a decision. Null = skip. */
 async function ask(request: PendingApprovalRequest, approvableAt: number): Promise<Pick<DecisionRecord, 'outcome' | 'rationale'> | null> {
-  const { action } = request;
+  const action = applyAssessment(request.action, request.assessment);
   for (;;) {
     const key = (await rl.question('\n[a]pprove  [r]eject  [d]efer  [e]scalate  [f]ull request  [s]kip > ')).trim().toLowerCase();
     if (key === 's') return null;
-    if (key === 'f') visibleJson({ action, perception: request.perception }).split('\n').forEach(quote);
+    if (key === 'f') visibleJson({ action: request.action, perception: request.perception }).split('\n').forEach(quote);
     const outcome = Object.hasOwn(OUTCOMES, key) ? OUTCOMES[key] : undefined;
     if (!outcome) continue;
 
@@ -120,7 +128,7 @@ async function ask(request: PendingApprovalRequest, approvableAt: number): Promi
       return { outcome, rationale: (await rl.question(`Reason (optional${outcome === 'rejected' ? ', the agent will see it' : ''}) > `)).trim() || undefined };
     }
 
-    const needed: AuthorityMode = hasAuthority(action.requiredAuthority, 'approve') ? action.requiredAuthority : 'approve';
+    const needed = action.requiredAuthority;
     const blocker = hasAuthority(mode, needed)
       ? getApprovalBlocker(action, mode, 'any reason')
       : `it needs '${needed}' authority and you are using '${mode}'`;

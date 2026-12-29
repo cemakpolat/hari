@@ -97,6 +97,11 @@ timestamp itself.
 - Never give a person's token to an agent. Agents get their own entry,
   `{"id": "deploy-bot", "role": "agent"}`, which can request approvals but not
   grant them.
+- Every action of an agent counts as irreversible, whatever the agent says. List
+  the IDs of those that can be undone in its entry: `"reversible": ["restart-replica"]`.
+  The agent chooses the ID, so do this only for a service that sets IDs in code.
+- An action whose risk level is `critical` needs override authority. If nobody has
+  it, such a request can only be rejected.
 - Both WebSockets and all reads except `/api/requests` are **not**
   authenticated, so do not expose this server outside a trusted network.
 
@@ -120,8 +125,10 @@ await gate.run(governedAction, perception, (approved) => dropDatabase(approved.a
 confidence. The request ends at `perception.view.expiresAt`.
 
 On the human side, list the waiting requests and open the one that the person
-wants to decide on. Show `request.action` and `request.perception`, and pass the
-request along with the decision:
+wants to decide on. Show `request.perception`, the warnings in
+`request.assessment`, and `applyAssessment(request.action, request.assessment)`: the
+action as the server judges it. Pass the original action and the request along with
+the decision:
 
 ```ts
 const [waiting] = await bridge.audit.listPendingRequests(); // summaries
@@ -146,7 +153,7 @@ again. Change the minimum with `GOVERNANCE_IRREVERSIBLE_DELAY_MS`.
 
 ```bash
 # Terminal 1: server with one person and one agent
-export GOVERNANCE_TOKENS='{"alice-dev-token-0001":{"id":"alice","maxAuthority":"override"},"agent-dev-token-0001":{"id":"demo-agent","role":"agent"}}'
+export GOVERNANCE_TOKENS='{"alice-dev-token-0001":{"id":"alice","maxAuthority":"override"},"agent-dev-token-0001":{"id":"demo-agent","role":"agent","reversible":["restart-replica"]}}'
 pnpm run dev:governance
 
 # Terminal 2: the demo. Open "Approvals" and sign in with alice-dev-token-0001

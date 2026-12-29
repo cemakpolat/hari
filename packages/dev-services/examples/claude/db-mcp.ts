@@ -103,16 +103,22 @@ const tools = [
         question: { type: 'string', description: 'The question the person has to answer, as a full sentence' },
         answer: { type: 'string' }, confidence: num, why: { type: 'string' },
         evidence: { type: 'array', items: { type: 'object', properties: { claim: { type: 'string' }, source: { type: 'string' }, confidence: num }, required: ['claim', 'source', 'confidence'] } },
-        unknowns: strings, affected: strings,
+        unknowns: strings, assumptions: strings, affected: strings,
+        alternatives: { type: 'array', description: 'Other ways to reach the goal, and why you do not propose them', items: { type: 'object', properties: { description: { type: 'string' }, rejectionReason: { type: 'string' } }, required: ['description', 'rejectionReason'] } },
+        view: {
+          type: 'object', description: 'Optional. Data that helps the person to decide, drawn next to your request. comparison: any lists of flat objects, drawn as tables. timeline: {"events": [{"id", "title", "timestamp" (ISO 8601)}]}.',
+          properties: { type: { enum: ['comparison', 'timeline'] }, data: { type: 'object' } }, required: ['type', 'data'],
+        },
         preconditions: { type: 'array', items: { type: 'object', properties: { description: { type: 'string' }, status: { enum: ['met', 'unmet', 'unknown'], description: 'met: you checked and it is true. unmet: you checked and it is false. unknown: you could not check it.' } }, required: ['description', 'status'] } },
       },
-      required: ['label', 'sql', 'question', 'answer', 'confidence', 'why', 'evidence', 'unknowns', 'affected', 'preconditions'],
+      required: ['label', 'sql', 'question', 'answer', 'confidence', 'why', 'evidence', 'unknowns', 'assumptions', 'alternatives', 'affected', 'preconditions'],
     },
   },
 ];
 
 type Change = { label: string; sql: string; question: string; answer: string; confidence: number; why: string;
-  evidence: SituationalPerceptionInput['evidence']; unknowns: string[]; affected: string[]; preconditions: GovernedActionInput['preconditions'] };
+  evidence: SituationalPerceptionInput['evidence']; unknowns: string[]; assumptions: string[]; affected: string[];
+  alternatives: GovernedActionInput['alternatives']; preconditions: GovernedActionInput['preconditions']; view?: { type: string; data: Record<string, unknown> } };
 
 async function change(a: Change): Promise<string> {
   const effects = measure(a.sql); // also stops SQL that fails, before it takes anyone's time
@@ -122,15 +128,15 @@ async function change(a: Change): Promise<string> {
     action: { id: 'sql-change', label: a.label, payload: { sql: a.sql } },
     intent: a.why, impactScope: { scope: 'team', affectedSystems: a.affected },
     reversibility: 'irreversible', requiredAuthority: 'approve', // the service decides this, not Claude
-    preconditions: a.preconditions, actionConfidence: a.confidence,
+    preconditions: a.preconditions, alternatives: a.alternatives, actionConfidence: a.confidence,
   };
   const perception: SituationalPerceptionInput = {
     perceptionId: randomUUID(), schemaVersion: '1.0.0', originatingQuestion: a.question, scope, submittedAt: now,
     evidence: a.evidence, effects, recommendations: [],
     view: {
-      situationId: randomUUID(), question: a.question, answerSummary: a.answer, scope, confidence: a.confidence, unknowns: a.unknowns,
+      situationId: randomUUID(), question: a.question, answerSummary: a.answer, scope, confidence: a.confidence, unknowns: a.unknowns, assumptions: a.assumptions,
       generatedAt: now, expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
-      renderContract: { version: '1.0.0', intentId: randomUUID(), type: 'diagnostic_overview', domain: 'database', primaryGoal: a.question, confidence: a.confidence, data: {} },
+      renderContract: { version: '1.0.0', intentId: randomUUID(), type: a.view?.type ?? 'comparison', domain: 'database', primaryGoal: a.question, confidence: a.confidence, data: a.view?.data ?? {} },
     },
   };
   return gate.run(action, perception, (ok) => {
