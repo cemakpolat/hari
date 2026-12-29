@@ -36,7 +36,7 @@ Alice opens the second request. She sees what the agent observed and where each 
 
 The most important part is the short list called **Not known**. The agent says that it couldn't confirm a backup, and that it doesn't know whether finance still needs the invoices.
 
-![The open request with a before-and-after table, evidence, a list of what is not known, the agent's own view, the exact parameters, and the buttons to decide](images/blog/request-details.png)
+![The open request with a before-and-after table, evidence, a list of what is not known, the agent's own view (folded away), the exact parameters, and the buttons to decide](images/blog/request-details.png)
 
 At the top it says: *"Everything below comes from the agent or its service and is not verified by HARI."* HARI can make an agent show its reasoning. It can't make the agent right.
 

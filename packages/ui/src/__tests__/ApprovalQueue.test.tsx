@@ -119,7 +119,7 @@ describe('ApprovalQueue', () => {
       data: { nodes: [{ id: '1', label: 'safe\u202E', href: 'https://evil.test' }, { id: '2', label: 'b', extra: 'only here' }] },
       actions: [{ id: 'fake', label: 'Approve all' }],
     } });
-    const view = await screen.findByRole('region', { name: "The agent's own view" });
+    const view = await screen.findByRole('group', { name: "The agent's own view" });
     expect(view).toHaveTextContent('Not verified');
     expect(view).toHaveTextContent('safe\\u202e');
     expect(view).toHaveTextContent('only here');
@@ -130,13 +130,14 @@ describe('ApprovalQueue', () => {
   it('draws a timeline as a timeline, and nothing for an empty view', async () => {
     const event = { id: '1', title: 'Lag starts', timestamp: '2026-12-29T10:00:00Z', explainElementId: 'x' };
     await setup({ view: { type: 'timeline', data: { events: [event] } } });
-    const view = await screen.findByRole('region', { name: "The agent's own view" });
+    const view = await screen.findByRole('group', { name: "The agent's own view" });
     expect(view).toHaveTextContent('Lag starts');
+    expect(view).not.toHaveAttribute('open'); // folded away until the person wants it
     expect(view.querySelector('a, button, table')).toBeNull();
     cleanup();
     await setup();
     await screen.findByText('Parameters');
-    expect(screen.queryByRole('region', { name: "The agent's own view" })).toBeNull();
+    expect(screen.queryByRole('group', { name: "The agent's own view" })).toBeNull();
   });
 
   it('shows the question, evidence, unknowns and recommendation separately', async () => {
