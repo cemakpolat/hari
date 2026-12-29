@@ -2,7 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { ApprovalDeniedError, ApprovalGate, GovernanceAuditClient, GovernedActionSchema } from '@hari/core';
+import { ApprovalDeniedError, ApprovalGate, GovernanceAuditClient, GovernedActionSchema, OVERRIDE_DURATION_MS } from '@hari/core';
 import { makePerception, start, stopAll } from './server.js';
 
 const ALICE = 'alice-token-0123456789';
@@ -37,10 +37,16 @@ const makeAction = (over: Record<string, unknown> = {}) =>
     ...over,
   });
 
+/** Loaded into the client: on SIGUSR2, its clock jumps to the end of an override. */
+const CLOCK = `data:text/javascript,${encodeURIComponent(`
+  const now = Date.now;
+  process.on('SIGUSR2', () => { Date.now = () => now() + ${OVERRIDE_DURATION_MS}; console.log('clock moved'); });
+`)}`;
+
 function cli(token: string, ...args: string[]) {
   const child = spawn(
     process.execPath,
-    ['--import', 'tsx', fileURLToPath(new URL('../approve-cli.ts', import.meta.url)), ...args],
+    ['--import', 'tsx', '--import', CLOCK, fileURLToPath(new URL('../approve-cli.ts', import.meta.url)), ...args],
     { env: { ...process.env, GOVERNANCE_URL: url, APPROVER_TOKEN: token } },
   );
   kill.push(() => child.kill());
@@ -58,7 +64,8 @@ function cli(token: string, ...args: string[]) {
     seen = out.indexOf(text, seen) + text.length;
     if (answer !== undefined) child.stdin.write(`${answer}\n`);
   };
-  return { on, exit, end: () => child.stdin.end(), output: () => out };
+  const endOverride = async () => { child.kill('SIGUSR2'); await on('clock moved'); };
+  return { on, exit, endOverride, end: () => child.stdin.end(), output: () => out };
 }
 
 /** Start an agent's action and wait until the server has the request. */
@@ -150,6 +157,22 @@ test('the client says what authority allows; override needs the flag and a reaso
   await override.on('Type yes', 'yes');
   await override.on('Recorded: approved');
   assert.deepEqual(await result, { table: 'users_old' });
+});
+
+test('override ends after its time limit, even in the middle of a decision', async () => {
+  const { result } = await propose(makeAction({ preconditions: [{ description: 'backup', status: 'unmet' }] }));
+  const t = cli(OLGA, '--override');
+  await t.on('kip >', 'a');
+  await t.on('Reason (required)', 'Emergency');
+  await t.on('Type yes');
+  await t.endOverride();
+  await t.on('', 'yes');
+  await t.on('Override has ended');
+  await t.on('kip >', 'r');
+  await t.on('the agent will see it)', 'Too late');
+  assert.equal(await t.exit, 0);
+  assert.doesNotMatch(t.output(), /Recorded: approved/);
+  await assert.rejects(result, isRejected('Too late'));
 });
 
 test('a decision the server refuses is reported, not hidden', async () => {
