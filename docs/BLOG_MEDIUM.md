@@ -32,13 +32,13 @@ Two requests are waiting for Alice, who is on call. Each one starts with a quest
 
 ### 2. The person sees the facts, including what's missing
 
-Alice opens the second request. She sees what the agent observed and where each fact comes from. She also sees exactly what will run.
+Alice opens the second request. She sees what the agent observed and where each fact comes from. She also sees exactly what will run, and a short before-and-after table: the table has 1.2 million rows now, and afterwards it does not exist. Those numbers are meant to come from the service that runs the action, not from the agent.
 
 The most important part is the short list called **Not known**. The agent says that it couldn't confirm a backup, and that it doesn't know whether finance still needs the invoices.
 
-![The open request with evidence, a list of what is not known, the exact parameters, and the buttons to decide](images/blog/request-details.png)
+![The open request with a before-and-after table, evidence, a list of what is not known, the agent's own view, the exact parameters, and the buttons to decide](images/blog/request-details.png)
 
-At the top it says: *"Everything below comes from the agent and is not verified."* HARI can make an agent show its reasoning. It can't make the agent right.
+At the top it says: *"Everything below comes from the agent or its service and is not verified by HARI."* HARI can make an agent show its reasoning. It can't make the agent right.
 
 ### 3. The decision takes a moment
 
@@ -56,7 +56,7 @@ When Alice approves, the server signs an approval for exactly this action and th
 
 Alice can also say why not, and the agent receives her reason.
 
-![A request with a reason typed next to the Reject button](images/blog/reject-with-reason.png)
+![A request with a warning that the agent names no alternatives, and a reason typed next to the Reject button](images/blog/reject-with-reason.png)
 
 ## What happened when we tried it with a real AI
 
