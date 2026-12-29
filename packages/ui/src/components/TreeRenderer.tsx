@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useCallback } from 'react';
-import { TreeDataSchema, type TreeNode } from '@hari/core';
+import { TreeDataSchema, safeUrl, type TreeNode } from '@hari/core';
 import { Glyph } from './primitives/Glyph';
 import { resolveIcon } from '../utils/icon-resolver';
 import { useTheme } from '../ThemeContext';
@@ -179,8 +179,8 @@ function TreeNodeRow({
             whiteSpace: 'nowrap',
           }}
         >
-          {node.href ? (
-            <a href={node.href} style={{ color: 'inherit', textDecoration: 'underline dotted' }} target="_blank" rel="noopener noreferrer">
+          {safeUrl(node.href) ? (
+            <a href={safeUrl(node.href)} style={{ color: 'inherit', textDecoration: 'underline dotted' }} target="_blank" rel="noopener noreferrer">
               {node.label}
             </a>
           ) : (
