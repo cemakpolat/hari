@@ -5,6 +5,7 @@ import {
   hasAuthority,
   isViewExpired,
   requiresRationale,
+  visibleJson,
   getAuthorityCapabilities,
   AUTHORITY_HIERARCHY,
   type GovernedAction,
@@ -16,7 +17,6 @@ import {
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import type { Theme } from '../theme';
-import { visibleJson } from '../utils/visibleJson';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GovernedActionPanel

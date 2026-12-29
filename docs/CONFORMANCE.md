@@ -169,12 +169,18 @@ the user interface. They hold for any client: web, chat or command line.
 Agents MUST NOT be able to approve. A changed action or perception MUST be a new
 request.
 
+**The client.** It MUST say that the content comes from the agent. It MUST make
+control, invisible and text-reordering characters visible in the action's
+parameters, and in all agent text if it writes to a terminal.
+
 **The approval.** It MUST be verifiable without trusting the agent, cover one
 action only, expire no later than the perception, and be usable once. The action
 MUST NOT run before the approval has been used up.
 
 Reference implementation: `packages/dev-services/src/approvals.ts` (server) and
-`packages/core/src/approval/gate.ts` (agent side). Tests:
+`packages/core/src/approval/gate.ts` (agent side). Example clients:
+`packages/ui/src/components/ApprovalQueue.tsx` (web) and
+`packages/dev-services/src/approve-cli.ts` (terminal). Tests:
 `packages/dev-services/src/__tests__/approvals.test.ts`.
 
 ---
