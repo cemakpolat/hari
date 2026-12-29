@@ -58,3 +58,4 @@ export * from './marketplace/index';
 export * from './approval/gate';
 export * from './approval/visible';
 export * from './approval/assessment';
+export * from './validation/safe-url';

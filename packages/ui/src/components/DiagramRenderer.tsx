@@ -304,7 +304,8 @@ function MermaidBlock({
         startOnLoad:   false,
         theme:         mermaidTheme,
         themeVariables,
-        securityLevel: 'loose',
+        // The source may come from an agent. 'loose' lets a diagram run script when clicked.
+        securityLevel: 'strict',
         fontFamily:    theme.typography.family,
       });
     }
