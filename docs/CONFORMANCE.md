@@ -139,6 +139,44 @@ decision (approve, reject, modify, escalate). The record MUST include:
 
 Decision records MUST be immutable once created. They MUST NOT be deleted.
 
+### 2.5 Binding Approvals (MUST)
+
+This section applies to implementations in which an approval lets an agent act.
+The rules MUST be enforced by the component that grants approvals, not only by
+the user interface. They hold for any client: web, chat or command line.
+
+**The request.** The agent MUST submit the governed action together with the
+`SituationalPerception` it is based on. A request MUST be refused if:
+
+- the perception does not satisfy Part 1, or its view is not `active`
+- it has no evidence
+- it has no `expiresAt` in the future. An `invalidationCondition` alone is not
+  enough, because it cannot be evaluated automatically.
+
+**The decision.** An approval MUST be refused unless:
+
+- it carries hashes of the action and the perception shown to the human, and
+  both match the request
+- the human's identity and authority come from authentication, and the authority
+  is at least `approve` and at least `requiredAuthority`
+- all preconditions are met or waived, or the authority is `override`
+- it has a rationale, if the action is irreversible, a precondition is unknown,
+  or the authority is `override`
+- the request was delivered to that human, and the deliberation time has passed
+  since. Irreversible actions MUST have a minimum deliberation time that the
+  agent cannot lower.
+
+Agents MUST NOT be able to approve. A changed action or perception MUST be a new
+request.
+
+**The approval.** It MUST be verifiable without trusting the agent, cover one
+action only, expire no later than the perception, and be usable once. The action
+MUST NOT run before the approval has been used up.
+
+Reference implementation: `packages/dev-services/src/approvals.ts` (server) and
+`packages/core/src/approval/gate.ts` (agent side). Tests:
+`packages/dev-services/src/__tests__/approvals.test.ts`.
+
 ---
 
 ## Part 3: Rendering

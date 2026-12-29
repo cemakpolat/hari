@@ -25,6 +25,7 @@ export interface StoredDecisionRecord {
   questionId?: string;
   requestId?: string;
   actionHash?: string;
+  perceptionHash?: string;
   outcome: 'approved' | 'rejected' | 'deferred' | 'modified' | 'escalated' | 'expired';
   decidedAt: 'observe' | 'intervene' | 'approve' | 'override';
   deciderId: string;

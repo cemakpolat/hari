@@ -1,7 +1,9 @@
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { GovernedActionSchema, hashAction, type DecisionRecord, type GovernedAction } from '@hari/core';
+import {
+  GovernedActionSchema, SituationalPerceptionSchema, hashAction, hashPerception, type DecisionRecord, type GovernedAction,
+} from '@hari/core';
 import { ApprovalQueue } from '../components/ApprovalQueue';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -16,15 +18,33 @@ const makeAction = (over: Record<string, unknown> = {}): GovernedAction =>
     ...over,
   });
 
-function setup(opts: { action?: GovernedAction; me?: object } = {}) {
+function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number } = {}) {
   const action = opts.action ?? makeAction();
+  const now = new Date().toISOString();
+  const expiresAt = new Date(Date.now() + 60_000).toISOString();
+  const perception = SituationalPerceptionSchema.parse({
+    perceptionId: ID, schemaVersion: '1.0.0', originatingQuestion: 'Can the 2019 invoices go?',
+    scope: { systems: ['db'] }, submittedAt: now,
+    evidence: [{ claim: 'No reads for 90 days', source: 'pg_stat', confidence: 0.4 }],
+    recommendations: [{ action: 'Drop it', rationale: 'Frees 210 GB', confidence: 0.7 }],
+    view: {
+      situationId: ID, question: 'Can the 2019 invoices go?', answerSummary: 'Probably.', scope: { systems: ['db'] },
+      confidence: 0.71, unknowns: ['Whether finance has a copy'], generatedAt: now, expiresAt,
+      renderContract: {
+        version: '1.0.0', intentId: ID, type: 'diagnostic_overview', domain: 'db', primaryGoal: 'x', confidence: 0.7, data: {},
+      },
+    },
+  });
   const server = {
     decisions: [] as DecisionRecord[],
     online: true,
+    /** Answer the next polls never */
+    freeze: false,
     decisionResponse: () => new Response('{}', { status: 201 }),
   };
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
     if (!server.online) throw new Error('network down');
+    if (server.freeze) return new Promise<Response>(() => {});
     if (url.endsWith('/api/me')) return Response.json(opts.me ?? { id: 'alice', maxAuthority: 'approve' });
     if (url.endsWith('/api/decisions')) {
       server.decisions.push(JSON.parse(init.body as string) as DecisionRecord);
@@ -33,14 +53,14 @@ function setup(opts: { action?: GovernedAction; me?: object } = {}) {
     // Always still listed, like a poll that was under way when the decision was made
     return Response.json({
       requests: [{
-        requestId: ID, action, requestedBy: 'deploy-bot', requestedAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+        requestId: ID, action, perception, requestedBy: 'deploy-bot', requestedAt: now, expiresAt,
+        approvableInMs: opts.approvableInMs ?? 0,
       }],
     });
   }));
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   render(<ApprovalQueue serverUrl="http://gov.test" token="t" pollIntervalMs={20} />);
-  return { action, server };
+  return { action, perception, server };
 }
 
 const click = async (name: string) => {
@@ -60,13 +80,31 @@ describe('ApprovalQueue', () => {
     expect(screen.getByText('deploy-bot')).toBeInTheDocument();
   });
 
-  it('approves the request with a hash of the displayed action, and it stays gone', async () => {
-    const { action, server } = setup();
+  it('shows the question, evidence, unknowns and recommendation separately', async () => {
+    setup();
+    expect(await screen.findByRole('heading', { name: 'Can the 2019 invoices go?' })).toBeInTheDocument();
+    expect(screen.getByText('Evidence').nextSibling).toHaveTextContent('No reads for 90 days (source: pg_stat, 40% confident)');
+    expect(screen.getByText('Not known').nextSibling).toHaveTextContent('Whether finance has a copy');
+    expect(screen.getByText('Recommended').nextSibling).toHaveTextContent('Drop it: Frees 210 GB');
+  });
+
+  it('counts down until the server accepts an approval', async () => {
+    const { server } = setup({ approvableInMs: 300 });
+    await screen.findByText('Parameters');
+    server.freeze = true; // the mock would restart the wait on every poll
+    await click('Drop table');
+    expect(screen.getByRole('button', { name: /Wait 1s/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Yes, approve' })).toBeEnabled();
+  });
+
+  it('approves the request with hashes of what is displayed, and it stays gone', async () => {
+    const { action, perception, server } = setup();
     await click('Drop table');
     await click('Yes, approve');
     expect(await screen.findByText(/Approved\. The agent can now run it once/)).toBeInTheDocument();
     expect(server.decisions).toEqual([expect.objectContaining({
-      outcome: 'approved', requestId: ID, actionHash: await hashAction(action), deciderId: 'alice', decidedAt: 'approve',
+      outcome: 'approved', requestId: ID, actionHash: await hashAction(action),
+      perceptionHash: await hashPerception(perception), deciderId: 'alice', decidedAt: 'approve',
     })]);
     await act(() => new Promise((r) => setTimeout(r, 80))); // several polls
     expect(screen.queryByText('Parameters')).not.toBeInTheDocument();

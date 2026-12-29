@@ -99,6 +99,7 @@ services:
       # Without this, the server rejects all writes. See packages/dev-services/README.md
       - GOVERNANCE_TOKENS=${GOVERNANCE_TOKENS:-}
       - GOVERNANCE_SIGNING_KEY=${GOVERNANCE_SIGNING_KEY:-}
+      - GOVERNANCE_IRREVERSIBLE_DELAY_MS=${GOVERNANCE_IRREVERSIBLE_DELAY_MS:-}
       - NODE_ENV=development
     # No Ollama dependency: the governance/audit server is self-contained.
     networks:
