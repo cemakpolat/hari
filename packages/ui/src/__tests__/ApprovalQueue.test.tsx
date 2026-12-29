@@ -2,7 +2,7 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import {
-  GovernedActionSchema, SituationalPerceptionSchema, assessRisk, hashAction, hashPerception, type DecisionRecord, type Effect, type GovernedAction,
+  GovernedActionSchema, OVERRIDE_DURATION_MS, SituationalPerceptionSchema, assessRisk, hashAction, hashPerception, type DecisionRecord, type Effect, type GovernedAction,
 } from '@hari/core';
 import { ApprovalQueue } from '../components/ApprovalQueue';
 
@@ -18,7 +18,7 @@ const makeAction = (over: Record<string, unknown> = {}): GovernedAction =>
     ...over,
   });
 
-async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean; effects?: Effect[]; unconfirmed?: boolean; view?: object } = {}) {
+async function setup(opts: { action?: GovernedAction; me?: object; approvableInMs?: number; open?: boolean; effects?: Effect[]; effectsUnavailable?: string; unconfirmed?: boolean; view?: object } = {}) {
   const action = opts.action ?? makeAction();
   const now = new Date().toISOString();
   const expiresAt = new Date(Date.now() + 60_000).toISOString();
@@ -27,6 +27,7 @@ async function setup(opts: { action?: GovernedAction; me?: object; approvableInM
     scope: { systems: ['db'] }, submittedAt: now,
     evidence: [{ claim: 'No reads for 90 days', source: 'pg_stat', confidence: 0.4 }],
     effects: opts.effects,
+    effectsUnavailable: opts.effectsUnavailable,
     recommendations: [{ action: 'Drop it', rationale: 'Frees 210 GB', confidence: 0.7 }],
     view: {
       situationId: ID, question: 'Can the 2019 invoices go?', answerSummary: 'Probably.', scope: { systems: ['db'] },
@@ -95,6 +96,9 @@ describe('ApprovalQueue', () => {
     await setup();
     expect(await screen.findByText(/^Not measured/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
+    cleanup();
+    await setup({ effectsUnavailable: 'No copy\u202E to try it on' });
+    expect(await screen.findByText(/^Not measured\. The reason given: .No copy\\u202e to try it on/)).toBeInTheDocument();
   });
 
   it('treats an unconfirmed claim of reversibility as irreversible, and says why', async () => {
@@ -223,6 +227,19 @@ describe('ApprovalQueue', () => {
     await click('Drop table');
     await click('Yes, approve');
     await waitFor(() => expect(server.decisions[0]).toMatchObject({ decidedAt: 'override', rationale: 'Override: Disk is full' }));
+  });
+
+  it('ends override by itself, back to approve', async () => {
+    await setup({ me: { id: 'olga', maxAuthority: 'override' } });
+    fireEvent.click(await screen.findByRole('radio', { name: /Override/ }));
+    fireEvent.change(screen.getByPlaceholderText(/emergency override/), { target: { value: 'Disk is full' } });
+    fireEvent.click(screen.getByRole('button', { name: /Confirm Escalation/ }));
+    expect(screen.getByRole('radio', { name: /Override/ })).toBeChecked();
+    expect(screen.getByText(/Ends in 15m 0s|Ends in 14m 59s/)).toBeInTheDocument();
+    const later = Date.now() + OVERRIDE_DURATION_MS;
+    vi.spyOn(Date, 'now').mockImplementation(() => later);
+    await waitFor(() => expect(screen.getByRole('radio', { name: /Approve/ })).toBeChecked(), { timeout: 3_000 });
+    expect(screen.getByText(/Override has ended/)).toBeInTheDocument();
   });
 
   it('lowering the authority mode removes the approve button', async () => {

@@ -353,9 +353,12 @@ alternatives: [
 
 ---
 
-## Real-World Incident Case Studies
+## Example Scenarios
 
-### Case Study 1: Database Replica Lag (Resolved ✅)
+> **These scenarios are made up.** They show how HARI is meant to be used. The
+> people, numbers, incidents and audit results are not real.
+
+### Example 1: Database Replica Lag
 
 **Situation:** Analytics batch job at 14:30 UTC saturated the read replica with a full-table scan. Replication lag hit 4.2s within 8 minutes, exceeding the SLO of 1s. The primary absorbed the load correctly; no data loss occurred.
 
@@ -376,7 +379,7 @@ alternatives: [
 
 ---
 
-### Case Study 2: Unauthorized Deployment Escalation (Prevented ✅)
+### Example 2: Unauthorized Deployment Escalation
 
 **Situation:** A developer attempted to deploy a hotfix directly to production at 23:45 UTC on a Friday. No change window was open. The deployment form pre-filled approver fields with auto-values the developer did not review.
 
@@ -396,7 +399,7 @@ alternatives: [
 
 ---
 
-### Case Study 3: Financial Transaction Override (Audit Required ✅)
+### Example 3: Financial Transaction Override
 
 **Situation:** A high-value wire transfer ($2.4M) was flagged by the fraud engine as anomalous (confidence: 0.73). The finance lead needed to release the payment to avoid a supplier penalty, but the transaction exceeded the automated approval threshold of $500K.
 
@@ -416,7 +419,7 @@ alternatives: [
 
 ---
 
-### Case Study 4: Security Emergency Patch (Override Used Correctly ✅)
+### Example 4: Security Emergency Patch
 
 **Situation:** A critical CVE was announced at 02:00 UTC. The security team needed to deploy an emergency patch to 47 production hosts within a 4-hour window before the vulnerability was publicly weaponized. Standard change management requires 48 hours.
 

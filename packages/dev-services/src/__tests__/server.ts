@@ -40,6 +40,7 @@ export function makePerception(
     submittedAt: now,
     evidence: [{ claim: 'No reads for 90 days', source: 'pg_stat', confidence: 0.9 }],
     effects: [],
+    effectsUnavailable: 'Not measured in this test',
     recommendations: [],
     view: {
       situationId: randomUUID(),

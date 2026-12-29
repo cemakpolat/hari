@@ -89,14 +89,21 @@ export class ApprovalStore {
 
   async create(
     action: GovernedAction, perception: SituationalPerception, agent: Extract<Principal, { role: 'agent' }>,
-  ): Promise<ApprovalRequest> {
+  ): Promise<ApprovalRequest | Refusal> {
+    const assessment = assessRisk(action, perception, agent.reversible?.includes(action.action.id) ?? false);
+    if (assessment.reversibility === 'irreversible' && perception.effects.length === 0 && !perception.effectsUnavailable) {
+      return {
+        status: 400,
+        error: 'perception.effects: this action counts as irreversible, so measure what it changes, or say in perception.effectsUnavailable why that is not possible',
+      };
+    }
     const request: ApprovalRequest = {
       requestId: randomUUID(),
       action,
       actionHash: await hashAction(action),
       perception,
       perceptionHash: await hashPerception(perception),
-      assessment: assessRisk(action, perception, agent.reversible?.includes(action.action.id) ?? false),
+      assessment,
       requestedBy: agent.id,
       requestedAt: new Date().toISOString(),
       expiresAt: perception.view.expiresAt as string, // guaranteed by ApprovalRequestSchema

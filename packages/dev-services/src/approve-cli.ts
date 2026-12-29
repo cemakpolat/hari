@@ -9,6 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline/promises';
 import {
   GovernanceAuditClient,
+  OVERRIDE_DURATION_MS,
   applyAssessment,
   getApprovalBlocker,
   hasAuthority,
@@ -45,7 +46,7 @@ function section(title: string, items: string[], empty?: string): void {
 
 function show({ action: claimed, assessment, perception, requestedBy, expiresAt }: PendingApprovalRequest): void {
   const action = applyAssessment(claimed, assessment);
-  const { view, evidence, effects, recommendations } = perception;
+  const { view, evidence, effects, effectsUnavailable, recommendations } = perception;
   const { impactScope: impact } = action;
   const optional = (label: string, value?: string) => (value ? [`${label}: ${value}`] : []);
 
@@ -58,6 +59,7 @@ function show({ action: claimed, assessment, perception, requestedBy, expiresAt 
   section('WHAT CHANGES (measured by the service that runs the action)',
     effects.map((e) => `${e.what}: ${e.before} -> ${e.after}${e.before === e.after ? ' (no change)' : ''}`),
     "Not measured. You only have the agent's word for it.");
+  if (effects.length === 0 && effectsUnavailable) quote(`The reason given: ${effectsUnavailable}`);
   section('EVIDENCE', evidence.map((e) => `${e.claim} (source: ${e.source}, ${percent(e.confidence)})`));
   section('NOT KNOWN', view.unknowns, 'The agent lists no unknowns.');
   section('ASSUMED', view.assumptions);
@@ -108,6 +110,8 @@ if (override && max !== 'override') fail(`You have '${max}' authority, not 'over
 // Override is never the default: it takes an explicit flag and a reason
 const mode: AuthorityMode = !override && max === 'override' ? 'approve' : max;
 
+const overrideEndsAt = override ? Date.now() + OVERRIDE_DURATION_MS : Infinity;
+
 const rl = createInterface({ input: process.stdin, output: process.stdout });
 rl.on('close', () => {
   console.log('\nStopped.');
@@ -149,7 +153,8 @@ async function ask(request: PendingApprovalRequest, approvableAt: number): Promi
     }
     // Asked after the wait, so that the person can still change their mind
     if ((await rl.question(`Type yes to approve "${visibleText(action.action.label)}" > `)).trim().toLowerCase() === 'yes') {
-      return { outcome, rationale };
+      if (Date.now() < overrideEndsAt) return { outcome, rationale };
+      console.log('Override has ended. Start again with --override if you still need it.');
     }
     console.log('Not approved.');
   }

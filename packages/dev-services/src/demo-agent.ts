@@ -15,13 +15,13 @@ const gate = new ApprovalGate({ serverUrl, token, publicKey });
 
 function perceive(
   question: string, answerSummary: string, confidence: number,
-  rest: Pick<SituationalPerceptionInput, 'evidence' | 'effects' | 'recommendations'> & { unknowns: string[]; systems: string[]; type: string; data: Record<string, unknown> },
+  rest: Pick<SituationalPerceptionInput, 'evidence' | 'effects' | 'effectsUnavailable' | 'recommendations'> & { unknowns: string[]; systems: string[]; type: string; data: Record<string, unknown> },
 ): SituationalPerceptionInput {
   const now = Date.now();
   const scope = { systems: rest.systems };
   return {
     perceptionId: randomUUID(), schemaVersion: '1.0.0', originatingQuestion: question, scope,
-    submittedAt: new Date(now).toISOString(), evidence: rest.evidence, effects: rest.effects, recommendations: rest.recommendations,
+    submittedAt: new Date(now).toISOString(), evidence: rest.evidence, effects: rest.effects, effectsUnavailable: rest.effectsUnavailable, recommendations: rest.recommendations,
     view: {
       situationId: randomUUID(), question, answerSummary, scope, confidence, unknowns: rest.unknowns,
       generatedAt: new Date(now).toISOString(), expiresAt: new Date(now + 10 * 60_000).toISOString(),
@@ -42,6 +42,7 @@ const perceptions = [
       { claim: 'Replication lag on db-3 rose from 120 ms to 480 ms in 8 minutes', source: 'postgres exporter', confidence: 0.97 },
       { claim: 'db-2 lag is steady at 40 ms', source: 'postgres exporter', confidence: 0.97 },
     ],
+    effectsUnavailable: 'A restart cannot be tried out on a copy',
     recommendations: [{ action: 'Restart db-3', rationale: 'Clears the stuck replay process', confidence: 0.84 }],
     unknowns: ['Cache hit ratio: no data for the last 2 minutes'],
     type: 'timeline',

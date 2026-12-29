@@ -281,6 +281,17 @@ test('an agent can ask for a longer wait, also for reversible actions', async ()
   assert.equal(await decide(await submit(base), base, { rationale: undefined }), 201);
 });
 
+test('an irreversible action needs measured effects, or a reason why there are none', async () => {
+  const bare = makePerception({ perception: { effectsUnavailable: undefined } });
+  const reversible = makeAction({ reversibility: 'fully_reversible' });
+  await assert.rejects(gate().request(makeAction(), bare), /counts as irreversible, so measure what it changes/);
+  await assert.rejects(gate(OTHER_BOT).request(reversible, bare), /counts as irreversible/, 'the claim is not confirmed');
+  await assert.rejects(gate().request(makeAction(), makePerception({ perception: { effectsUnavailable: ' ' } })), /must not be blank/);
+  await gate().request(reversible, bare);
+  const effects = [{ what: 'table users_old', before: '12 rows', after: 'does not exist' }];
+  await gate().request(makeAction(), makePerception({ perception: { effectsUnavailable: undefined, effects } }));
+});
+
 test('an agent can raise the risk of its action, but not lower it', async () => {
   const claimed = makeAction({ reversibility: 'fully_reversible' });
   const perception = makePerception();
