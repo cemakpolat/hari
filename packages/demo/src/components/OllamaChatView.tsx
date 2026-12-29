@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { v4 as uuid } from 'uuid';
-import { compileIntent, IntentPayloadSchema, type IntentPayloadInput } from '@hari/core';
+import { compileIntent, safeUrl, IntentPayloadSchema, type IntentPayloadInput } from '@hari/core';
 import {
   IntentRenderer,
   IntentErrorBoundary,
@@ -2300,8 +2300,10 @@ function MarkdownText({ text, color = '#1e293b' }: { text: string; color?: strin
         parts.push(<strong key={`b${key}-${idx++}`}>{tok.slice(2, -2)}</strong>);
       } else if (tok.startsWith('*')) {
         parts.push(<em key={`i${key}-${idx++}`}>{tok.slice(1, -1)}</em>);
-      } else if (m[2] && m[3]) {
-        parts.push(<a key={`a${key}-${idx++}`} href={m[3]} target="_blank" rel="noreferrer" style={{ color: '#6366f1', textDecoration: 'underline' }}>{m[2]}</a>);
+      } else if (m[2] && safeUrl(m[3])) {
+        parts.push(<a key={`a${key}-${idx++}`} href={safeUrl(m[3])} target="_blank" rel="noreferrer" style={{ color: '#6366f1', textDecoration: 'underline' }}>{m[2]}</a>);
+      } else {
+        parts.push(<span key={`x${key}-${idx++}`}>{tok}</span>); // an unsafe link stays visible as text
       }
       last = m.index + tok.length;
     }

@@ -23,6 +23,7 @@ import {
   DocumentDataSchema,
   normalizeDocumentData,
   normalizeListItemText,
+  safeUrl,
   type DocumentBlock,
   type DocumentSection,
   type DocumentData,
@@ -1457,7 +1458,7 @@ function PDFViewerBlock({
           {error}
           {downloadable && (
             <a
-              href={url}
+              href={safeUrl(url)}
               download
               style={{ marginLeft: '1rem', color: '#1d4ed8', textDecoration: 'underline' }}
             >
@@ -1511,7 +1512,7 @@ function PDFViewerBlock({
               </button>
               {downloadable && (
                 <a
-                  href={url}
+                  href={safeUrl(url)}
                   download
                   style={{
                     marginLeft: 'auto',
@@ -1698,7 +1699,7 @@ function ExcelViewerBlock({
               />
               {downloadable && url && (
                 <a
-                  href={url}
+                  href={safeUrl(url)}
                   download
                   style={{
                     padding: '0.25rem 0.5rem',
@@ -1817,8 +1818,10 @@ function EmbedBlock({
   const p = useDarkPalette();
   return (
     <div style={{ margin: '0.75rem 0' }}>
-      <iframe
-        src={url}
+      {safeUrl(url) && <iframe
+        src={safeUrl(url)}
+        // No allow-top-navigation: an embedded page must not replace this one
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
         style={{
           width: '100%',
           height: height ?? 400,
@@ -1826,7 +1829,7 @@ function EmbedBlock({
           borderRadius: 'var(--hari-radius-md)',
         }}
         title="Embedded content"
-      />
+      />}
       {fallbackText && (
         <div style={{ fontSize: '0.7rem', color: p.textMuted, marginTop: '0.375rem', textAlign: 'center' }}>
           {fallbackText}
