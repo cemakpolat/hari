@@ -87,9 +87,7 @@ const audit = new GovernanceAuditClient({
 const load = async () => {
   const me = await audit.whoAmI();
   if (me.role === 'agent') fail("This is an agent token. Agents cannot decide on requests: use a person's token.");
-  const requests = await audit.listPendingRequests();
-  // Durations, not timestamps, from the server: the two clocks may differ
-  return { me, requests: requests.map((r) => ({ ...r, approvableAt: Date.now() + r.approvableInMs })) };
+  return { me, requests: await audit.listPendingRequests() };
 };
 const { me, requests } = await load().catch((err: unknown) => fail(`Cannot load requests: ${message(err)}`));
 
@@ -106,7 +104,7 @@ rl.on('close', () => {
 });
 
 /** Ask until there is a decision. Null = skip. */
-async function ask(request: (typeof requests)[number]): Promise<Pick<DecisionRecord, 'outcome' | 'rationale'> | null> {
+async function ask(request: PendingApprovalRequest, approvableAt: number): Promise<Pick<DecisionRecord, 'outcome' | 'rationale'> | null> {
   const { action } = request;
   for (;;) {
     const key = (await rl.question('\n[a]pprove  [r]eject  [d]efer  [e]scalate  [f]ull request  [s]kip > ')).trim().toLowerCase();
@@ -133,7 +131,7 @@ async function ask(request: (typeof requests)[number]): Promise<Pick<DecisionRec
       console.log('Not approved: this action needs a written reason.');
       continue;
     }
-    const wait = request.approvableAt - Date.now();
+    const wait = approvableAt - Date.now();
     if (wait > 0) {
       console.log(`Take another ${Math.ceil(wait / 1000)}s to consider this. Anything you enter now is ignored.`);
       await new Promise((r) => setTimeout(r, wait));
@@ -147,16 +145,20 @@ async function ask(request: (typeof requests)[number]): Promise<Pick<DecisionRec
 }
 
 console.log(`${requests.length} waiting. Deciding as ${visibleText(me.id)} with ${mode} authority.`);
-for (const request of requests) {
-  show(request);
-  const decision = await ask(request);
-  if (!decision) continue;
+for (const { requestId } of requests) {
   try {
+    // One by one, as the person gets to it: this starts the waiting time
+    const request = await audit.openRequest(requestId);
+    // A duration, not a timestamp, from the server: the two clocks may differ
+    const approvableAt = Date.now() + request.approvableInMs;
+    show(request);
+    const decision = await ask(request, approvableAt);
+    if (!decision) continue;
     await audit.recordDecision({
       ...decision,
       decisionId: randomUUID(),
       governedActionId: request.action.action.id,
-      requestId: request.requestId,
+      requestId,
       actionHash: await hashAction(request.action),
       perceptionHash: await hashPerception(request.perception),
       decidedAt: mode,

@@ -43,8 +43,6 @@ interface ApprovalRequest {
   approval?: string;
   redeemedAt?: string;
   redeemedBy?: string;
-  /** Person ID → when the server first sent them this request (ms) */
-  shownAt: Map<string, number>;
 }
 
 export interface Refusal {
@@ -77,6 +75,8 @@ export function loadIrreversibleDelay(raw: string | undefined): number {
 
 export class ApprovalStore {
   private readonly requests = new Map<string, ApprovalRequest>();
+  /** Person ID → the one request they have open. One at a time, so that waiting times cannot overlap. */
+  private readonly opened = new Map<string, { requestId: string; at: number }>();
   readonly publicKey: string;
 
   constructor(private readonly key: KeyObject, private readonly irreversibleDelayMs: number) {
@@ -94,7 +94,6 @@ export class ApprovalStore {
       requestedAt: new Date().toISOString(),
       expiresAt: perception.view.expiresAt as string, // guaranteed by ApprovalRequestSchema
       status: 'pending',
-      shownAt: new Map(),
     };
     this.requests.set(request.requestId, request);
     return request;
@@ -102,34 +101,50 @@ export class ApprovalStore {
 
   /**
    * What `viewer` may see, or null. Only the requesting agent gets the signed
-   * approval. For a person this counts as being shown the request.
+   * approval. For a person this opens the request and starts their waiting time,
+   * unless they already have it open.
    */
   get(requestId: string, viewer: Principal) {
     const request = this.requests.get(requestId);
     const agent = isAgent(viewer);
     if (!request || (agent && request.requestedBy !== viewer.id)) return null;
-    if (!agent && !request.shownAt.has(viewer.id)) request.shownAt.set(viewer.id, Date.now());
-    const { approval, shownAt, ...rest } = request;
+    if (!agent && this.openedAt(requestId, viewer.id) === undefined) this.opened.set(viewer.id, { requestId, at: Date.now() });
+    const { approval, ...rest } = request;
     return {
       ...rest,
       status: request.status === 'pending' && isPast(request.expiresAt) ? ('expired' as const) : request.status,
-      ...(agent ? { approval } : { approvableInMs: this.waitMs(request, shownAt.get(viewer.id)) }),
+      ...(agent ? { approval } : { approvableInMs: this.waitMs(request, this.openedAt(requestId, viewer.id)) }),
     };
   }
 
-  listPending(person: Principal) {
+  /** Enough to choose a request, not to decide on it: that takes get(), which starts the waiting time. */
+  listPending() {
     return [...this.requests.values()]
       .filter((r) => r.status === 'pending' && !isPast(r.expiresAt))
-      .map((r) => this.get(r.requestId, person));
+      .map(({ requestId, action, perception, requestedBy, requestedAt, expiresAt }) => ({
+        requestId,
+        label: action.action.label,
+        question: perception.originatingQuestion,
+        reversibility: action.reversibility,
+        requestedBy,
+        requestedAt,
+        expiresAt,
+      }));
   }
 
-  /** Time left before someone who was shown the request at `shownAt` may approve it. */
-  private waitMs({ action }: ApprovalRequest, shownAt = Date.now()): number {
+  /** When this person opened the request, if it is the one they have open. */
+  private openedAt(requestId: string, personId: string): number | undefined {
+    const current = this.opened.get(personId);
+    return current?.requestId === requestId ? current.at : undefined;
+  }
+
+  /** Time left before someone who opened the request at `openedAt` may approve it. */
+  private waitMs({ action }: ApprovalRequest, openedAt = Date.now()): number {
     const delay = Math.max(
       action.action.safety?.confirmationDelay ?? 0,
       action.reversibility === 'irreversible' ? this.irreversibleDelayMs : 0,
     );
-    return Math.max(0, shownAt + delay - Date.now());
+    return Math.max(0, openedAt + delay - Date.now());
   }
 
   /** Why this decision cannot be applied to its request, or null if it can. */
@@ -157,9 +172,9 @@ export class ApprovalStore {
     const blocker = getApprovalBlocker(request.action, record.decidedAt, record.rationale);
     if (blocker) return { status: 409, error: blocker };
 
-    const shownAt = request.shownAt.get(record.deciderId);
-    if (shownAt === undefined) return { status: 409, error: 'You have not been shown this request yet' };
-    const wait = this.waitMs(request, shownAt);
+    const openedAt = this.openedAt(request.requestId, record.deciderId);
+    if (openedAt === undefined) return { status: 409, error: 'You do not have this request open. Open it again to approve it' };
+    const wait = this.waitMs(request, openedAt);
     return wait > 0 ? { status: 409, error: `Too early: take another ${Math.ceil(wait / 1000)}s to consider this action` } : null;
   }
 
@@ -167,13 +182,13 @@ export class ApprovalStore {
   completeDecision(record: DecisionRecord): DecisionRecord {
     const request = record.requestId ? this.requests.get(record.requestId) : undefined;
     if (!request) return record;
-    const shownAt = request.shownAt.get(record.deciderId);
+    const openedAt = this.openedAt(request.requestId, record.deciderId);
     return {
       ...record,
       perceptionId: request.perception.perceptionId,
       situationId: request.perception.view.situationId,
       questionId: request.perception.questionId,
-      deliberationTimeMs: shownAt === undefined ? undefined : Date.now() - shownAt,
+      deliberationTimeMs: openedAt === undefined ? undefined : Date.now() - openedAt,
     };
   }
 

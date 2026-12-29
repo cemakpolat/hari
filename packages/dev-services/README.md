@@ -119,11 +119,13 @@ await gate.run(governedAction, perception, (approved) => dropDatabase(approved.a
 `perception` is a `SituationalPerception`: the question, evidence, unknowns and
 confidence. The request ends at `perception.view.expiresAt`.
 
-On the human side, list the waiting requests, show `request.action` and
-`request.perception`, and pass the request along with the decision:
+On the human side, list the waiting requests and open the one that the person
+wants to decide on. Show `request.action` and `request.perception`, and pass the
+request along with the decision:
 
 ```ts
-const [request] = await bridge.audit.listPendingRequests();
+const [waiting] = await bridge.audit.listPendingRequests(); // summaries
+const request = await bridge.audit.openRequest(waiting.requestId); // starts the waiting time
 await bridge.approveAction(request.action, {
   view: request.perception.view,
   request,
@@ -136,8 +138,9 @@ The server refuses it if the agent submitted something else.
 
 The rules hold for every client, because the server enforces them. See
 [CONFORMANCE.md, section 2.5](../../docs/CONFORMANCE.md#25-binding-approvals-must).
-The minimum wait for irreversible actions is 10 seconds. Change it with
-`GOVERNANCE_IRREVERSIBLE_DELAY_MS`.
+The minimum wait for irreversible actions is 10 seconds from opening the request.
+A person has one request open at a time, so opening another one starts the wait
+again. Change the minimum with `GOVERNANCE_IRREVERSIBLE_DELAY_MS`.
 
 ### Trying the Approval Screen
 

@@ -162,9 +162,10 @@ the user interface. They hold for any client: web, chat or command line.
 - all preconditions are met or waived, or the authority is `override`
 - it has a rationale, if the action is irreversible, a precondition is unknown,
   or the authority is `override`
-- the request was delivered to that human, and the deliberation time has passed
-  since. Irreversible actions MUST have a minimum deliberation time that the
-  agent cannot lower.
+- that human has opened the request, and the deliberation time has passed since.
+  Seeing it in a list is not opening it. Deliberation times of several requests
+  MUST NOT overlap for the same human. Irreversible actions MUST have a minimum
+  deliberation time that the agent cannot lower.
 
 Agents MUST NOT be able to approve. A changed action or perception MUST be a new
 request.

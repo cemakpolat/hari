@@ -63,8 +63,8 @@ test('Claude reads freely, but changes wait, and a rejection comes with its reas
   });
   const nextRequest = async () => {
     for (;;) {
-      const [request] = await bridge.audit.listPendingRequests();
-      if (request) return request;
+      const [waiting] = await bridge.audit.listPendingRequests();
+      if (waiting) return bridge.audit.openRequest(waiting.requestId);
       await new Promise((r) => setTimeout(r, 20));
     }
   };
