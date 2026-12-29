@@ -60,5 +60,8 @@ jobs:
       - name: Test (@hari/ui)
         run: pnpm --filter @hari/ui test
 
+      - name: Test (@hari/dev-services)
+        run: pnpm --filter @hari/dev-services test
+
       - name: Build
         run: pnpm run build

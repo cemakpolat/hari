@@ -59,6 +59,8 @@ export type { DecisionStreamPanelProps } from './components/DecisionStreamPanel'
 export { QuestionIntentBar } from './components/QuestionIntentBar';
 export type { QuestionIntentBarProps } from './components/QuestionIntentBar';
 
+export { ApprovalQueue } from './components/ApprovalQueue';
+export type { ApprovalQueueProps } from './components/ApprovalQueue';
 export { SituationalViewRenderer } from './components/SituationalViewRenderer';
 export type { SituationalViewRendererProps } from './components/SituationalViewRenderer';
 

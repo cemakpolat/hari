@@ -163,7 +163,7 @@ export function SituationalViewRenderer({
   // Derive approval state from context when not explicitly provided
   const approvalState: ApprovalState =
     approvalStateProp ??
-    (effectiveStatus === 'expired' ? 'blocked'
+    (isViewExpired(view) ? 'blocked'
       : governedActions.length > 0 ? 'pending'
       : 'none');
 
@@ -393,6 +393,7 @@ export function SituationalViewRenderer({
             <GovernedActionPanel
               key={ga.action.id ?? ga.intent}
               governedAction={ga}
+              view={view}
               currentAuthority={authority?.currentMode ?? 'observe'}
               onDecision={(outcome, rationale) =>
                 onGovernedDecision?.(ga.action.id ?? ga.intent, outcome, rationale)

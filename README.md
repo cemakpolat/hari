@@ -356,6 +356,7 @@ pnpm --filter @hari/demo dev
 | Symptom | Cause / Fix |
 |---|---|
 | Agent responses look canned / repetitive | Ollama is not running. The SSE/WS/MCP servers log `Ollama is not available; will run in fallback mode` and serve scripted scenario data. Start Ollama (`ollama serve`) or `docker-compose up ollama`. |
+| Governance server returns 401 | Writes need a bearer token. Set `GOVERNANCE_TOKENS`, see [packages/dev-services/README.md](packages/dev-services/README.md#governance-server-tokens). |
 | Nothing on :3004 | The governance server listens on **:3005** (`GOVERNANCE_PORT` to change). |
 | Decision stream / collaboration panels empty | The governance server (:3005) isn't running. Start it with `pnpm --filter @hari/dev-services dev:governance`. |
 | Audit records disappear after restart | The audit store is **in-memory by design** (dev backend). Swap in a persistent store for production use. |

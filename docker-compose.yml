@@ -96,6 +96,9 @@ services:
       - "3005:3005"
     environment:
       - GOVERNANCE_PORT=3005
+      # Without this, the server rejects all writes. See packages/dev-services/README.md
+      - GOVERNANCE_TOKENS=${GOVERNANCE_TOKENS:-}
+      - GOVERNANCE_SIGNING_KEY=${GOVERNANCE_SIGNING_KEY:-}
       - NODE_ENV=development
     # No Ollama dependency: the governance/audit server is self-contained.
     networks:

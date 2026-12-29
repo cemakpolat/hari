@@ -309,6 +309,14 @@ describe('GovernedActionSchema', () => {
     expect(wrapped.requiredAuthority).toBe('approve');
     expect(wrapped.actionConfidence).toBe(0.9);
   });
+
+  it('fails closed when safety metadata is missing or the action is irreversible', () => {
+    const base = { id: 'x', label: 'X', variant: 'primary' as const, disabled: false };
+    const safety = { confidence: 0.9, reversible: true, requiresConfirmation: false, riskLevel: 'low' as const };
+    expect(wrapAsGovernedAction(base).requiredAuthority).toBe('approve');
+    expect(wrapAsGovernedAction({ ...base, safety: { ...safety, reversible: false } }).requiredAuthority).toBe('approve');
+    expect(wrapAsGovernedAction({ ...base, safety }).requiredAuthority).toBe('observe');
+  });
 });
 
 describe('DecisionRecordSchema', () => {

@@ -1,5 +1,6 @@
 import type { SituationalView } from '../schemas/situational-view';
-import type { DecisionRecord } from '../schemas/governed-action';
+import type { AuthorityMode } from '../schemas/authority';
+import type { DecisionRecord, GovernedAction } from '../schemas/governed-action';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // GovernanceAuditClient
@@ -90,6 +91,22 @@ export interface ReplayStep {
 
 // ── Client ────────────────────────────────────────────────────────────────────
 
+export interface GovernanceIdentity {
+  id: string;
+  /** 'agent' for agents, absent for people */
+  role?: 'agent';
+  /** People only */
+  maxAuthority?: AuthorityMode;
+}
+
+export interface PendingApprovalRequest {
+  requestId: string;
+  action: GovernedAction;
+  requestedBy: string;
+  requestedAt: string;
+  expiresAt: string;
+}
+
 export interface GovernanceAuditClientOptions {
   /** Base URL of the governance audit server (e.g. http://localhost:3005) */
   baseUrl: string;
@@ -105,8 +122,8 @@ export interface GovernanceAuditClientOptions {
  * GovernanceAuditClient
  *
  * REST client for the governance audit backend.
- * All methods are fire-and-forget friendly — failures are logged but do not
- * throw unless `throwOnError` option is set.
+ * Failures are reported via `onError` and do not throw, except in
+ * `recordDecision`: a decision without an audit record must not go unnoticed.
  */
 export class GovernanceAuditClient {
   private baseUrl: string;
@@ -128,10 +145,11 @@ export class GovernanceAuditClient {
 
   /**
    * Record a governance decision to the audit database.
-   * Safe to call fire-and-forget — non-blocking in normal usage.
+   * Rejects if the record could not be stored.
    */
   async recordDecision(record: DecisionRecord): Promise<void> {
-    await this.post('/api/decisions', record, 'recordDecision');
+    const err = await this.post('/api/decisions', record, 'recordDecision');
+    if (err) throw err;
   }
 
   /**
@@ -155,6 +173,20 @@ export class GovernanceAuditClient {
       'getDecision',
     );
     return result?.decision ?? null;
+  }
+
+  /** Who the auth token belongs to. Throws if it is not valid. */
+  async whoAmI(): Promise<GovernanceIdentity> {
+    return JSON.parse(await this.request('GET', '/api/me', 'whoAmI')) as GovernanceIdentity;
+  }
+
+  /**
+   * Requests from agents that are waiting for a human decision.
+   * Throws on failure: an outage must not look like an empty list.
+   */
+  async listPendingRequests(): Promise<PendingApprovalRequest[]> {
+    const body = await this.request('GET', '/api/requests', 'listPendingRequests');
+    return (JSON.parse(body) as { requests: PendingApprovalRequest[] }).requests;
   }
 
   // ── Situational Views ───────────────────────────────────────────────────────
@@ -228,45 +260,46 @@ export class GovernanceAuditClient {
 
   // ── Private helpers ─────────────────────────────────────────────────────────
 
-  private async post(path: string, body: unknown, context: string): Promise<void> {
+  /** Returns the response body. Throws on network errors and non-2xx, with the server's reason. */
+  private async request(method: 'GET' | 'POST', path: string, context: string, body?: unknown): Promise<string> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
-      try {
-        const res = await fetch(`${this.baseUrl}${path}`, {
-          method: 'POST',
-          headers: this.headers,
-          body: JSON.stringify(body),
-          signal: ctrl.signal,
-        });
-        if (!res.ok) {
-          throw new Error(`${context}: HTTP ${res.status} ${res.statusText}`);
+      const res = await fetch(`${this.baseUrl}${path}`, {
+        method,
+        headers: this.headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: ctrl.signal,
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        let reason = res.statusText;
+        try {
+          reason = (JSON.parse(text) as { error?: string }).error ?? reason;
+        } catch {
+          // Not JSON: keep the status text
         }
-      } finally {
-        clearTimeout(timer);
+        throw new Error(`${context}: HTTP ${res.status} ${reason}`);
       }
+      return text;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Returns the error (already reported via `onError`), or null on success. */
+  private async post(path: string, body: unknown, context: string): Promise<Error | null> {
+    try {
+      await this.request('POST', path, context, body);
+      return null;
     } catch (err) {
-      this.handleError(err, context);
+      return this.handleError(err, context);
     }
   }
 
   private async get<T>(path: string, context: string): Promise<T | null> {
     try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
-      try {
-        const res = await fetch(`${this.baseUrl}${path}`, {
-          method: 'GET',
-          headers: this.headers,
-          signal: ctrl.signal,
-        });
-        if (!res.ok) {
-          throw new Error(`${context}: HTTP ${res.status} ${res.statusText}`);
-        }
-        return (await res.json()) as T;
-      } finally {
-        clearTimeout(timer);
-      }
+      return JSON.parse(await this.request('GET', path, context)) as T;
     } catch (err) {
       this.handleError(err, context);
       return null;
@@ -284,12 +317,13 @@ export class GovernanceAuditClient {
     return `?${qs}`;
   }
 
-  private handleError(err: unknown, context: string): void {
+  private handleError(err: unknown, context: string): Error {
     const error = err instanceof Error ? err : new Error(String(err));
     if (this.onError) {
       this.onError(error, context);
     } else {
       console.warn(`[GovernanceAuditClient] ${context} failed:`, error.message);
     }
+    return error;
   }
 }
