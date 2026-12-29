@@ -105,7 +105,7 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: isCompact ? '0.25rem' : '0.375rem', paddingRight: onExplain ? '2.5rem' : undefined /* keep clear of the Why button */ }}>
         <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: s.dot, display: 'inline-block', flexShrink: 0 }} />
         <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'light-dark(#64748b, var(--hari-text-secondary))', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-          <Icon size={14} />
+          <Icon size={14} style={{ flexShrink: 0 }} />
           {sensor.name}
         </span>
       </div>
