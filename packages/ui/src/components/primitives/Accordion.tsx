@@ -12,6 +12,7 @@
  *   />
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 export interface AccordionItem {
@@ -143,7 +144,7 @@ export function Accordion({
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                  {item.icon && <span aria-hidden="true"><Glyph>{item.icon}</Glyph></span>}
                   {item.title}
                 </span>
                 <span
@@ -156,7 +157,7 @@ export function Accordion({
                     flexShrink: 0,
                   }}
                 >
-                  ▼
+                  <Glyph>▼</Glyph>
                 </span>
               </button>
             </h3>

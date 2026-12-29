@@ -10,6 +10,7 @@
  *   </Alert>
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 export type AlertVariant = 'info' | 'success' | 'warning' | 'danger';
@@ -105,7 +106,7 @@ export function Alert({
           marginTop: 1,
         }}
       >
-        {icon ?? defaultIcons[variant]}
+        <Glyph>{icon ?? defaultIcons[variant]}</Glyph>
       </span>
 
       {/* Content */}

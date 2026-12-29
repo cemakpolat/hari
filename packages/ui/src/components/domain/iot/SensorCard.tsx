@@ -44,10 +44,10 @@ export interface SensorReading {
 }
 
 const STATUS = {
-  ok:       { bg: '#f0fdf4', text: '#15803d', border: '#86efac', dot: '#22c55e' },
-  warning:  { bg: '#fefce8', text: '#a16207', border: '#fde68a', dot: '#eab308' },
-  critical: { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', dot: '#ef4444' },
-  offline:  { bg: '#f8fafc', text: '#64748b', border: '#e2e8f0', dot: '#94a3b8' },
+  ok:       { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', text: 'light-dark(#15803d, var(--hari-success-text))', border: 'light-dark(#86efac, #166534)', dot: '#22c55e' },
+  warning:  { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', text: 'light-dark(#a16207, var(--hari-warning-text))', border: 'light-dark(#fde68a, #854d0e)', dot: '#eab308' },
+  critical: { bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', text: 'light-dark(#dc2626, var(--hari-danger-text))', border: 'light-dark(#fecaca, #991b1b)', dot: '#ef4444' },
+  offline:  { bg: 'light-dark(#f8fafc, var(--hari-surface-alt))', text: 'light-dark(#64748b, var(--hari-text-secondary))', border: 'light-dark(#e2e8f0, var(--hari-border))', dot: 'light-dark(#94a3b8, var(--hari-text-muted))' },
 };
 
 const TYPE_ICON: Record<SensorReading['type'], React.ElementType> = {
@@ -78,7 +78,7 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
       style={{
         backgroundColor: s.bg,
         border: `1px solid ${s.border}`,
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--hari-radius-lg)',
         padding: isCompact ? '0.625rem 0.875rem' : '1rem 1.125rem',
         position: 'relative',
       }}
@@ -90,9 +90,9 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
           style={{
             position: 'absolute', top: '0.5rem', right: '0.5rem',
             padding: '0.1rem 0.375rem',
-            borderRadius: '0.25rem',
+            borderRadius: 'var(--hari-radius-sm)',
             border: `1px solid ${s.border}`,
-            backgroundColor: 'rgba(255,255,255,0.7)',
+            backgroundColor: 'light-dark(rgba(255,255,255,0.7), rgba(0,0,0,0.3))',
             color: s.text,
             fontSize: '0.6rem', fontWeight: 700, cursor: 'pointer',
           }}
@@ -102,10 +102,10 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
       )}
 
       {/* Status dot + name */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: isCompact ? '0.25rem' : '0.375rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: isCompact ? '0.25rem' : '0.375rem', paddingRight: onExplain ? '2.5rem' : undefined /* keep clear of the Why button */ }}>
         <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: s.dot, display: 'inline-block', flexShrink: 0 }} />
-        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-          <Icon size={14} />
+        <span style={{ fontSize: '0.7rem', fontWeight: 700, color: 'light-dark(#64748b, var(--hari-text-secondary))', textTransform: 'uppercase', letterSpacing: '0.06em', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+          <Icon size={14} style={{ flexShrink: 0 }} />
           {sensor.name}
         </span>
       </div>
@@ -115,9 +115,9 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
         <span style={{ fontSize: isCompact ? '1.375rem' : '1.875rem', fontWeight: 700, color: s.text, lineHeight: 1 }}>
           {sensor.status === 'offline' ? '—' : sensor.value}
         </span>
-        <span style={{ fontSize: '0.8rem', color: '#64748b' }}>{sensor.unit}</span>
+        <span style={{ fontSize: '0.8rem', color: 'light-dark(#64748b, var(--hari-text-secondary))' }}>{sensor.unit}</span>
         {sensor.trend && !isCompact && TrendIcon && (
-          <span style={{ fontSize: '0.875rem', color: sensor.trend === 'rising' ? '#dc2626' : sensor.trend === 'falling' ? '#16a34a' : '#94a3b8', marginLeft: '0.25rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
+          <span style={{ fontSize: '0.875rem', color: sensor.trend === 'rising' ? 'light-dark(#dc2626, var(--hari-danger-text))' : sensor.trend === 'falling' ? 'light-dark(#16a34a, var(--hari-success-text))' : 'light-dark(#94a3b8, var(--hari-text-muted))', marginLeft: '0.25rem', fontWeight: 600, display: 'inline-flex', alignItems: 'center' }}>
             <TrendIcon size={16} />
           </span>
         )}
@@ -129,7 +129,7 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
           {sensor.threshold && (
             <ThresholdBar value={sensor.value} threshold={sensor.threshold} status={sensor.status} />
           )}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.375rem', fontSize: '0.7rem', color: '#94a3b8' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '0.375rem', fontSize: '0.7rem', color: 'light-dark(#94a3b8, var(--hari-text-muted))' }}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><MapPin size={12} /> {sensor.location}</span>
             <span>{timeAgo(sensor.lastSeen)}</span>
             {sensor.battery != null && (
@@ -149,7 +149,7 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
             paddingTop: '0.5rem',
             borderTop: `1px dashed ${s.border}`,
             fontSize: '0.7rem',
-            color: '#94a3b8',
+            color: 'light-dark(#94a3b8, var(--hari-text-muted))',
             fontFamily: 'monospace',
             display: 'flex',
             flexWrap: 'wrap',
@@ -160,7 +160,7 @@ export function SensorCard({ sensor, density = 'operator', onExplain }: Props) {
           {sensor.samplingRateHz && <span>{sensor.samplingRateHz} Hz</span>}
           {sensor.rawPayload && (
             <details style={{ width: '100%' }}>
-              <summary style={{ cursor: 'pointer', color: '#64748b' }}>raw payload</summary>
+              <summary style={{ cursor: 'pointer', color: 'light-dark(#64748b, var(--hari-text-secondary))' }}>raw payload</summary>
               <pre style={{ margin: '0.25rem 0 0', whiteSpace: 'pre-wrap', fontSize: '0.65rem' }}>
                 {JSON.stringify(sensor.rawPayload, null, 2)}
               </pre>
@@ -180,8 +180,8 @@ function ThresholdBar({ value, threshold, status }: { value: number; threshold: 
   const barColor = status === 'critical' ? '#ef4444' : status === 'warning' ? '#eab308' : '#22c55e';
 
   return (
-    <div style={{ position: 'relative', height: '6px', backgroundColor: '#e2e8f0', borderRadius: '3px', overflow: 'visible' }}>
-      <div style={{ position: 'absolute', left: 0, top: 0, width: `${pct}%`, height: '100%', backgroundColor: barColor, borderRadius: '3px', transition: 'width 0.3s' }} />
+    <div style={{ position: 'relative', height: '6px', backgroundColor: 'light-dark(#e2e8f0, var(--hari-border))', borderRadius: 'var(--hari-radius-sm)', overflow: 'visible' }}>
+      <div style={{ position: 'absolute', left: 0, top: 0, width: `${pct}%`, height: '100%', backgroundColor: barColor, borderRadius: 'var(--hari-radius-sm)', transition: 'width 0.3s' }} />
       {/* Warn marker */}
       <div style={{ position: 'absolute', left: `${(threshold.warn / max) * 100}%`, top: '-2px', width: '2px', height: '10px', backgroundColor: '#eab308' }} />
       {/* Critical marker */}

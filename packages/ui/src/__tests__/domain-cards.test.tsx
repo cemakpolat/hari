@@ -264,8 +264,8 @@ describe('FlightCardExecutive', () => {
   it('applies selected styling when selected=true', () => {
     const { container } = render(<FlightCardExecutive flight={FLIGHT} selected />);
     const card = container.firstChild as HTMLElement;
-    // Selected cards have indigo border colour
-    expect(card.style.borderColor).toBe('rgb(79, 70, 229)');
+    // Selected cards have an accent-coloured border
+    expect(card.style.border).toContain('--hari-accent');
   });
 });
 

@@ -96,7 +96,7 @@ function LazyItem({ eager, estimatedHeight, children }: LazyItemProps) {
       aria-hidden="true"
       style={{
         minHeight: estimatedHeight,
-        borderRadius: '0.375rem',
+        borderRadius: 'var(--hari-radius-md)',
         background: 'linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%)',
         backgroundSize: '200% 100%',
         animation: 'hari-shimmer 1.4s infinite',

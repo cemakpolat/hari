@@ -42,10 +42,10 @@ import {
 type PanelMode = 'suggest' | 'evaluate' | 'justify';
 
 const CRITICALITY_CONFIG = {
-  low:      { color: '#166534', bg: '#f0fdf4', border: '#86efac' },
-  medium:   { color: '#92400e', bg: '#fffbeb', border: '#fde68a' },
-  high:     { color: '#9a3412', bg: '#fff7ed', border: '#fed7aa' },
-  critical: { color: '#991b1b', bg: '#fef2f2', border: '#fecaca' },
+  low:      { color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', border: 'light-dark(#86efac, #166534)' },
+  medium:   { color: 'light-dark(#92400e, var(--hari-warning-text))', bg: 'light-dark(#fffbeb, var(--hari-warning-subtle))', border: 'light-dark(#fde68a, #854d0e)' },
+  high:     { color: 'light-dark(#9a3412, var(--hari-warning-text))', bg: 'light-dark(#fff7ed, var(--hari-warning-subtle))', border: 'light-dark(#fed7aa, #854d0e)' },
+  critical: { color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', border: 'light-dark(#fecaca, #991b1b)' },
 };
 
 function CriticalityBadge({ criticality }: { criticality: string }) {
@@ -66,7 +66,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-      style={{ border: 'none', background: 'none', cursor: 'pointer', color: copied ? '#15803d' : '#94a3b8', padding: '0.2rem' }}
+      style={{ border: 'none', background: 'none', cursor: 'pointer', color: copied ? 'light-dark(#15803d, var(--hari-success-text))' : 'light-dark(#94a3b8, var(--hari-text-muted))', padding: '0.2rem' }}
       title="Copy to clipboard"
     >
       {copied ? <Check size={12} /> : <Copy size={12} />}
@@ -88,15 +88,15 @@ function ErrorMessage({ message }: { message: string }) {
   return (
     <div style={{
       display: 'flex', alignItems: 'flex-start', gap: '0.5rem',
-      padding: '0.625rem 0.875rem', backgroundColor: '#fef2f2',
-      border: '1px solid #fecaca', borderRadius: '0.5rem',
-      color: '#991b1b', fontSize: '0.78rem',
+      padding: '0.625rem 0.875rem', backgroundColor: 'light-dark(#fef2f2, var(--hari-danger-subtle))',
+      border: '1px solid light-dark(#fecaca, #991b1b)', borderRadius: 'var(--hari-radius-md)',
+      color: 'light-dark(#991b1b, var(--hari-danger-text))', fontSize: '0.78rem',
     }}>
       <AlertCircle size={14} style={{ flexShrink: 0, marginTop: '1px' }} />
       <div>
         <strong>Error: </strong>{message}
         {message.includes('Failed to fetch') && (
-          <div style={{ marginTop: '0.25rem', color: '#b91c1c', fontSize: '0.72rem' }}>
+          <div style={{ marginTop: '0.25rem', color: 'light-dark(#b91c1c, var(--hari-danger-text))', fontSize: '0.72rem' }}>
             Make sure Ollama is running: <code>ollama serve</code>
           </div>
         )}
@@ -174,7 +174,7 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
           rows={3}
           style={{
             width: '100%', boxSizing: 'border-box', padding: '0.625rem 0.75rem',
-            border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.8rem',
+            border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.8rem',
             color: 'var(--hari-text)', resize: 'vertical', fontFamily: 'inherit', lineHeight: 1.6,
           }}
         />
@@ -188,7 +188,7 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
           <select
             value={domain}
             onChange={(e) => setDomain(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}
+            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}
           >
             {['deployment', 'security', 'finance', 'incident-response', 'compliance', 'general'].map((d) => (
               <option key={d} value={d}>{d}</option>
@@ -202,7 +202,7 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
           <select
             value={reversibility}
             onChange={(e) => setReversibility(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}
+            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}
           >
             <option value="fully_reversible">Fully reversible</option>
             <option value="partially_reversible">Partially reversible</option>
@@ -216,7 +216,7 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
         onClick={handleSuggest}
         disabled={loading || !actionDesc.trim()}
         style={{
-          padding: '0.625rem 1.25rem', borderRadius: '0.5rem',
+          padding: '0.625rem 1.25rem', borderRadius: 'var(--hari-radius-md)',
           border: 'none', backgroundColor: loading ? '#a78bfa' : '#7c3aed',
           color: '#fff', cursor: loading ? 'not-allowed' : 'pointer',
           fontWeight: 700, fontSize: '0.8rem',
@@ -241,9 +241,9 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
               onClick={handleConfirmAccepted}
               disabled={accepted.size === 0}
               style={{
-                padding: '0.375rem 0.75rem', borderRadius: '0.5rem',
+                padding: '0.375rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid #059669', backgroundColor: accepted.size > 0 ? '#059669' : '#f1f5f9',
-                color: accepted.size > 0 ? '#fff' : '#94a3b8',
+                color: accepted.size > 0 ? '#fff' : 'light-dark(#94a3b8, var(--hari-text-muted))',
                 cursor: accepted.size > 0 ? 'pointer' : 'not-allowed',
                 fontWeight: 600, fontSize: '0.72rem',
                 display: 'flex', alignItems: 'center', gap: '0.25rem',
@@ -260,9 +260,9 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
               <div
                 key={i}
                 style={{
-                  border: `1px solid ${isAccepted ? '#86efac' : '#e2e8f0'}`,
+                  border: `1px solid ${isAccepted ? 'light-dark(#86efac, #166534)' : 'light-dark(#e2e8f0, var(--hari-border))'}`,
                   borderRadius: '0.625rem', padding: '0.875rem',
-                  backgroundColor: isAccepted ? '#f0fdf4' : '#fff',
+                  backgroundColor: isAccepted ? 'light-dark(#f0fdf4, var(--hari-success-subtle))' : 'var(--hari-surface)',
                   cursor: 'pointer', transition: 'all 0.15s',
                 }}
                 onClick={() => toggleAccept(i)}
@@ -270,8 +270,8 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', marginBottom: '0.375rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flex: 1 }}>
                     <div style={{
-                      width: '16px', height: '16px', borderRadius: '4px', flexShrink: 0,
-                      border: `2px solid ${isAccepted ? '#16a34a' : '#cbd5e1'}`,
+                      width: '16px', height: '16px', borderRadius: 'var(--hari-radius-sm)', flexShrink: 0,
+                      border: `2px solid ${isAccepted ? 'light-dark(#16a34a, var(--hari-success-text))' : 'light-dark(#cbd5e1, var(--hari-border))'}`,
                       backgroundColor: isAccepted ? '#16a34a' : 'transparent',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                     }}>
@@ -288,7 +288,7 @@ function PreconditionSuggester({ service }: { service: AIGovernanceService }) {
                 </div>
 
                 <div style={{
-                  padding: '0.375rem 0.625rem', borderRadius: '0.375rem',
+                  padding: '0.375rem 0.625rem', borderRadius: 'var(--hari-radius-md)',
                   backgroundColor: cfg.bg, borderLeft: `3px solid ${cfg.border}`,
                   fontSize: '0.72rem', color: cfg.color, marginBottom: '0.375rem',
                 }}>
@@ -372,7 +372,7 @@ function CriticalityEvaluator({ service }: { service: AIGovernanceService }) {
           placeholder="e.g. production deployment"
           style={{
             width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.75rem',
-            border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.8rem', color: 'var(--hari-text)', background: 'var(--hari-surface)',
+            border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.8rem', color: 'var(--hari-text)', background: 'var(--hari-surface)',
           }}
         />
       </div>
@@ -386,11 +386,11 @@ function CriticalityEvaluator({ service }: { service: AIGovernanceService }) {
             <div key={i} style={{
               display: 'flex', alignItems: 'center', gap: '0.5rem',
               padding: '0.375rem 0.625rem', backgroundColor: 'var(--hari-surface-alt)',
-              border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)',
+              border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)',
             }}>
-              <CheckSquare size={12} color="#94a3b8" />
+              <CheckSquare size={12} color="light-dark(#94a3b8, var(--hari-text-muted))" />
               <span style={{ flex: 1 }}>{p}</span>
-              <button onClick={() => removePrecondition(i)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#dc2626', padding: '0.1rem' }}>
+              <button onClick={() => removePrecondition(i)} style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'light-dark(#dc2626, var(--hari-danger-text))', padding: '0.1rem' }}>
                 <Trash2 size={12} />
               </button>
             </div>
@@ -404,12 +404,12 @@ function CriticalityEvaluator({ service }: { service: AIGovernanceService }) {
             placeholder="Add a precondition…"
             style={{
               flex: 1, padding: '0.5rem 0.75rem', border: '1px solid var(--hari-border)',
-              borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--hari-text)',
+              borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text)',
               background: 'var(--hari-surface)',
             }}
           />
           <button onClick={addPrecondition} style={{
-            padding: '0.5rem 0.75rem', borderRadius: '0.5rem',
+            padding: '0.5rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
             border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface-alt)',
             cursor: 'pointer', color: 'var(--hari-text-secondary)',
             display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.78rem',
@@ -423,7 +423,7 @@ function CriticalityEvaluator({ service }: { service: AIGovernanceService }) {
         onClick={handleEvaluate}
         disabled={loading || preconditions.length === 0}
         style={{
-          padding: '0.625rem 1.25rem', borderRadius: '0.5rem',
+          padding: '0.625rem 1.25rem', borderRadius: 'var(--hari-radius-md)',
           border: 'none', backgroundColor: loading ? '#6ee7b7' : '#059669',
           color: '#fff', cursor: loading ? 'not-allowed' : 'pointer',
           fontWeight: 700, fontSize: '0.8rem',
@@ -449,17 +449,17 @@ function CriticalityEvaluator({ service }: { service: AIGovernanceService }) {
             return (
               <div key={i} style={{
                 padding: '0.75rem 0.875rem', borderRadius: '0.625rem',
-                border: `1px solid ${isGap ? '#fca5a5' : cfg.border}`,
-                backgroundColor: isGap ? '#fff5f5' : cfg.bg,
+                border: `1px solid ${isGap ? 'light-dark(#fca5a5, #991b1b)' : cfg.border}`,
+                backgroundColor: isGap ? 'light-dark(#fff5f5, var(--hari-danger-subtle))' : cfg.bg,
               }}>
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', marginBottom: '0.375rem' }}>
-                  {isGap ? <AlertTriangle size={14} color="#dc2626" /> : <CheckSquare size={14} color={cfg.color} />}
+                  {isGap ? <AlertTriangle size={14} color="light-dark(#dc2626, var(--hari-danger-text))" /> : <CheckSquare size={14} color={cfg.color} />}
                   <span style={{ fontWeight: 600, fontSize: '0.82rem', color: 'var(--hari-text)', flex: 1 }}>
                     {ev.preconditionDescription}
                   </span>
                   <CriticalityBadge criticality={ev.assignedCriticality} />
                   {ev.isRedundant && (
-                    <span style={{ fontSize: '0.6rem', color: '#92400e', fontWeight: 700, backgroundColor: '#fef3c7', padding: '0.1rem 0.35rem', borderRadius: '999px' }}>
+                    <span style={{ fontSize: '0.6rem', color: 'light-dark(#92400e, var(--hari-warning-text))', fontWeight: 700, backgroundColor: 'light-dark(#fef3c7, var(--hari-warning-subtle))', padding: '0.1rem 0.35rem', borderRadius: '999px' }}>
                       redundant
                     </span>
                   )}
@@ -528,7 +528,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
   };
 
   const statusColors: Record<string, string> = {
-    met: '#16a34a', unmet: '#dc2626', unknown: '#92400e', waived: '#7c3aed',
+    met: 'light-dark(#16a34a, var(--hari-success-text))', unmet: 'light-dark(#dc2626, var(--hari-danger-text))', unknown: 'light-dark(#92400e, var(--hari-warning-text))', waived: 'light-dark(#7c3aed, #c4b5fd)',
   };
 
   return (
@@ -549,7 +549,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
             placeholder="e.g. Deploy checkout-service v2.4.0 to production"
             style={{
               width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.75rem',
-              border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.8rem', color: 'var(--hari-text)', background: 'var(--hari-surface)',
+              border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.8rem', color: 'var(--hari-text)', background: 'var(--hari-surface)',
             }}
           />
         </div>
@@ -558,7 +558,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
             Decision
           </label>
           <select value={decisionType} onChange={(e) => setDecisionType(e.target.value as 'approved' | 'rejected')}
-            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}>
+            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
           </select>
@@ -568,7 +568,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
             Authority Level
           </label>
           <select value={authority} onChange={(e) => setAuthority(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}>
+            style={{ width: '100%', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text-secondary)', background: 'var(--hari-surface)' }}>
             <option value="observe">Observe</option>
             <option value="intervene">Intervene</option>
             <option value="approve">Approve</option>
@@ -585,7 +585,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
             placeholder="e.g. alice@company.com (Platform Lead)"
             style={{
               width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.75rem',
-              border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.8rem', color: 'var(--hari-text)', background: 'var(--hari-surface)',
+              border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.8rem', color: 'var(--hari-text)', background: 'var(--hari-surface)',
             }}
           />
         </div>
@@ -608,8 +608,8 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
                   setPreconditions(updated);
                 }}
                 style={{
-                  padding: '0.25rem 0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.375rem',
-                  fontSize: '0.72rem', color: statusColors[p.status] ?? '#475569', fontWeight: 700,
+                  padding: '0.25rem 0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)',
+                  fontSize: '0.72rem', color: statusColors[p.status] ?? 'light-dark(#475569, var(--hari-text-secondary))', fontWeight: 700,
                 }}
               >
                 <option value="met">met</option>
@@ -633,7 +633,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
           rows={2}
           style={{
             width: '100%', boxSizing: 'border-box', padding: '0.5rem 0.75rem',
-            border: '1px solid var(--hari-border)', borderRadius: '0.5rem', fontSize: '0.8rem',
+            border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.8rem',
             color: 'var(--hari-text)', resize: 'vertical', fontFamily: 'inherit', background: 'var(--hari-surface)',
           }}
         />
@@ -643,7 +643,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
         onClick={handleGenerate}
         disabled={loading || !action.trim()}
         style={{
-          padding: '0.625rem 1.25rem', borderRadius: '0.5rem',
+          padding: '0.625rem 1.25rem', borderRadius: 'var(--hari-radius-md)',
           border: 'none', backgroundColor: loading ? '#93c5fd' : '#2563eb',
           color: '#fff', cursor: loading ? 'not-allowed' : 'pointer',
           fontWeight: 700, fontSize: '0.8rem',
@@ -660,16 +660,16 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
 
       {justification && (
         <div style={{
-          border: '1px solid var(--hari-border)', borderRadius: '0.75rem',
+          border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)',
           overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
         }}>
           <div style={{
             padding: '0.625rem 0.875rem',
-            backgroundColor: decisionType === 'approved' ? '#f0fdf4' : '#fef2f2',
+            backgroundColor: decisionType === 'approved' ? 'light-dark(#f0fdf4, var(--hari-success-subtle))' : 'light-dark(#fef2f2, var(--hari-danger-subtle))',
             borderBottom: '1px solid var(--hari-border)',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontWeight: 700, fontSize: '0.8rem', color: decisionType === 'approved' ? '#15803d' : '#b91c1c' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', fontWeight: 700, fontSize: '0.8rem', color: decisionType === 'approved' ? 'light-dark(#15803d, var(--hari-success-text))' : 'light-dark(#b91c1c, var(--hari-danger-text))' }}>
               {decisionType === 'approved' ? <CheckCircle2 size={14} /> : <AlertCircle size={14} />}
               AI-Generated Justification · {decisionType.toUpperCase()}
             </div>
@@ -677,7 +677,7 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
               onClick={handleCopy}
               style={{ border: 'none', background: 'none', cursor: 'pointer', color: 'var(--hari-text-secondary)', display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem' }}
             >
-              {copied ? <Check size={12} color="#16a34a" /> : <Copy size={12} />}
+              {copied ? <Check size={12} color="light-dark(#16a34a, var(--hari-success-text))" /> : <Copy size={12} />}
               {copied ? 'Copied!' : 'Copy All'}
             </button>
           </div>
@@ -694,11 +694,11 @@ function JustificationGenerator({ service }: { service: AIGovernanceService }) {
                 ))}
               </ul>
             </div>
-            <div style={{ padding: '0.625rem 0.75rem', backgroundColor: '#fff7ed', borderRadius: '0.375rem', borderLeft: '3px solid #f59e0b' }}>
-              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#92400e', marginBottom: '0.25rem' }}>Risk Acknowledgement</div>
-              <p style={{ margin: 0, fontSize: '0.78rem', color: '#78350f', lineHeight: 1.5 }}>{justification.riskAcknowledgement}</p>
+            <div style={{ padding: '0.625rem 0.75rem', backgroundColor: 'light-dark(#fff7ed, var(--hari-warning-subtle))', borderRadius: 'var(--hari-radius-md)', borderLeft: '3px solid #f59e0b' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'light-dark(#92400e, var(--hari-warning-text))', marginBottom: '0.25rem' }}>Risk Acknowledgement</div>
+              <p style={{ margin: 0, fontSize: '0.78rem', color: 'light-dark(#78350f, var(--hari-warning-text))', lineHeight: 1.5 }}>{justification.riskAcknowledgement}</p>
             </div>
-            <div style={{ padding: '0.625rem 0.75rem', backgroundColor: 'var(--hari-surface-alt)', borderRadius: '0.375rem', border: '1px solid var(--hari-border)' }}>
+            <div style={{ padding: '0.625rem 0.75rem', backgroundColor: 'var(--hari-surface-alt)', borderRadius: 'var(--hari-radius-md)', border: '1px solid var(--hari-border)' }}>
               <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--hari-text-muted)', marginBottom: '0.25rem', textTransform: 'uppercase' }}>Audit Trail Note</div>
               <p style={{ margin: 0, fontSize: '0.75rem', color: 'var(--hari-text-secondary)', lineHeight: 1.5, fontFamily: 'monospace' }}>{justification.auditTrailNote}</p>
             </div>
@@ -742,17 +742,17 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
   ];
 
   return (
-    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', maxWidth: '900px', margin: '0 auto' }}>
+    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '1.5rem 1rem' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem', marginBottom: '0.25rem' }}>
-            <Brain size={20} color="#7c3aed" />
+            <Brain size={20} color="light-dark(#7c3aed, #c4b5fd)" />
             <h2 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 800, color: 'var(--hari-text)' }}>
               AI-Assisted Governance
             </h2>
             <span style={{
-              fontSize: '0.67rem', fontWeight: 700, backgroundColor: '#f3e8ff', color: '#7c3aed',
+              fontSize: '0.67rem', fontWeight: 700, backgroundColor: 'light-dark(#f3e8ff, #2e1065)', color: 'light-dark(#7c3aed, #c4b5fd)',
               padding: '0.15rem 0.5rem', borderRadius: '999px',
             }}>
               Phase 8.2
@@ -766,11 +766,11 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
           {/* Ollama status */}
           <div style={{
             display: 'flex', alignItems: 'center', gap: '0.375rem',
-            padding: '0.375rem 0.625rem', borderRadius: '0.5rem',
-            border: `1px solid ${ollamaOnline === null ? 'var(--hari-border)' : ollamaOnline ? '#86efac' : '#fca5a5'}`,
-            backgroundColor: ollamaOnline === null ? 'var(--hari-surface-alt)' : ollamaOnline ? '#f0fdf4' : '#fef2f2',
+            padding: '0.375rem 0.625rem', borderRadius: 'var(--hari-radius-md)',
+            border: `1px solid ${ollamaOnline === null ? 'var(--hari-border)' : ollamaOnline ? 'light-dark(#86efac, #166534)' : 'light-dark(#fca5a5, #991b1b)'}`,
+            backgroundColor: ollamaOnline === null ? 'var(--hari-surface-alt)' : ollamaOnline ? 'light-dark(#f0fdf4, var(--hari-success-subtle))' : 'light-dark(#fef2f2, var(--hari-danger-subtle))',
             fontSize: '0.72rem', fontWeight: 600,
-            color: ollamaOnline === null ? '#94a3b8' : ollamaOnline ? '#15803d' : '#b91c1c',
+            color: ollamaOnline === null ? 'light-dark(#94a3b8, var(--hari-text-muted))' : ollamaOnline ? 'light-dark(#15803d, var(--hari-success-text))' : 'light-dark(#b91c1c, var(--hari-danger-text))',
           }}>
             {ollamaOnline === null ? <Loader size={12} /> : ollamaOnline ? <Wifi size={12} /> : <WifiOff size={12} />}
             {ollamaOnline === null ? 'Checking…' : ollamaOnline ? `Online · ${configModel}` : 'Offline'}
@@ -778,7 +778,7 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
           <button
             onClick={() => setShowConfig(!showConfig)}
             style={{
-              padding: '0.375rem', borderRadius: '0.375rem',
+              padding: '0.375rem', borderRadius: 'var(--hari-radius-md)',
               border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface-alt)',
               cursor: 'pointer', color: 'var(--hari-text-secondary)', display: 'flex', alignItems: 'center',
             }}
@@ -794,7 +794,7 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
         <div style={{
           padding: '0.875rem 1rem', marginBottom: '1rem',
           backgroundColor: 'var(--hari-surface-alt)', border: '1px solid var(--hari-border)',
-          borderRadius: '0.5rem',
+          borderRadius: 'var(--hari-radius-md)',
         }}>
           <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--hari-text-secondary)', textTransform: 'uppercase', marginBottom: '0.5rem' }}>
             AI Endpoint Configuration
@@ -804,18 +804,18 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
               value={configUrl}
               onChange={(e) => setConfigUrl(e.target.value)}
               placeholder="http://localhost:11434"
-              style={{ flex: 1, padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.375rem', fontSize: '0.78rem', color: 'var(--hari-text)', background: 'var(--hari-surface)' }}
+              style={{ flex: 1, padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text)', background: 'var(--hari-surface)' }}
             />
             <input
               value={configModel}
               onChange={(e) => setConfigModel(e.target.value)}
               placeholder="llama3.2"
-              style={{ width: '120px', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: '0.375rem', fontSize: '0.78rem', color: 'var(--hari-text)', background: 'var(--hari-surface)' }}
+              style={{ width: '120px', padding: '0.5rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'var(--hari-text)', background: 'var(--hari-surface)' }}
             />
             <button
               onClick={() => { setShowConfig(false); service.isAvailable().then(setOllamaOnline); }}
               style={{
-                padding: '0.5rem 0.75rem', borderRadius: '0.375rem',
+                padding: '0.5rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid #2563eb', backgroundColor: '#2563eb',
                 color: '#fff', cursor: 'pointer', fontWeight: 600, fontSize: '0.78rem',
                 display: 'flex', alignItems: 'center', gap: '0.25rem',
@@ -832,8 +832,8 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
         <div style={{
           display: 'flex', alignItems: 'center', gap: '0.5rem',
           padding: '0.625rem 0.875rem', marginBottom: '1rem',
-          backgroundColor: '#fffbeb', border: '1px solid #fde68a',
-          borderRadius: '0.5rem', fontSize: '0.78rem', color: '#92400e',
+          backgroundColor: 'light-dark(#fffbeb, var(--hari-warning-subtle))', border: '1px solid light-dark(#fde68a, #854d0e)',
+          borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem', color: 'light-dark(#92400e, var(--hari-warning-text))',
         }}>
           <Zap size={14} />
           <span>
@@ -851,8 +851,8 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
             onClick={() => setMode(m.id)}
             title={m.description}
             style={{
-              padding: '0.5rem 0.875rem', borderRadius: '0.5rem',
-              border: `2px solid ${mode === m.id ? '#7c3aed' : 'var(--hari-border)'}`,
+              padding: '0.5rem 0.875rem', borderRadius: 'var(--hari-radius-md)',
+              border: `2px solid ${mode === m.id ? 'light-dark(#7c3aed, #c4b5fd)' : 'var(--hari-border)'}`,
               backgroundColor: mode === m.id ? '#7c3aed' : 'var(--hari-surface)',
               color: mode === m.id ? '#fff' : 'var(--hari-text-secondary)',
               cursor: 'pointer', fontWeight: mode === m.id ? 700 : 500, fontSize: '0.8rem',
@@ -866,7 +866,7 @@ export function AIGovernancePanel({ ollamaUrl = 'http://localhost:11434', model 
       </div>
 
       {/* Active mode */}
-      <div style={{ padding: '1.25rem', border: '1px solid var(--hari-border)', borderRadius: '0.75rem', backgroundColor: 'var(--hari-surface)' }}>
+      <div style={{ padding: '1.25rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)', backgroundColor: 'var(--hari-surface)' }}>
         {mode === 'suggest' && <PreconditionSuggester service={service} />}
         {mode === 'evaluate' && <CriticalityEvaluator service={service} />}
         {mode === 'justify' && <JustificationGenerator service={service} />}

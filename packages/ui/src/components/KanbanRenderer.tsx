@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import { KanbanDataSchema, type KanbanCard, type KanbanPriority } from '@hari/core';
 import { AlertTriangle, Calendar } from 'lucide-react';
 import { useTheme } from '../ThemeContext';
@@ -130,7 +131,7 @@ function KanbanCardView({ card, density, onCardClick, onExplain }: CardProps) {
             <span style={{
               fontSize: '0.58rem', fontWeight: 700, padding: '0.1rem 0.35rem',
               backgroundColor: pCfg.bg, color: pCfg.text,
-              border: `1px solid ${pCfg.border}`, borderRadius: '0.25rem',
+              border: `1px solid ${pCfg.border}`, borderRadius: 'var(--hari-radius-sm)',
             }}>
               {pCfg.label}
             </span>
@@ -139,7 +140,7 @@ function KanbanCardView({ card, density, onCardClick, onExplain }: CardProps) {
             <span style={{
               fontSize: '0.6rem', color: theme.colors.textSecondary, fontWeight: 500,
               padding: '0.1rem 0.35rem',
-              backgroundColor: theme.colors.surfaceAlt, border: `1px solid ${theme.colors.border}`, borderRadius: '0.25rem',
+              backgroundColor: theme.colors.surfaceAlt, border: `1px solid ${theme.colors.border}`, borderRadius: 'var(--hari-radius-sm)',
             }}>
               {card.assignee}
             </span>
@@ -319,7 +320,7 @@ export function KanbanRenderer({
                     </span>
                   )}
                   {over && (
-                    <span title={m.kanbanWipLimit(col.wipLimit!)} style={{ fontSize: '0.7rem' }}>⚠</span>
+                    <span title={m.kanbanWipLimit(col.wipLimit!)} style={{ fontSize: '0.7rem' }}><Glyph>⚠</Glyph></span>
                   )}
                 </div>
               </div>

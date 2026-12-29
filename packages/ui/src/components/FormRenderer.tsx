@@ -18,6 +18,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useState, useCallback, useEffect, useRef, Component, createContext, useContext } from 'react';
+import { useIsDark } from '../ThemeContext';
+import { Glyph } from './primitives/Glyph';
 import type { FormField, FormSection, FormStep, ValidationRule, DateRangeValue } from '@hari/core';
 import { VirtualFieldList, VIRTUALIZE_THRESHOLD } from './VirtualFieldList';
 import { VoiceMicButton } from './VoiceMicButton';
@@ -62,22 +64,8 @@ const FormThemeContext = createContext<FormTheme>({});
 
 // ── Dark mode ─────────────────────────────────────────────────────────────────
 
-function usePrefersDark(): boolean {
-  const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-    ? window.matchMedia('(prefers-color-scheme: dark)')
-    : null;
-  const [dark, setDark] = useState(mq?.matches ?? false);
-  useEffect(() => {
-    if (!mq) return;
-    const handler = (e: MediaQueryListEvent) => setDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
-  }, [mq]);
-  return dark;
-}
-
 function useFormPalette() {
-  const dark = usePrefersDark();
+  const dark = useIsDark();
   const t = useContext(FormThemeContext);
   return {
     dark,
@@ -501,7 +489,7 @@ export function FormRenderer({
           padding: '0.625rem 0.875rem',
           backgroundColor: p.dark ? '#1e3a5f' : '#eff6ff',
           border: `1px solid ${p.dark ? '#3b82f6' : '#93c5fd'}`,
-          borderRadius: '0.375rem',
+          borderRadius: 'var(--hari-radius-md)',
           fontSize: '0.8rem',
           color: p.dark ? '#93c5fd' : '#1d4ed8',
           display: 'flex',
@@ -518,7 +506,7 @@ export function FormRenderer({
               style={{
                 padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 600,
                 backgroundColor: p.accentColor, color: 'white',
-                border: 'none', borderRadius: '0.375rem', cursor: 'pointer',
+                border: 'none', borderRadius: 'var(--hari-radius-md)', cursor: 'pointer',
               }}
             >
               {m.draftRestore}
@@ -530,7 +518,7 @@ export function FormRenderer({
               style={{
                 padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 600,
                 backgroundColor: p.bgSubtle, color: p.textSecondary,
-                border: `1px solid ${p.borderStrong}`, borderRadius: '0.375rem', cursor: 'pointer',
+                border: `1px solid ${p.borderStrong}`, borderRadius: 'var(--hari-radius-md)', cursor: 'pointer',
               }}
             >
               {m.draftDiscard}
@@ -567,7 +555,7 @@ export function FormRenderer({
             padding: '0.625rem 0.875rem',
             backgroundColor: p.dark ? '#3b1114' : '#fef2f2',
             border: `1px solid ${p.dark ? '#ef4444' : '#fca5a5'}`,
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             fontSize: '0.8rem',
             color: p.dark ? '#fca5a5' : '#991b1b',
           }}>
@@ -582,7 +570,7 @@ export function FormRenderer({
             padding: '0.625rem 0.875rem',
             backgroundColor: p.dark ? '#3b2600' : '#fffbeb',
             border: `1px solid ${p.dark ? '#f59e0b' : '#fcd34d'}`,
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             fontSize: '0.8rem',
             color: p.dark ? '#fcd34d' : '#92400e',
           }}>
@@ -602,7 +590,7 @@ export function FormRenderer({
                   backgroundColor: p.bgSubtle,
                   color: p.textSecondary,
                   border: `1px solid ${p.borderStrong}`,
-                  borderRadius: '0.5rem',
+                  borderRadius: 'var(--hari-radius-md)',
                   fontSize: '0.875rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -621,7 +609,7 @@ export function FormRenderer({
                   backgroundColor: p.accentColor,
                   color: 'white',
                   border: 'none',
-                  borderRadius: '0.5rem',
+                  borderRadius: 'var(--hari-radius-md)',
                   fontSize: '0.875rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -639,7 +627,7 @@ export function FormRenderer({
                   backgroundColor: isSubmitting || rateLimitError ? p.textMuted : p.accentColor,
                   color: 'white',
                   border: 'none',
-                  borderRadius: '0.5rem',
+                  borderRadius: 'var(--hari-radius-md)',
                   fontSize: '0.875rem',
                   fontWeight: 600,
                   cursor: isSubmitting || rateLimitError ? 'not-allowed' : 'pointer',
@@ -661,7 +649,7 @@ export function FormRenderer({
               backgroundColor: isSubmitting || rateLimitError ? p.textMuted : p.accentColor,
               color: 'white',
               border: 'none',
-              borderRadius: '0.5rem',
+              borderRadius: 'var(--hari-radius-md)',
               fontSize: '0.875rem',
               fontWeight: 600,
               cursor: isSubmitting || rateLimitError ? 'not-allowed' : 'pointer',
@@ -714,7 +702,7 @@ function WizardStepIndicator({
                   fontSize: '0.75rem', fontWeight: 700,
                   transition: 'all 0.2s',
                 }}>
-                  {done ? '✓' : i + 1}
+                  {done ? <Glyph>✓</Glyph> : i + 1}
                 </div>
                 <div style={{
                   marginTop: '0.3rem',
@@ -772,7 +760,7 @@ class FieldErrorBoundary extends Component<
             padding: '0.5rem 0.75rem',
             backgroundColor: '#fef2f2',
             border: '1px solid #fca5a5',
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             fontSize: '0.72rem',
             color: '#991b1b',
           }}
@@ -893,7 +881,7 @@ function FormSectionRenderer({
                   fontWeight: 600,
                 }}
               >
-                {collapsed ? m.sectionExpand : m.sectionCollapse}
+                <Glyph>{collapsed ? m.sectionExpand : m.sectionCollapse}</Glyph>
               </button>
             )}
           </div>
@@ -1091,7 +1079,7 @@ function RichTextField({
               fontWeight: action === 'bold' ? 700 : action === 'italic' ? 400 : 600,
               fontStyle: action === 'italic' ? 'italic' : 'normal',
               border: `1px solid ${p.border}`,
-              borderRadius: '0.25rem',
+              borderRadius: 'var(--hari-radius-sm)',
               backgroundColor: p.bg,
               color: p.textSecondary,
               cursor: 'pointer',
@@ -1100,7 +1088,7 @@ function RichTextField({
             }}
             disabled={field.disabled}
           >
-            {RICH_TEXT_TOOLBAR_LABELS[action] ?? action}
+            <Glyph>{RICH_TEXT_TOOLBAR_LABELS[action] ?? action}</Glyph>
           </button>
         ))}
       </div>
@@ -1154,7 +1142,7 @@ function FieldRenderer({ field, value, error, isValidating, onChange, onBlur }: 
     padding: '0.5rem 0.75rem',
     fontSize: '0.875rem',
     border: `1px solid ${hasError ? '#ef4444' : p.borderStrong}`,
-    borderRadius: '0.375rem',
+    borderRadius: 'var(--hari-radius-md)',
     backgroundColor: field.disabled ? p.bgDisabled : p.bg,
     color: field.disabled ? p.textDisabled : p.textPrimary,
     outline: 'none',
@@ -1182,7 +1170,7 @@ function FieldRenderer({ field, value, error, isValidating, onChange, onBlur }: 
             color: '#f59e0b',
             fontWeight: 700,
             border: '1px solid #f59e0b',
-            borderRadius: '0.25rem',
+            borderRadius: 'var(--hari-radius-sm)',
             padding: '0.1rem 0.3rem',
           }}>
             SENSITIVE
@@ -1282,7 +1270,7 @@ function FileField({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.5rem' }}>
           {previews.map((p, i) => (
             <div key={i} style={{
-              border: '1px solid #e2e8f0', borderRadius: '0.375rem',
+              border: '1px solid #e2e8f0', borderRadius: 'var(--hari-radius-md)',
               overflow: 'hidden', fontSize: '0.7rem', color: '#64748b',
               maxWidth: '120px',
             }}>
@@ -1298,7 +1286,7 @@ function FileField({
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   backgroundColor: '#f8fafc', fontSize: '1.5rem',
                 }}>
-                  📄
+                  <Glyph>📄</Glyph>
                 </div>
               )}
               <div style={{ padding: '0.25rem 0.375rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -1320,7 +1308,7 @@ function FileField({
             gap: '0.3rem',
           }}
         >
-          ⚠ {sizeError}
+          <Glyph>⚠</Glyph> {sizeError}
         </div>
       )}
     </div>
@@ -1350,11 +1338,11 @@ function ColorField({
         disabled={field.disabled}
         style={{
           width: '2.5rem', height: '2.5rem',
-          border: '1px solid #cbd5e1', borderRadius: '0.375rem',
+          border: '1px solid #cbd5e1', borderRadius: 'var(--hari-radius-md)',
           padding: '0.125rem', cursor: field.disabled ? 'not-allowed' : 'pointer',
         }}
       />
-      <span style={{ fontSize: '0.8rem', color: '#475569', fontFamily: 'monospace' }}>{hex}</span>
+      <span style={{ fontSize: '0.8rem', color: 'var(--hari-text-secondary, #475569)', fontFamily: 'monospace' }}>{hex}</span>
       {field.swatches && field.swatches.length > 0 && (
         <div style={{ display: 'flex', gap: '0.375rem', flexWrap: 'wrap' }}>
           {field.swatches.map((swatch) => (
@@ -1367,7 +1355,7 @@ function ColorField({
                 width: '1.25rem', height: '1.25rem',
                 backgroundColor: swatch,
                 border: hex === swatch ? '2px solid #1e293b' : '2px solid transparent',
-                borderRadius: '0.25rem',
+                borderRadius: 'var(--hari-radius-sm)',
                 cursor: 'pointer',
                 padding: 0,
                 outline: hex === swatch ? '2px solid #4f46e5' : 'none',
@@ -1568,7 +1556,7 @@ function AutocompleteField({
             listStyle: 'none',
             backgroundColor: 'white',
             border: '1px solid #cbd5e1',
-            borderRadius: '0.375rem',
+            borderRadius: 'var(--hari-radius-md)',
             boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
             zIndex: 50,
             maxHeight: '200px',
@@ -1588,7 +1576,7 @@ function AutocompleteField({
                 fontSize: '0.85rem',
                 cursor: 'pointer',
                 backgroundColor: i === activeIdx ? '#eff6ff' : 'transparent',
-                color: '#1e293b',
+                color: 'var(--hari-text, #1e293b)',
               }}
             >
               {opt.label}
@@ -1740,7 +1728,7 @@ function renderFieldInput(
             disabled={field.disabled}
             style={{ width: '1rem', height: '1rem', accentColor: '#4f46e5' }}
           />
-          <span style={{ fontSize: '0.875rem', color: '#334155' }}>{field.label}</span>
+          <span style={{ fontSize: '0.875rem', color: 'var(--hari-text, #334155)' }}>{field.label}</span>
         </label>
       );
 
@@ -1766,7 +1754,7 @@ function renderFieldInput(
                 disabled={field.disabled || opt.disabled}
                 style={{ width: '1rem', height: '1rem', accentColor: '#4f46e5' }}
               />
-              <span style={{ fontSize: '0.875rem', color: '#334155' }}>{opt.label}</span>
+              <span style={{ fontSize: '0.875rem', color: 'var(--hari-text, #334155)' }}>{opt.label}</span>
             </label>
           ))}
         </div>
@@ -1848,7 +1836,7 @@ function renderFieldInput(
               <span style={{ fontSize: '0.7rem', color: '#64748b' }}>{field.minLabel}</span>
             )}
             {field.showValue && (
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--hari-text-secondary, #475569)' }}>
                 {value !== undefined ? Number(value) : field.min}
               </span>
             )}

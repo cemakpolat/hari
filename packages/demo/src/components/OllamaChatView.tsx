@@ -18,6 +18,7 @@ import {
   ChevronUp,
   Copy,
   Check,
+  BarChart3, Calendar, ClipboardList, FileText, History, Kanban, List, Network, Pencil, Plane, Thermometer, Workflow,
 } from 'lucide-react';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -410,17 +411,60 @@ IMPORTANT RULES:
 // ── Suggested prompt chips ──────────────────────────────────────────────────
 
 const SUGGESTION_CHIPS = [
-  { label: '📊 Dashboard', prompt: 'Show me a dashboard with CPU, memory, disk, and network metrics for our production servers' },
-  { label: '✈️ Flights', prompt: 'Find me flights from Berlin to Tokyo next week, show price comparison' },
-  { label: '📋 Sprint Board', prompt: 'Create a kanban board for our current sprint with tasks in backlog, in-progress, and done' },
-  { label: '📄 Report', prompt: 'Generate an incident post-mortem report for a database outage that happened yesterday' },
-  { label: '🌡️ Sensors', prompt: 'Show me all IoT sensor readings from the building, highlight any anomalies' },
-  { label: '📅 Calendar', prompt: 'Show me the team on-call schedule for this month' },
-  { label: '📝 Form', prompt: 'Create a deployment configuration form with service name, environment, replicas, and resource limits' },
-  { label: '🔀 Diagram', prompt: 'Draw a system architecture diagram showing microservices, databases, and message queues' },
-  { label: '🌳 Org Chart', prompt: 'Show the engineering organization tree with teams and managers' },
-  { label: '📈 Timeline', prompt: 'Show deployment history for the last week with status and rollback info' },
+  { icon: BarChart3, label: 'Dashboard', prompt: 'Show me a dashboard with CPU, memory, disk, and network metrics for our production servers' },
+  { icon: Plane, label: 'Flights', prompt: 'Find me flights from Berlin to Tokyo next week, show price comparison' },
+  { icon: Kanban, label: 'Sprint Board', prompt: 'Create a kanban board for our current sprint with tasks in backlog, in-progress, and done' },
+  { icon: FileText, label: 'Report', prompt: 'Generate an incident post-mortem report for a database outage that happened yesterday' },
+  { icon: Thermometer, label: 'Sensors', prompt: 'Show me all IoT sensor readings from the building, highlight any anomalies' },
+  { icon: Calendar, label: 'Calendar', prompt: 'Show me the team on-call schedule for this month' },
+  { icon: ClipboardList, label: 'Form', prompt: 'Create a deployment configuration form with service name, environment, replicas, and resource limits' },
+  { icon: Workflow, label: 'Diagram', prompt: 'Draw a system architecture diagram showing microservices, databases, and message queues' },
+  { icon: Network, label: 'Org Chart', prompt: 'Show the engineering organization tree with teams and managers' },
+  { icon: History, label: 'Timeline', prompt: 'Show deployment history for the last week with status and rollback info' },
 ];
+
+// ── Ollama ──────────────────────────────────────────────────────────────────
+
+interface OllamaModel { name: string; size: number }
+
+/**
+ * The model to start with: the largest one that also runs on a laptop.
+ * ponytail: size stands in for quality. The user can pick another in the settings.
+ */
+function pickModel(models: OllamaModel[]): string | undefined {
+  const chat = models.filter((m) => !/embed/i.test(m.name)).sort((a, b) => b.size - a.size);
+  return (chat.find((m) => m.size < 10e9) ?? chat[chat.length - 1])?.name;
+}
+
+/** One chat completion. Every call to the model goes through here. */
+async function askOllama(
+  url: string,
+  model: string,
+  messages: Array<{ role: string; content: string }>,
+  options: { temperature: number; num_predict: number },
+  format?: 'json',
+): Promise<string> {
+  const res = await fetch(`${url}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model,
+      messages,
+      stream: false,
+      // Reasoning models would spend num_predict on thinking and return no answer
+      think: false,
+      format,
+      // SYSTEM_PROMPT alone is about 6800 tokens. Ollama's default can be 4096, and it cuts silently.
+      options: { ...options, num_ctx: 16384 },
+    }),
+  });
+  if (!res.ok) {
+    const { error } = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(`Ollama: ${error ?? `HTTP ${res.status}`}`);
+  }
+  const data = (await res.json()) as { message?: { content?: string } };
+  return data.message?.content ?? '';
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // OllamaChatView Component
@@ -431,17 +475,18 @@ export function OllamaChatView() {
     {
       id: 'system-welcome',
       role: 'system',
-      content: 'Connected to HARI Agent. Ask me to generate any UI component — dashboards, forms, kanban boards, charts, documents, and more. I\'ll create interactive widgets right here in the chat!',
+      content: 'Ask me to generate any UI component — dashboards, forms, kanban boards, charts, documents, and more. I\'ll create interactive widgets right here in the chat!',
       timestamp: Date.now(),
     },
   ]);
   const [input, setInput] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
   const [ollamaUrl, setOllamaUrl] = useState('http://localhost:11434');
-  const [ollamaModel, setOllamaModel] = useState('qwen3-vl:8b');
+  const [ollamaModel, setOllamaModel] = useState('');
   const [devServiceUrl, setDevServiceUrl] = useState('http://localhost:3002');
   const [showSettings, setShowSettings] = useState(false);
   const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [connection, setConnection] = useState<'checking' | 'ok' | 'failed'>('checking');
   const [useCustomModel, setUseCustomModel] = useState(false);
   const [expandedIntents, setExpandedIntents] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -460,30 +505,24 @@ export function OllamaChatView() {
   useEffect(() => {
     let cancelled = false;
     async function fetchModels() {
+      setConnection('checking');
       try {
         const res = await fetch(`${ollamaUrl}/api/tags`);
-        if (!res.ok) return;
-        const data = await res.json() as { models?: Array<{ name: string }> };
-        const names = data.models?.map((m) => m.name) ?? [];
-        if (!cancelled) {
-          setAvailableModels(names);
-          if (names.length > 0) {
-            // If current model is in the list, switch to select mode
-            if (names.includes(ollamaModel)) {
-              setUseCustomModel(false);
-            } else {
-              // Current value not in list — keep it but stay in custom-text mode
-              setUseCustomModel(true);
-            }
-          }
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const { models = [] } = (await res.json()) as { models?: OllamaModel[] };
+        if (cancelled) return;
+        setConnection('ok');
+        setAvailableModels(models.map((m) => m.name));
+        setOllamaModel((current) => (models.some((m) => m.name === current) ? current : pickModel(models) ?? current));
+        setUseCustomModel(false);
       } catch {
-        if (!cancelled) setAvailableModels([]);
+        if (cancelled) return;
+        setConnection('failed');
+        setAvailableModels([]);
       }
     }
     void fetchModels();
     return () => { cancelled = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ollamaUrl]);
 
   // Build conversation history for context
@@ -1438,25 +1477,14 @@ export function OllamaChatView() {
   // More robust than regex matching for natural language variation.
   const classifyUserIntent = useCallback(async (userMessage: string): Promise<string> => {
     try {
-      const res = await fetch(`${ollamaUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: ollamaModel,
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a widget type classifier. Output ONLY one word from this list: diagram, comparison, document, kanban, calendar, timeline, tree, form, sensor_overview, diagnostic_overview. Choose the type that best matches the user\'s request.',
-            },
-            { role: 'user', content: userMessage },
-          ],
-          stream: false,
-          options: { temperature: 0.0, num_predict: 20 },
-        }),
-      });
-      if (!res.ok) return 'document';
-      const data = await res.json();
-      const response = ((data.message?.content ?? data.response) || 'document').trim().toLowerCase();
+      const answer = await askOllama(ollamaUrl, ollamaModel, [
+        {
+          role: 'system',
+          content: 'You are a widget type classifier. Output ONLY one word from this list: diagram, comparison, document, kanban, calendar, timeline, tree, form, sensor_overview, diagnostic_overview. Choose the type that best matches the user\'s request.',
+        },
+        { role: 'user', content: userMessage },
+      ], { temperature: 0.0, num_predict: 20 });
+      const response = answer.trim().toLowerCase();
       const KNOWN_TYPES = ['diagram', 'comparison', 'document', 'kanban', 'calendar', 'timeline', 'tree', 'form', 'sensor_overview', 'diagnostic_overview'];
       return KNOWN_TYPES.includes(response) ? response : 'document';
     } catch {
@@ -1559,22 +1587,10 @@ ${llmText.slice(0, 600)}
 OUTPUT ONLY THE JSON OBJECT:`;
 
     try {
-      const res = await fetch(`${ollamaUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: ollamaModel,
-          messages: [
-            { role: 'system', content: 'You are a JSON generator. Output only valid JSON. No text, no markdown, no explanation. Only the JSON object.' },
-            { role: 'user', content: SECOND_PASS_PROMPT },
-          ],
-          stream: false,
-          options: { temperature: 0.0, num_predict: 3000 },
-        }),
-      });
-      if (!res.ok) return { intent: null };
-      const data = await res.json();
-      const raw = ((data.message?.content ?? data.response) || '') as string;
+      const raw = await askOllama(ollamaUrl, ollamaModel, [
+        { role: 'system', content: 'You are a JSON generator. Output only valid JSON. No text, no markdown, no explanation. Only the JSON object.' },
+        { role: 'user', content: SECOND_PASS_PROMPT },
+      ], { temperature: 0.0, num_predict: 3000 }, 'json');
       // Wrap the raw JSON in the marker so parseResponse can handle it
       const { intent, intentError } = parseResponse(`---INTENT_JSON---\n${raw.trim()}`);
       return { intent: intent ?? null, intentError };
@@ -1711,26 +1727,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
         { role: 'user', content: userContent },
       ];
 
-      const response = await fetch(`${ollamaUrl}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: ollamaModel,
-          messages: chatMessages,
-          stream: false,
-          options: {
-            temperature: 0.3,
-            num_predict: 4096,
-          },
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Ollama returned ${response.status}: ${response.statusText}`);
-      }
-
-      const data = await response.json();
-      const rawResponse = (data.message?.content ?? data.response) || '';
+      const rawResponse = await askOllama(ollamaUrl, ollamaModel, chatMessages, { temperature: 0.3, num_predict: 4096 });
       const { text, intent, intentError, rawResponse: parsedRaw } = parseResponse(rawResponse);
 
       // If we pre-built the intent from real OS process data, use that instead of
@@ -1766,7 +1763,9 @@ OUTPUT ONLY THE JSON OBJECT:`;
                 // If we pre-built the process table, show it even when Ollama is down
                 content: prefabProcessIntent
                   ? `Showing live process data from this machine (Ollama unavailable: ${errMsg}).`
-                  : `Failed to reach Ollama: ${errMsg}. Make sure Ollama is running at ${ollamaUrl}`,
+                  : errMsg.startsWith('Ollama:')
+                    ? errMsg
+                    : `Cannot reach Ollama at ${ollamaUrl}. Is it running? (${errMsg})`,
                 intent: prefabProcessIntent ?? undefined,
                 isLoading: false,
               }
@@ -1829,7 +1828,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
       height: '100%',
       maxHeight: 'calc(100vh - 120px)',
       backgroundColor: 'var(--hari-bg)',
-      borderRadius: '12px',
+      borderRadius: 'var(--hari-radius-lg)',
       overflow: 'hidden',
       border: '1px solid var(--hari-border)',
     }}>
@@ -1844,7 +1843,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
-            width: 36, height: 36, borderRadius: '10px',
+            width: 36, height: 36, borderRadius: 'var(--hari-radius-lg)',
             background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
@@ -1855,23 +1854,26 @@ OUTPUT ONLY THE JSON OBJECT:`;
               HARI Agent Chat
             </h2>
             <p style={{ margin: 0, fontSize: '0.7rem', color: 'var(--hari-text-muted)' }}>
-              Powered by Ollama · {ollamaModel}
+              Powered by Ollama · {ollamaModel || 'no model'}
             </p>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <div style={{
             width: 8, height: 8, borderRadius: '50%',
-            backgroundColor: isStreaming ? '#f59e0b' : '#22c55e',
+            backgroundColor: isStreaming || connection === 'checking' ? '#f59e0b' : connection === 'ok' && ollamaModel ? '#22c55e' : '#ef4444',
           }} />
           <span style={{ fontSize: '0.7rem', color: 'var(--hari-text-secondary)' }}>
-            {isStreaming ? 'Generating...' : 'Ready'}
+            {isStreaming ? 'Generating...'
+              : connection === 'checking' ? 'Connecting...'
+              : connection === 'failed' ? 'Ollama not reachable'
+              : ollamaModel ? 'Ready' : 'No model installed'}
           </span>
           <button
             onClick={() => setShowSettings(!showSettings)}
             style={{
               background: 'none', border: 'none', cursor: 'pointer',
-              padding: '4px', borderRadius: '6px', display: 'flex',
+              padding: '4px', borderRadius: 'var(--hari-radius-md)', display: 'flex',
               color: 'var(--hari-text-secondary)',
             }}
             className="hover:bg-gray-100"
@@ -1898,7 +1900,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
               value={ollamaUrl}
               onChange={(e) => setOllamaUrl(e.target.value)}
               style={{
-                padding: '4px 8px', borderRadius: '6px',
+                padding: '4px 8px', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid var(--hari-border)', fontSize: '0.75rem',
                 width: '200px', fontFamily: 'monospace',
                 background: 'var(--hari-surface)', color: 'var(--hari-text)',
@@ -1912,7 +1914,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
               value={devServiceUrl}
               onChange={(e) => setDevServiceUrl(e.target.value)}
               style={{
-                padding: '4px 8px', borderRadius: '6px',
+                padding: '4px 8px', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid var(--hari-border)', fontSize: '0.75rem',
                 width: '200px', fontFamily: 'monospace',
                 background: 'var(--hari-surface)', color: 'var(--hari-text)',
@@ -1927,7 +1929,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
                   value={ollamaModel}
                   onChange={(e) => setOllamaModel(e.target.value)}
                   style={{
-                    padding: '4px 8px', borderRadius: '6px',
+                    padding: '4px 8px', borderRadius: 'var(--hari-radius-md)',
                     border: '1px solid var(--hari-border)', fontSize: '0.75rem',
                     width: '180px', fontFamily: 'monospace',
                     background: 'var(--hari-surface)', cursor: 'pointer', color: 'var(--hari-text)',
@@ -1941,11 +1943,11 @@ OUTPUT ONLY THE JSON OBJECT:`;
                   onClick={() => setUseCustomModel(true)}
                   title="Type a custom model name"
                   style={{
-                    padding: '4px 6px', borderRadius: '6px',
+                    padding: '4px 6px', borderRadius: 'var(--hari-radius-md)',
                     border: '1px solid var(--hari-border)', background: 'var(--hari-surface)',
                     fontSize: '0.7rem', cursor: 'pointer', color: 'var(--hari-text-secondary)',
                   }}
-                >✎</button>
+                ><Pencil size={12} aria-hidden /></button>
               </div>
             ) : (
               <div style={{ display: 'flex', gap: '4px' }}>
@@ -1955,7 +1957,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
                   onChange={(e) => setOllamaModel(e.target.value)}
                   placeholder="e.g. llama3.2:latest"
                   style={{
-                    padding: '4px 8px', borderRadius: '6px',
+                    padding: '4px 8px', borderRadius: 'var(--hari-radius-md)',
                     border: '1px solid var(--hari-border)', fontSize: '0.75rem',
                     width: '180px', fontFamily: 'monospace',
                     background: 'var(--hari-surface)', color: 'var(--hari-text)',
@@ -1971,11 +1973,11 @@ OUTPUT ONLY THE JSON OBJECT:`;
                     }}
                     title="Pick from available models"
                     style={{
-                      padding: '4px 6px', borderRadius: '6px',
+                      padding: '4px 6px', borderRadius: 'var(--hari-radius-md)',
                       border: '1px solid var(--hari-border)', background: 'var(--hari-surface)',
                       fontSize: '0.7rem', cursor: 'pointer', color: 'var(--hari-text-secondary)',
                     }}
-                  >☰</button>
+                  ><List size={12} aria-hidden /></button>
                 )}
               </div>
             )}
@@ -1990,7 +1992,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
               }]);
             }}
             style={{
-              padding: '4px 12px', borderRadius: '6px',
+              padding: '4px 12px', borderRadius: 'var(--hari-radius-md)',
               border: '1px solid var(--hari-border)', background: 'var(--hari-surface)',
               fontSize: '0.75rem', cursor: 'pointer', color: 'var(--hari-text-secondary)',
             }}
@@ -2037,6 +2039,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
               onClick={() => sendMessage(chip.prompt)}
               disabled={isStreaming}
               style={{
+                display: 'inline-flex', alignItems: 'center', gap: '6px',
                 padding: '6px 12px',
                 borderRadius: '18px',
                 border: '1px solid var(--hari-border)',
@@ -2058,7 +2061,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
                 e.currentTarget.style.color = 'var(--hari-text-secondary)';
               }}
             >
-              {chip.label}
+              <chip.icon size={14} aria-hidden /> {chip.label}
             </button>
           ))}
         </div>
@@ -2087,7 +2090,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
           style={{
             flex: 1,
             padding: '10px 14px',
-            borderRadius: '10px',
+            borderRadius: 'var(--hari-radius-lg)',
             border: '1px solid var(--hari-border)',
             fontSize: '0.85rem',
             resize: 'none',
@@ -2112,7 +2115,7 @@ OUTPUT ONLY THE JSON OBJECT:`;
           disabled={isStreaming || !input.trim()}
           style={{
             width: 42, height: 42,
-            borderRadius: '10px',
+            borderRadius: 'var(--hari-radius-lg)',
             border: 'none',
             background: isStreaming || !input.trim() ? '#e2e8f0' : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
             color: isStreaming || !input.trim() ? '#94a3b8' : '#fff',
@@ -2292,7 +2295,7 @@ function MarkdownText({ text, color = '#1e293b' }: { text: string; color?: strin
       if (m.index > last) parts.push(<span key={`t${key}-${idx++}`}>{raw.slice(last, m.index)}</span>);
       const tok = m[0];
       if (tok.startsWith('`')) {
-        parts.push(<code key={`c${key}-${idx++}`} style={{ fontFamily: 'monospace', fontSize: '0.82em', background: 'var(--hari-surface-alt)', color: 'var(--hari-text)', padding: '1px 4px', borderRadius: '3px' }}>{tok.slice(1, -1)}</code>);
+        parts.push(<code key={`c${key}-${idx++}`} style={{ fontFamily: 'monospace', fontSize: '0.82em', background: 'var(--hari-surface-alt)', color: 'var(--hari-text)', padding: '1px 4px', borderRadius: 'var(--hari-radius-sm)' }}>{tok.slice(1, -1)}</code>);
       } else if (tok.startsWith('**')) {
         parts.push(<strong key={`b${key}-${idx++}`}>{tok.slice(2, -2)}</strong>);
       } else if (tok.startsWith('*')) {
@@ -2323,7 +2326,7 @@ function MarkdownText({ text, color = '#1e293b' }: { text: string; color?: strin
         <pre key={key} style={{
           margin: '0.5rem 0', padding: '10px 12px',
           background: '#0f172a', color: '#e2e8f0',
-          borderRadius: '8px', fontSize: '0.78rem',
+          borderRadius: 'var(--hari-radius-md)', fontSize: '0.78rem',
           fontFamily: 'monospace', overflowX: 'auto',
           whiteSpace: 'pre', lineHeight: 1.55,
         }}>
@@ -2519,7 +2522,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
         flexDirection: isUser ? 'row-reverse' : 'row',
       }}>
         <div style={{
-          width: 28, height: 28, borderRadius: '8px',
+          width: 28, height: 28, borderRadius: 'var(--hari-radius-md)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           backgroundColor: isUser ? '#e0e7ff' : '#f3e8ff',
           color: isUser ? '#4338ca' : '#7c3aed',
@@ -2544,7 +2547,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
         {message.isLoading ? (
           <div style={{
             padding: '12px 16px',
-            borderRadius: '12px',
+            borderRadius: 'var(--hari-radius-lg)',
             backgroundColor: 'var(--hari-surface)',
             border: '1px solid var(--hari-border)',
             display: 'flex',
@@ -2580,7 +2583,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
               <div style={{
                 marginTop: '8px',
                 padding: '8px 12px',
-                borderRadius: '8px',
+                borderRadius: 'var(--hari-radius-md)',
                 backgroundColor: '#fef2f2',
                 border: '1px solid #fecaca',
                 fontSize: '0.73rem',
@@ -2600,7 +2603,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
                       fontSize: '0.6rem', fontFamily: 'monospace',
                       color: '#7f1d1d', whiteSpace: 'pre-wrap', wordBreak: 'break-all',
                       maxHeight: '180px', overflowY: 'auto',
-                      background: '#fff5f5', borderRadius: '4px', padding: '6px',
+                      background: '#fff5f5', borderRadius: 'var(--hari-radius-sm)', padding: '6px',
                     }}>
                       {message.rawResponse}
                     </pre>
@@ -2614,7 +2617,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
               <div style={{ marginTop: '10px' }}>
                 {/* Widget container */}
                 <div style={{
-                  borderRadius: '10px',
+                  borderRadius: 'var(--hari-radius-lg)',
                   border: '1px solid #c7d2fe',
                   backgroundColor: 'var(--hari-surface)',
                   overflow: 'hidden',
@@ -2633,7 +2636,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
                       </span>
                       <span style={{
                         fontSize: '0.62rem', color: '#818cf8',
-                        backgroundColor: '#e0e7ff', padding: '1px 6px', borderRadius: '4px',
+                        backgroundColor: '#e0e7ff', padding: '1px 6px', borderRadius: 'var(--hari-radius-sm)',
                       }}>
                         {(compiled.confidence * 100).toFixed(0)}% confidence
                       </span>
@@ -2698,7 +2701,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
               <div style={{
                 marginTop: '8px',
                 padding: '8px 12px',
-                borderRadius: '8px',
+                borderRadius: 'var(--hari-radius-md)',
                 backgroundColor: '#fffbeb',
                 border: '1px solid #fde68a',
                 fontSize: '0.73rem',
@@ -2719,7 +2722,7 @@ function MessageBubble({ message, isExpanded, isCopied, onToggleExpand, onCopyIn
                     margin: '6px 0 0', fontSize: '0.6rem', fontFamily: 'monospace',
                     color: '#78350f', whiteSpace: 'pre-wrap',
                     maxHeight: '160px', overflowY: 'auto',
-                    background: '#fef9c3', borderRadius: '4px', padding: '6px',
+                    background: '#fef9c3', borderRadius: 'var(--hari-radius-sm)', padding: '6px',
                   }}>
                     {JSON.stringify(message.intent, null, 2)}
                   </pre>

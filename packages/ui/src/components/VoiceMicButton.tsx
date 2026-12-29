@@ -14,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useRef } from 'react';
+import { Glyph } from './primitives/Glyph';
 import { useVoiceInput, type UseVoiceInputOptions } from '../hooks/useVoiceInput';
 
 export interface VoiceMicButtonProps
@@ -89,7 +90,7 @@ export function VoiceMicButton({
           style={{ fontSize: sz.icon, opacity: 0.4 }}
           aria-hidden
         >
-          🎤
+          <Glyph>🎤</Glyph>
         </span>
         <span>Voice input unavailable</span>
       </div>
@@ -154,7 +155,7 @@ export function VoiceMicButton({
             animation: isListening ? 'hari-mic-pulse 1.5s ease-in-out infinite' : 'none',
           }}
         >
-          {isProcessing ? '⏳' : isBusy ? '⏹' : '🎤'}
+          <Glyph>{isProcessing ? '⏳' : isBusy ? '⏹' : '🎤'}</Glyph>
         </button>
 
         {/* Status text */}
@@ -165,7 +166,7 @@ export function VoiceMicButton({
               aria-live="polite"
               style={{ fontSize: sz.font, color: '#dc2626', fontWeight: 600 }}
             >
-              ● Recording…
+              <Glyph>●</Glyph> Recording…
             </span>
           )}
           {isProcessing && (
@@ -175,7 +176,7 @@ export function VoiceMicButton({
           )}
           {!isBusy && !isError && voice.finalTranscript && (
             <span style={{ fontSize: sz.font, color: '#16a34a', fontWeight: 500 }}>
-              ✓ Captured
+              <Glyph>✓</Glyph> Captured
               {voice.confidence !== null && (
                 <span style={{ color: '#6b7280', fontWeight: 400 }}>
                   {' '}({Math.round(voice.confidence * 100)}% confidence)
@@ -216,7 +217,7 @@ export function VoiceMicButton({
               fontSize: '0.65rem',
               padding: '0.2rem 0.5rem',
               border: '1px solid #e2e8f0',
-              borderRadius: '0.25rem',
+              borderRadius: 'var(--hari-radius-sm)',
               backgroundColor: 'white',
               color: '#64748b',
               cursor: 'pointer',
@@ -237,7 +238,7 @@ export function VoiceMicButton({
             color: '#dc2626',
             backgroundColor: '#fef2f2',
             border: '1px solid #fca5a5',
-            borderRadius: '0.25rem',
+            borderRadius: 'var(--hari-radius-sm)',
             padding: '0.25rem 0.5rem',
           }}
         >

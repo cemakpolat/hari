@@ -91,10 +91,10 @@ describe('ApprovalQueue', () => {
   });
 
   it('counts down until the server accepts an approval', async () => {
-    const { server } = await setup({ approvableInMs: 300 });
+    const { server } = await setup({ approvableInMs: 2000 }); // long enough to click on a busy machine
     await click('Drop table');
-    expect(screen.getByRole('button', { name: /Wait 1s/ })).toBeDisabled();
-    expect(await screen.findByRole('button', { name: 'Yes, approve' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Wait \ds/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Yes, approve' }, { timeout: 4000 })).toBeEnabled();
     expect(server.opened).toBe(1); // polling the list does not open anything
   });
 

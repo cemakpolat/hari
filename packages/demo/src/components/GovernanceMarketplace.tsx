@@ -42,27 +42,27 @@ type CategoryBadgeColor = {
 };
 
 const CATEGORY_COLORS: Record<string, CategoryBadgeColor> = {
-  deployment:       { bg: '#dbeafe', fg: '#1d4ed8' },
-  security:         { bg: '#fce7f3', fg: '#be185d' },
-  finance:          { bg: '#dcfce7', fg: '#15803d' },
-  'incident-response': { bg: '#fee2e2', fg: '#b91c1c' },
-  compliance:       { bg: '#f3e8ff', fg: '#7c3aed' },
-  legal:            { bg: '#fef3c7', fg: '#92400e' },
-  hr:               { bg: '#e0f2fe', fg: '#0369a1' },
-  devops:           { bg: '#f1f5f9', fg: '#475569' },
-  iot:              { bg: '#fefce8', fg: '#854d0e' },
-  general:          { bg: '#f0fdf4', fg: '#166534' },
+  deployment:       { bg: 'light-dark(#dbeafe, var(--hari-info-subtle))', fg: 'light-dark(#1d4ed8, var(--hari-info-text))' },
+  security:         { bg: 'light-dark(#fce7f3, #500724)', fg: 'light-dark(#be185d, #f9a8d4)' },
+  finance:          { bg: 'light-dark(#dcfce7, var(--hari-success-subtle))', fg: 'light-dark(#15803d, var(--hari-success-text))' },
+  'incident-response': { bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))', fg: 'light-dark(#b91c1c, var(--hari-danger-text))' },
+  compliance:       { bg: 'light-dark(#f3e8ff, #2e1065)', fg: 'light-dark(#7c3aed, #c4b5fd)' },
+  legal:            { bg: 'light-dark(#fef3c7, var(--hari-warning-subtle))', fg: 'light-dark(#92400e, var(--hari-warning-text))' },
+  hr:               { bg: 'light-dark(#e0f2fe, var(--hari-info-subtle))', fg: 'light-dark(#0369a1, var(--hari-info-text))' },
+  devops:           { bg: 'light-dark(#f1f5f9, var(--hari-surface-alt))', fg: 'light-dark(#475569, var(--hari-text-secondary))' },
+  iot:              { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', fg: 'light-dark(#854d0e, var(--hari-warning-text))' },
+  general:          { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', fg: 'light-dark(#166534, var(--hari-success-text))' },
 };
 
 const CRITICALITY_COLORS: Record<string, { bg: string; fg: string }> = {
-  low:      { bg: '#f0fdf4', fg: '#166534' },
-  medium:   { bg: '#fefce8', fg: '#854d0e' },
-  high:     { bg: '#fff7ed', fg: '#9a3412' },
-  critical: { bg: '#fef2f2', fg: '#991b1b' },
+  low:      { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', fg: 'light-dark(#166534, var(--hari-success-text))' },
+  medium:   { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', fg: 'light-dark(#854d0e, var(--hari-warning-text))' },
+  high:     { bg: 'light-dark(#fff7ed, var(--hari-warning-subtle))', fg: 'light-dark(#9a3412, var(--hari-warning-text))' },
+  critical: { bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', fg: 'light-dark(#991b1b, var(--hari-danger-text))' },
 };
 
 function CategoryBadge({ category }: { category: string }) {
-  const colors = CATEGORY_COLORS[category] ?? { bg: '#f1f5f9', fg: '#475569' };
+  const colors = CATEGORY_COLORS[category] ?? { bg: 'light-dark(#f1f5f9, var(--hari-surface-alt))', fg: 'light-dark(#475569, var(--hari-text-secondary))' };
   return (
     <span style={{
       padding: '0.15rem 0.5rem',
@@ -93,7 +93,7 @@ function CopyButton({ text, label }: { text: string; label?: string }) {
       title={`Copy ${label ?? 'ID'}`}
       style={{
         border: 'none', background: 'none', cursor: 'pointer',
-        color: copied ? '#15803d' : '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.25rem',
+        color: copied ? 'light-dark(#15803d, var(--hari-success-text))' : 'light-dark(#94a3b8, var(--hari-text-muted))', display: 'flex', alignItems: 'center', gap: '0.25rem',
         fontSize: '0.7rem', padding: '0.1rem 0.3rem',
       }}
     >
@@ -117,7 +117,7 @@ function PatternCard({
   return (
     <div style={{
       border: '1px solid var(--hari-border)',
-      borderRadius: '0.75rem',
+      borderRadius: 'var(--hari-radius-lg)',
       backgroundColor: 'var(--hari-surface)',
       overflow: 'hidden',
       boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
@@ -127,7 +127,7 @@ function PatternCard({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-              <Layers size={14} color="#6d28d9" />
+              <Layers size={14} color="light-dark(#6d28d9, #c4b5fd)" />
               <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--hari-text)' }}>{pattern.name}</span>
               <CategoryBadge category={pattern.category} />
             </div>
@@ -140,8 +140,8 @@ function PatternCard({
               onClick={() => onImport(pattern)}
               style={{
                 padding: '0.375rem 0.75rem',
-                borderRadius: '0.5rem',
-                border: '1px solid #6d28d9',
+                borderRadius: 'var(--hari-radius-md)',
+                border: '1px solid light-dark(#6d28d9, #c4b5fd)',
                 backgroundColor: '#6d28d9',
                 color: '#fff',
                 cursor: 'pointer',
@@ -158,7 +158,7 @@ function PatternCard({
               onClick={() => setExpanded(!expanded)}
               style={{
                 padding: '0.375rem',
-                borderRadius: '0.5rem',
+                borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid var(--hari-border)',
                 backgroundColor: 'var(--hari-surface-alt)',
                 cursor: 'pointer',
@@ -175,7 +175,7 @@ function PatternCard({
         <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.625rem', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '0.67rem', color: 'var(--hari-text-muted)' }}>
             <Shield size={10} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
-            hierarchy: <code style={{ color: '#6d28d9' }}>{pattern.authorityHierarchyId}</code>
+            hierarchy: <code style={{ color: 'light-dark(#6d28d9, #c4b5fd)' }}>{pattern.authorityHierarchyId}</code>
           </span>
           <span style={{ fontSize: '0.67rem', color: 'var(--hari-text-muted)' }}>
             <CheckSquare size={10} style={{ verticalAlign: 'middle', marginRight: '2px' }} />
@@ -245,15 +245,15 @@ function PatternCard({
                     alignItems: 'center',
                     gap: '0.5rem',
                     padding: '0.25rem 0.5rem',
-                    borderRadius: '0.375rem',
-                    backgroundColor: ref.required ? '#fef2f2' : 'var(--hari-surface-alt)',
+                    borderRadius: 'var(--hari-radius-md)',
+                    backgroundColor: ref.required ? 'light-dark(#fef2f2, var(--hari-danger-subtle))' : 'var(--hari-surface-alt)',
                     fontSize: '0.75rem',
                     color: 'var(--hari-text-secondary)',
                   }}>
-                    <CheckSquare size={11} color={ref.required ? '#dc2626' : '#94a3b8'} />
+                    <CheckSquare size={11} color={ref.required ? 'light-dark(#dc2626, var(--hari-danger-text))' : 'light-dark(#94a3b8, var(--hari-text-muted))'} />
                     <span style={{ flex: 1 }}>{tmpl?.name ?? ref.templateId}</span>
                     {ref.required && (
-                      <span style={{ fontSize: '0.6rem', color: '#dc2626', fontWeight: 700 }}>required</span>
+                      <span style={{ fontSize: '0.6rem', color: 'light-dark(#dc2626, var(--hari-danger-text))', fontWeight: 700 }}>required</span>
                     )}
                   </div>
                 );
@@ -285,15 +285,15 @@ function HierarchyCard({
   const [expanded, setExpanded] = React.useState(false);
 
   const modeColors: Record<string, { bg: string; fg: string }> = {
-    observe:   { bg: '#eff6ff', fg: '#1d4ed8' },
-    intervene: { bg: '#fef9c3', fg: '#854d0e' },
-    approve:   { bg: '#fefce8', fg: '#92400e' },
-    override:  { bg: '#fef2f2', fg: '#991b1b' },
+    observe:   { bg: 'light-dark(#eff6ff, var(--hari-info-subtle))', fg: 'light-dark(#1d4ed8, var(--hari-info-text))' },
+    intervene: { bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))', fg: 'light-dark(#854d0e, var(--hari-warning-text))' },
+    approve:   { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', fg: 'light-dark(#92400e, var(--hari-warning-text))' },
+    override:  { bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', fg: 'light-dark(#991b1b, var(--hari-danger-text))' },
   };
 
   return (
     <div style={{
-      border: '1px solid var(--hari-border)', borderRadius: '0.75rem',
+      border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)',
       backgroundColor: 'var(--hari-surface)', overflow: 'hidden',
       boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
     }}>
@@ -313,7 +313,7 @@ function HierarchyCard({
             <button
               onClick={() => onImport(hierarchy)}
               style={{
-                padding: '0.375rem 0.75rem', borderRadius: '0.5rem',
+                padding: '0.375rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid #2563eb', backgroundColor: '#2563eb',
                 color: '#fff', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 600,
                 display: 'flex', alignItems: 'center', gap: '0.25rem',
@@ -324,7 +324,7 @@ function HierarchyCard({
             <button
               onClick={() => setExpanded(!expanded)}
               style={{
-                padding: '0.375rem', borderRadius: '0.5rem',
+                padding: '0.375rem', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface-alt)',
                 cursor: 'pointer', color: 'var(--hari-text-secondary)', display: 'flex', alignItems: 'center',
               }}
@@ -337,17 +337,17 @@ function HierarchyCard({
         {/* Miniature escalation chain */}
         <div style={{ display: 'flex', gap: '0.25rem', marginTop: '0.75rem', alignItems: 'center' }}>
           {hierarchy.levels.map((level, i) => {
-            const colors = modeColors[level.mode] ?? { bg: '#f1f5f9', fg: '#475569' };
+            const colors = modeColors[level.mode] ?? { bg: 'light-dark(#f1f5f9, var(--hari-surface-alt))', fg: 'light-dark(#475569, var(--hari-text-secondary))' };
             return (
               <React.Fragment key={level.mode}>
                 <span style={{
-                  padding: '0.2rem 0.5rem', borderRadius: '0.375rem', fontSize: '0.67rem', fontWeight: 700,
+                  padding: '0.2rem 0.5rem', borderRadius: 'var(--hari-radius-md)', fontSize: '0.67rem', fontWeight: 700,
                   backgroundColor: colors.bg, color: colors.fg,
                 }}>
                   {level.label}
                 </span>
                 {i < hierarchy.levels.length - 1 && (
-                  <ChevronRight size={12} color="#cbd5e1" />
+                  <ChevronRight size={12} color="light-dark(#cbd5e1, var(--hari-border))" />
                 )}
               </React.Fragment>
             );
@@ -362,31 +362,31 @@ function HierarchyCard({
           padding: '0.875rem 1.25rem',
         }}>
           {hierarchy.rationale && (
-            <div style={{ marginBottom: '0.75rem', padding: '0.5rem 0.75rem', backgroundColor: '#eff6ff', borderRadius: '0.375rem', borderLeft: '3px solid #3b82f6' }}>
-              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#1d4ed8', marginBottom: '0.25rem' }}>Design Rationale</div>
+            <div style={{ marginBottom: '0.75rem', padding: '0.5rem 0.75rem', backgroundColor: 'light-dark(#eff6ff, var(--hari-info-subtle))', borderRadius: 'var(--hari-radius-md)', borderLeft: '3px solid #3b82f6' }}>
+              <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'light-dark(#1d4ed8, var(--hari-info-text))', marginBottom: '0.25rem' }}>Design Rationale</div>
               <p style={{ fontSize: '0.75rem', color: 'var(--hari-text-secondary)', margin: 0, lineHeight: 1.5 }}>{hierarchy.rationale}</p>
             </div>
           )}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
             {hierarchy.levels.map((level) => {
-              const colors = modeColors[level.mode] ?? { bg: '#f1f5f9', fg: '#475569' };
+              const colors = modeColors[level.mode] ?? { bg: 'light-dark(#f1f5f9, var(--hari-surface-alt))', fg: 'light-dark(#475569, var(--hari-text-secondary))' };
               return (
                 <div key={level.mode} style={{
-                  padding: '0.625rem 0.875rem', borderRadius: '0.5rem',
+                  padding: '0.625rem 0.875rem', borderRadius: 'var(--hari-radius-md)',
                   border: `1px solid ${colors.bg}`, backgroundColor: colors.bg,
                 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
                     <span style={{ fontWeight: 700, fontSize: '0.8rem', color: colors.fg }}>{level.label}</span>
-                    <code style={{ fontSize: '0.65rem', color: 'var(--hari-text-muted)', backgroundColor: '#ffffff80', padding: '0.1rem 0.3rem', borderRadius: '0.25rem' }}>
+                    <code style={{ fontSize: '0.65rem', color: 'var(--hari-text-muted)', backgroundColor: '#ffffff80', padding: '0.1rem 0.3rem', borderRadius: 'var(--hari-radius-sm)' }}>
                       {level.mode}
                     </code>
                     {level.requiresDualAuthorisation && (
-                      <span style={{ fontSize: '0.6rem', color: '#dc2626', fontWeight: 700, backgroundColor: '#fee2e2', padding: '0.1rem 0.35rem', borderRadius: '999px' }}>
+                      <span style={{ fontSize: '0.6rem', color: 'light-dark(#dc2626, var(--hari-danger-text))', fontWeight: 700, backgroundColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))', padding: '0.1rem 0.35rem', borderRadius: '999px' }}>
                         dual-auth
                       </span>
                     )}
                     {level.requiresJustification && (
-                      <span style={{ fontSize: '0.6rem', color: '#92400e', fontWeight: 700, backgroundColor: '#fef3c7', padding: '0.1rem 0.35rem', borderRadius: '999px' }}>
+                      <span style={{ fontSize: '0.6rem', color: 'light-dark(#92400e, var(--hari-warning-text))', fontWeight: 700, backgroundColor: 'light-dark(#fef3c7, var(--hari-warning-subtle))', padding: '0.1rem 0.35rem', borderRadius: '999px' }}>
                         justification req.
                       </span>
                     )}
@@ -437,7 +437,7 @@ function TemplateCard({
 
   return (
     <div style={{
-      border: '1px solid var(--hari-border)', borderRadius: '0.75rem',
+      border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-lg)',
       backgroundColor: 'var(--hari-surface)', overflow: 'hidden',
       boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
     }}>
@@ -463,7 +463,7 @@ function TemplateCard({
             <button
               onClick={() => onImport(template)}
               style={{
-                padding: '0.375rem 0.75rem', borderRadius: '0.5rem',
+                padding: '0.375rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid #059669', backgroundColor: '#059669',
                 color: '#fff', cursor: 'pointer', fontSize: '0.72rem', fontWeight: 600,
                 display: 'flex', alignItems: 'center', gap: '0.25rem',
@@ -474,7 +474,7 @@ function TemplateCard({
             <button
               onClick={() => setExpanded(!expanded)}
               style={{
-                padding: '0.375rem', borderRadius: '0.5rem',
+                padding: '0.375rem', borderRadius: 'var(--hari-radius-md)',
                 border: '1px solid var(--hari-border)', backgroundColor: 'var(--hari-surface-alt)',
                 cursor: 'pointer', color: 'var(--hari-text-secondary)', display: 'flex', alignItems: 'center',
               }}
@@ -511,7 +511,7 @@ function TemplateCard({
             </div>
             <div style={{
               fontFamily: 'monospace', fontSize: '0.75rem', color: 'var(--hari-text)',
-              backgroundColor: 'var(--hari-surface-alt)', padding: '0.5rem 0.75rem', borderRadius: '0.5rem',
+              backgroundColor: 'var(--hari-surface-alt)', padding: '0.5rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
               border: '1px solid var(--hari-border)', lineHeight: 1.6,
             }}>
               {template.template.description}
@@ -662,16 +662,16 @@ export function GovernanceMarketplacePanel({
   }, []);
 
   return (
-    <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', maxWidth: '900px', margin: '0 auto' }}>
+    <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '1.5rem 1rem' }}>
       {/* Header */}
       <div style={{ marginBottom: '1.5rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-          <Store size={20} color="#6d28d9" />
+          <Store size={20} color="light-dark(#6d28d9, #c4b5fd)" />
           <h2 style={{ margin: 0, fontSize: '1.125rem', fontWeight: 800, color: 'var(--hari-text)' }}>
             Governance Marketplace
           </h2>
           <span style={{
-            fontSize: '0.67rem', fontWeight: 700, backgroundColor: '#f3e8ff', color: '#7c3aed',
+            fontSize: '0.67rem', fontWeight: 700, backgroundColor: 'light-dark(#f3e8ff, #2e1065)', color: 'light-dark(#7c3aed, #c4b5fd)',
             padding: '0.15rem 0.5rem', borderRadius: '999px',
           }}>
             Phase 8.1
@@ -685,11 +685,11 @@ export function GovernanceMarketplacePanel({
         {/* Stats bar */}
         <div style={{ display: 'flex', gap: '1.5rem', marginTop: '0.75rem' }}>
           {[
-            { label: 'Patterns', value: stats.patterns, color: '#6d28d9' },
+            { label: 'Patterns', value: stats.patterns, color: 'light-dark(#6d28d9, #c4b5fd)' },
             { label: 'Hierarchies', value: stats.hierarchies, color: '#2563eb' },
             { label: 'Templates', value: stats.templates, color: '#059669' },
             { label: 'Total Items', value: stats.total, color: 'var(--hari-text)' },
-            { label: 'Applied', value: importedItems.length, color: '#dc2626' },
+            { label: 'Applied', value: importedItems.length, color: 'light-dark(#dc2626, var(--hari-danger-text))' },
           ].map(({ label, value, color }) => (
             <div key={label}>
               <div style={{ fontSize: '1.25rem', fontWeight: 800, color }}>{value}</div>
@@ -705,7 +705,7 @@ export function GovernanceMarketplacePanel({
           position: 'fixed', top: '1rem', right: '1rem', zIndex: 1000,
           padding: '0.625rem 1rem',
           backgroundColor: '#1e293b', color: '#fff',
-          borderRadius: '0.5rem', fontSize: '0.8rem', fontWeight: 600,
+          borderRadius: 'var(--hari-radius-md)', fontSize: '0.8rem', fontWeight: 600,
           display: 'flex', alignItems: 'center', gap: '0.375rem',
           boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
           animation: 'fadeIn 0.2s ease',
@@ -716,8 +716,8 @@ export function GovernanceMarketplacePanel({
 
       {/* Search + Filter bar */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem', alignItems: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, border: '1px solid var(--hari-border)', borderRadius: '0.5rem', padding: '0.375rem 0.75rem', backgroundColor: 'var(--hari-surface)' }}>
-          <Search size={14} color="#94a3b8" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', padding: '0.375rem 0.75rem', backgroundColor: 'var(--hari-surface)' }}>
+          <Search size={14} color="light-dark(#94a3b8, var(--hari-text-muted))" />
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -725,8 +725,8 @@ export function GovernanceMarketplacePanel({
             style={{ border: 'none', outline: 'none', flex: 1, fontSize: '0.8rem', color: 'var(--hari-text)', backgroundColor: 'transparent' }}
           />
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', border: '1px solid var(--hari-border)', borderRadius: '0.5rem', padding: '0.375rem 0.625rem', backgroundColor: 'var(--hari-surface)' }}>
-          <Filter size={13} color="#94a3b8" />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', border: '1px solid var(--hari-border)', borderRadius: 'var(--hari-radius-md)', padding: '0.375rem 0.625rem', backgroundColor: 'var(--hari-surface)' }}>
+          <Filter size={13} color="light-dark(#94a3b8, var(--hari-text-muted))" />
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
@@ -751,8 +751,8 @@ export function GovernanceMarketplacePanel({
               border: 'none', background: 'none',
               cursor: 'pointer', fontSize: '0.8rem',
               fontWeight: activeTab === tab.id ? 700 : 500,
-              color: activeTab === tab.id ? '#6d28d9' : '#64748b',
-              borderBottom: activeTab === tab.id ? '2px solid #6d28d9' : '2px solid transparent',
+              color: activeTab === tab.id ? 'light-dark(#6d28d9, #c4b5fd)' : 'light-dark(#64748b, var(--hari-text-secondary))',
+              borderBottom: activeTab === tab.id ? '2px solid light-dark(#6d28d9, #c4b5fd)' : '2px solid transparent',
               display: 'flex', alignItems: 'center', gap: '0.375rem',
               marginBottom: '-1px',
             }}
@@ -761,8 +761,8 @@ export function GovernanceMarketplacePanel({
             {tab.label}
             <span style={{
               padding: '0.1rem 0.4rem', borderRadius: '999px', fontSize: '0.6rem', fontWeight: 700,
-              backgroundColor: activeTab === tab.id ? '#f3e8ff' : '#f1f5f9',
-              color: activeTab === tab.id ? '#6d28d9' : '#94a3b8',
+              backgroundColor: activeTab === tab.id ? 'light-dark(#f3e8ff, #2e1065)' : 'light-dark(#f1f5f9, var(--hari-surface-alt))',
+              color: activeTab === tab.id ? 'light-dark(#6d28d9, #c4b5fd)' : 'light-dark(#94a3b8, var(--hari-text-muted))',
             }}>
               {tab.count}
             </span>
@@ -773,9 +773,9 @@ export function GovernanceMarketplacePanel({
       {/* Info banner */}
       <div style={{
         display: 'flex', alignItems: 'flex-start', gap: '0.5rem',
-        padding: '0.5rem 0.75rem', borderRadius: '0.375rem',
-        backgroundColor: '#f0f9ff', border: '1px solid #bae6fd',
-        marginBottom: '1rem', fontSize: '0.75rem', color: '#0369a1',
+        padding: '0.5rem 0.75rem', borderRadius: 'var(--hari-radius-md)',
+        backgroundColor: 'light-dark(#f0f9ff, var(--hari-info-subtle))', border: '1px solid light-dark(#bae6fd, #075985)',
+        marginBottom: '1rem', fontSize: '0.75rem', color: 'light-dark(#0369a1, var(--hari-info-text))',
       }}>
         <Info size={13} style={{ marginTop: '1px', flexShrink: 0 }} />
         <span>
@@ -813,7 +813,7 @@ export function GovernanceMarketplacePanel({
       {/* Footer */}
       <div style={{
         marginTop: '2rem', padding: '0.75rem 1rem',
-        backgroundColor: 'var(--hari-surface-alt)', borderRadius: '0.5rem',
+        backgroundColor: 'var(--hari-surface-alt)', borderRadius: 'var(--hari-radius-md)',
         border: '1px solid var(--hari-border)', fontSize: '0.72rem', color: 'var(--hari-text-muted)',
         display: 'flex', justifyContent: 'space-between', alignItems: 'center',
       }}>

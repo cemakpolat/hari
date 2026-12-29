@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Glyph } from './primitives/Glyph';
 import { CalendarDataSchema, type CalendarEvent } from '@hari/core';
 import { useTheme } from '../ThemeContext';
 import { useMessages } from '../i18n';
@@ -53,8 +54,9 @@ function parseDate(iso: string): Date {
   return new Date(iso);
 }
 
+/** Local calendar day as YYYY-MM-DD. toISOString() would give the UTC day, which is off by one elsewhere. */
 function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
 function addDays(d: Date, n: number): Date {
@@ -179,7 +181,7 @@ function MonthGrid({ events, focus, weekStartsOn, executiveCap, palette, onNavig
       </div>
 
       {/* Day-of-week headers */}
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '2px' }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px', marginBottom: '2px' }}>
         {headers.map((h) => (
           <div key={h} role="columnheader" style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 600, color: theme.colors.textSecondary, padding: '0.25rem 0' }}>
             {h}
@@ -189,7 +191,7 @@ function MonthGrid({ events, focus, weekStartsOn, executiveCap, palette, onNavig
 
       {/* Calendar grid */}
       {weeks.map((week, wi) => (
-        <div key={wi} role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '2px' }}>
+        <div key={wi} role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px', marginBottom: '2px' }}>
           {week.map((day) => {
             const dayEvents = eventsForDay(events, day);
             const shown = dayEvents.slice(0, executiveCap);
@@ -275,7 +277,7 @@ function WeekView({ events, focus, weekStartsOn, palette, onNavigate, onExplain 
       </div>
 
       {/* Day columns */}
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '0.375rem' }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.375rem' }}>
         {days.map((day) => {
           const ds = isoDate(day);
           const isToday = ds === today;
@@ -312,7 +314,7 @@ function WeekView({ events, focus, weekStartsOn, palette, onNavigate, onExplain 
                     style={{
                       background: color + '18',
                       borderLeft: `3px solid ${color}`,
-                      borderRadius: '3px',
+                      borderRadius: 'var(--hari-radius-sm)',
                       padding: '0.2rem 0.35rem',
                       marginBottom: '0.25rem',
                       cursor: ev.explainElementId ? 'pointer' : 'default',
@@ -432,7 +434,7 @@ function AgendaView({ events, focus, palette, onNavigate, onExplain }: AgendaVie
                   {/* Time column */}
                   <div style={{ minWidth: '5.5rem', fontSize: '0.75rem', color: theme.colors.textSecondary, flexShrink: 0 }}>
                     {ev.allDay
-                      ? <span style={{ background: color + '22', color, borderRadius: '3px', padding: '1px 5px', fontSize: '0.65rem', fontWeight: 600 }}>{m.calAllDay}</span>
+                      ? <span style={{ background: color + '22', color, borderRadius: 'var(--hari-radius-sm)', padding: '1px 5px', fontSize: '0.65rem', fontWeight: 600 }}>{m.calAllDay}</span>
                       : <>{formatTime(ev.start)}<br /><span style={{ color: theme.colors.textMuted }}>{formatTime(ev.end)}</span></>
                     }
                   </div>
@@ -442,13 +444,13 @@ function AgendaView({ events, focus, palette, onNavigate, onExplain }: AgendaVie
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 600, fontSize: '0.875rem', color: theme.colors.text }}>{ev.title}</span>
                       {ev.status === 'tentative' && (
-                        <span style={{ fontSize: '0.65rem', background: theme.colors.warningSubtle, color: theme.colors.warningText, borderRadius: '3px', padding: '0 4px' }}>Tentative</span>
+                        <span style={{ fontSize: '0.65rem', background: theme.colors.warningSubtle, color: theme.colors.warningText, borderRadius: 'var(--hari-radius-sm)', padding: '0 4px' }}>Tentative</span>
                       )}
                       {ev.status === 'cancelled' && (
-                        <span style={{ fontSize: '0.65rem', background: theme.colors.dangerSubtle, color: theme.colors.dangerText, borderRadius: '3px', padding: '0 4px' }}>Cancelled</span>
+                        <span style={{ fontSize: '0.65rem', background: theme.colors.dangerSubtle, color: theme.colors.dangerText, borderRadius: 'var(--hari-radius-sm)', padding: '0 4px' }}>Cancelled</span>
                       )}
                       {ev.category && (
-                        <span style={{ fontSize: '0.65rem', background: color + '22', color, borderRadius: '3px', padding: '0 4px' }}>{ev.category}</span>
+                        <span style={{ fontSize: '0.65rem', background: color + '22', color, borderRadius: 'var(--hari-radius-sm)', padding: '0 4px' }}>{ev.category}</span>
                       )}
                     </div>
 
@@ -458,22 +460,22 @@ function AgendaView({ events, focus, palette, onNavigate, onExplain }: AgendaVie
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '0.3rem' }}>
                       {ev.location && (
-                        <span style={{ fontSize: '0.75rem', color: theme.colors.textSecondary }}>📍 {ev.location}</span>
+                        <span style={{ fontSize: '0.75rem', color: theme.colors.textSecondary }}><Glyph>📍</Glyph> {ev.location}</span>
                       )}
                       {ev.attendees.length > 0 && (
                         <span style={{ fontSize: '0.75rem', color: theme.colors.textSecondary }}>
-                          👥 {ev.attendees.slice(0, 3).join(', ')}{ev.attendees.length > 3 ? ` +${ev.attendees.length - 3}` : ''}
+                          <Glyph>👥</Glyph> {ev.attendees.slice(0, 3).join(', ')}{ev.attendees.length > 3 ? ` +${ev.attendees.length - 3}` : ''}
                         </span>
                       )}
                       {ev.recurrence && (
-                        <span style={{ fontSize: '0.75rem', color: theme.colors.textSecondary }}>🔄 {ev.recurrence}</span>
+                        <span style={{ fontSize: '0.75rem', color: theme.colors.textSecondary }}><Glyph>🔄</Glyph> {ev.recurrence}</span>
                       )}
                     </div>
 
                     {ev.metadata && Object.keys(ev.metadata).length > 0 && (
                       <div style={{ marginTop: '0.35rem', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                         {Object.entries(ev.metadata).map(([k, v]) => (
-                          <span key={k} style={{ fontSize: '0.7rem', background: theme.colors.surfaceAlt, color: theme.colors.textSecondary, borderRadius: '3px', padding: '1px 6px' }}>
+                          <span key={k} style={{ fontSize: '0.7rem', background: theme.colors.surfaceAlt, color: theme.colors.textSecondary, borderRadius: 'var(--hari-radius-sm)', padding: '1px 6px' }}>
                             {k}: {String(v)}
                           </span>
                         ))}
@@ -484,7 +486,7 @@ function AgendaView({ events, focus, palette, onNavigate, onExplain }: AgendaVie
                       <button
                         onClick={(e) => { e.stopPropagation(); onExplain?.(ev.explainElementId!); }}
                         aria-label={`Explain: ${ev.title}`}
-                        style={{ marginTop: '0.3rem', fontSize: '0.7rem', background: 'none', border: `1px solid ${theme.colors.border}`, borderRadius: '3px', padding: '1px 6px', cursor: 'pointer', color: theme.colors.textSecondary }}
+                        style={{ marginTop: '0.3rem', fontSize: '0.7rem', background: 'none', border: `1px solid ${theme.colors.border}`, borderRadius: 'var(--hari-radius-sm)', padding: '1px 6px', cursor: 'pointer', color: theme.colors.textSecondary }}
                       >
                         Why?
                       </button>

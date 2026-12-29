@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   decayConfidence,
   computeSensitivity,
@@ -39,10 +40,10 @@ function ConfidenceBar({ value, decayed, label }: ConfidenceBarProps) {
   const level = getUncertaintyLevel(decayed ?? value);
 
   const barColor: Record<string, string> = {
-    confident: '#166534',
-    moderate:  '#854d0e',
-    low:       '#9a3412',
-    unknown:   '#6b7280',
+    confident: 'light-dark(#166534, var(--hari-success-text))',
+    moderate:  'light-dark(#854d0e, var(--hari-warning-text))',
+    low:       'light-dark(#9a3412, var(--hari-warning-text))',
+    unknown:   'light-dark(#6b7280, var(--hari-text-secondary))',
   };
 
   const displayValue = decayed ?? value;
@@ -60,7 +61,7 @@ function ConfidenceBar({ value, decayed, label }: ConfidenceBarProps) {
       </div>
       <div style={{
         height: '5px',
-        borderRadius: '3px',
+        borderRadius: 'var(--hari-radius-sm)',
         backgroundColor: theme.colors.border,
         overflow: 'hidden',
         position: 'relative',
@@ -73,7 +74,7 @@ function ConfidenceBar({ value, decayed, label }: ConfidenceBarProps) {
               position: 'absolute',
               left: 0, top: 0, bottom: 0,
               width: `${Math.round(value * 100)}%`,
-              backgroundColor: `${barColor[getUncertaintyLevel(value)]}40`,
+              backgroundColor: `color-mix(in srgb, ${barColor[getUncertaintyLevel(value)]} 25%, transparent)`,
               transition: 'width 0.3s',
             }}
           />
@@ -140,9 +141,9 @@ function SourceRow({ label, summary, ageMs, halfLifeMs, isWeakest }: SourceRowPr
                   fontSize: '0.55rem',
                   fontWeight: 700,
                   padding: '0.1rem 0.3rem',
-                  borderRadius: '3px',
+                  borderRadius: 'var(--hari-radius-sm)',
                   backgroundColor: theme.colors.danger,
-                  color: '#fff',
+                  color: 'var(--hari-surface, #fff)',
                   textTransform: 'uppercase',
                 }}
               >
@@ -156,9 +157,9 @@ function SourceRow({ label, summary, ageMs, halfLifeMs, isWeakest }: SourceRowPr
                   fontSize: '0.55rem',
                   fontWeight: 700,
                   padding: '0.1rem 0.3rem',
-                  borderRadius: '3px',
-                  backgroundColor: '#fee2e2',
-                  color: '#991b1b',
+                  borderRadius: 'var(--hari-radius-sm)',
+                  backgroundColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))',
+                  color: 'light-dark(#991b1b, var(--hari-danger-text))',
                 }}
               >
                 {criticalCount} critical
@@ -203,7 +204,7 @@ function SourceRow({ label, summary, ageMs, halfLifeMs, isWeakest }: SourceRowPr
               flexShrink: 0,
             }}
           >
-            {expanded ? '▲' : '▼'}
+            <Glyph>{expanded ? '▲' : '▼'}</Glyph>
           </button>
         )}
       </div>
@@ -325,10 +326,10 @@ export function UncertaintyAggregator({
   const hasCritical = sources.some((s) => hasCriticalUncertainty(s.summary));
 
   const levelColor: Record<string, string> = {
-    confident: '#166534',
-    moderate:  '#854d0e',
-    low:       '#9a3412',
-    unknown:   '#6b7280',
+    confident: 'light-dark(#166534, var(--hari-success-text))',
+    moderate:  'light-dark(#854d0e, var(--hari-warning-text))',
+    low:       'light-dark(#9a3412, var(--hari-warning-text))',
+    unknown:   'light-dark(#6b7280, var(--hari-text-secondary))',
   };
 
   return (
@@ -373,8 +374,8 @@ export function UncertaintyAggregator({
               fontSize: '0.65rem',
               fontWeight: 700,
               padding: '0.1rem 0.35rem',
-              borderRadius: '3px',
-              backgroundColor: `${levelColor[systemLevel]}20`,
+              borderRadius: 'var(--hari-radius-sm)',
+              backgroundColor: `color-mix(in srgb, ${levelColor[systemLevel]} 13%, transparent)`,
               color: levelColor[systemLevel],
             }}
           >
@@ -417,7 +418,7 @@ export function UncertaintyAggregator({
           }}
         >
           <span style={{ fontWeight: 700, marginRight: '0.375rem', color: theme.colors.accent }}>
-            ↗ Next:
+            <Glyph>↗</Glyph> Next:
           </span>
           {recommendation}
         </div>

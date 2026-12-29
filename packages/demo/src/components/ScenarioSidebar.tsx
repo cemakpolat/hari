@@ -5,7 +5,7 @@ import {
   Plane, Server, Radio, FileText, Settings, BarChart2,
   Calendar, Network, Clock, Compass, Kanban, MessageSquare,
   PenTool, Mic, Edit3, Brain, GitBranch, CheckCircle2,
-  AlertTriangle, Zap, MapPin,
+  AlertTriangle, Zap, MapPin, Upload,
 } from 'lucide-react';
 
 import { travelIntent } from '../scenarios/travel';
@@ -76,21 +76,26 @@ export interface ScenarioSidebarProps {
   theme: Theme;
 }
 
+const isGovernance = (key: string) => key.startsWith('gov');
+
 export function ScenarioSidebar({ activeScenario, onSelectScenario, theme }: ScenarioSidebarProps) {
+  const options = (governance: boolean) => Object.entries(SCENARIOS)
+    .filter(([key]) => isGovernance(key) === governance)
+    .map(([key, { label }]) => <option key={key} value={key}>{label}</option>);
+
   return (
-    <div style={{ display: 'flex', gap: '0.375rem' }}>
-      {Object.entries(SCENARIOS).map(([key, { label, icon }]) => (
-        <button key={key} onClick={() => onSelectScenario(key)} style={{
-          padding: '0.375rem 0.875rem', borderRadius: theme.radius.md, border: 'none',
-          backgroundColor: activeScenario === key ? theme.colors.accent : theme.colors.surface,
-          color: activeScenario === key ? theme.colors.accentText : theme.colors.textSecondary,
-          fontWeight: activeScenario === key ? 700 : 400,
-          cursor: 'pointer', fontSize: '0.8rem',
-          display: 'flex', alignItems: 'center', gap: '0.35rem',
-        }}>
-          {icon} {label}
-        </button>
-      ))}
-    </div>
+    <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: theme.colors.textSecondary }}>
+      <span style={{ display: 'flex', color: theme.colors.accent }}>{SCENARIOS[activeScenario]?.icon ?? <Upload size={14} />}</span>
+      <select
+        aria-label="Scenario"
+        value={activeScenario}
+        onChange={(e) => onSelectScenario(e.target.value)}
+        style={{ padding: '0.375rem 0.625rem', fontSize: '0.8rem', fontWeight: 600 }}
+      >
+        {!SCENARIOS[activeScenario] && <option value={activeScenario} disabled>Imported scenario</option>}
+        <optgroup label="Interfaces">{options(false)}</optgroup>
+        <optgroup label="Governance">{options(true)}</optgroup>
+      </select>
+    </label>
   );
 }

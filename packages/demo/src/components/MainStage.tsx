@@ -75,11 +75,11 @@ export interface MainStageProps {
 
 function ConfidencePill({ confidence }: { confidence: number }) {
   const pct = (confidence * 100).toFixed(0);
-  const c = confidence >= 0.8 ? { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0' }
-          : confidence >= 0.6 ? { bg: '#fefce8', text: '#a16207', border: '#fde68a' }
-          : { bg: '#fef2f2', text: '#dc2626', border: '#fecaca' };
+  const c = confidence >= 0.8 ? { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', text: 'light-dark(#15803d, var(--hari-success-text))', border: 'light-dark(#bbf7d0, #166534)' }
+          : confidence >= 0.6 ? { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', text: 'light-dark(#a16207, var(--hari-warning-text))', border: 'light-dark(#fde68a, #854d0e)' }
+          : { bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', text: 'light-dark(#dc2626, var(--hari-danger-text))', border: 'light-dark(#fecaca, #991b1b)' };
   return (
-    <div style={{ padding: '0.25rem 0.625rem', borderRadius: '0.375rem', backgroundColor: c.bg, border: `1px solid ${c.border}`, color: c.text, fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+    <div style={{ padding: '0.25rem 0.625rem', borderRadius: 'var(--hari-radius-md)', backgroundColor: c.bg, border: `1px solid ${c.border}`, color: c.text, fontSize: '0.75rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
       {pct}% confidence
     </div>
   );

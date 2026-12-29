@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import type { AgentBridge, WhatIfResult as BridgeWhatIfResult, IntentPayload } from '@hari/core';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -173,9 +174,9 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
       aria-label="Hypothetical analysis"
       aria-live="polite"
       style={{
-        backgroundColor: '#f5f3ff',
+        backgroundColor: 'light-dark(#f5f3ff, #2e1065)',
         border: '1.5px solid #a78bfa',
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--hari-radius-lg)',
         padding: '1.25rem',
         position: 'relative',
       }}
@@ -191,7 +192,7 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
               backgroundColor: '#7c3aed',
               color: 'white',
               padding: '0.1rem 0.5rem',
-              borderRadius: '0.25rem',
+              borderRadius: 'var(--hari-radius-sm)',
               fontSize: '0.65rem',
               fontWeight: 700,
               letterSpacing: '0.1em',
@@ -199,9 +200,9 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
               marginBottom: '0.5rem',
             }}
           >
-            ⎇ Hypothetical
+            <Glyph>⎇</Glyph> Hypothetical
           </div>
-          <div style={{ fontSize: '0.875rem', color: '#4c1d95', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.875rem', color: 'light-dark(#4c1d95, #c4b5fd)', fontWeight: 600 }}>
             "{query}"
           </div>
         </div>
@@ -211,7 +212,7 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
           style={{
             background: 'none',
             border: 'none',
-            color: '#7c3aed',
+            color: 'light-dark(#7c3aed, #c4b5fd)',
             cursor: 'pointer',
             fontSize: '1.25rem',
             lineHeight: 1,
@@ -224,7 +225,7 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
 
       {/* Content */}
       {loading ? (
-        <div style={{ color: '#7c3aed', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+        <div style={{ color: 'light-dark(#7c3aed, #c4b5fd)', fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <Spinner />
           Agent is reasoning…
         </div>
@@ -232,11 +233,11 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
         <>
           {/* Summary + confidence */}
           <div style={{ marginBottom: '0.875rem' }}>
-            <p style={{ margin: '0 0 0.375rem', color: '#4c1d95', lineHeight: '1.6', fontSize: '0.875rem' }}>
+            <p style={{ margin: '0 0 0.375rem', color: 'light-dark(#4c1d95, #c4b5fd)', lineHeight: '1.6', fontSize: '0.875rem' }}>
               {result.summary}
             </p>
             {result.confidence !== undefined && (
-              <span style={{ fontSize: '0.7rem', color: '#7c3aed', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.7rem', color: 'light-dark(#7c3aed, #c4b5fd)', fontWeight: 600 }}>
                 Agent confidence: {(result.confidence * 100).toFixed(0)}%
               </span>
             )}
@@ -245,7 +246,7 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
           {/* Deltas table */}
           {result.deltas.length > 0 && (
             <div style={{ marginBottom: '0.875rem' }}>
-              <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem' }}>
+              <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'light-dark(#7c3aed, #c4b5fd)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem' }}>
                 Changes
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -257,16 +258,16 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '0.375rem 0.625rem',
-                      backgroundColor: 'white',
-                      borderRadius: '0.375rem',
-                      border: '1px solid #ddd6fe',
+                      backgroundColor: 'var(--hari-surface, #fff)',
+                      borderRadius: 'var(--hari-radius-md)',
+                      border: '1px solid light-dark(#ddd6fe, #5b21b6)',
                       fontSize: '0.8rem',
                     }}
                   >
-                    <span style={{ color: '#4c1d95', fontWeight: 600 }}>{d.field}</span>
-                    <span style={{ color: '#6b7280', textDecoration: 'line-through' }}>{d.was}</span>
+                    <span style={{ color: 'light-dark(#4c1d95, #c4b5fd)', fontWeight: 600 }}>{d.field}</span>
+                    <span style={{ color: 'light-dark(#6b7280, var(--hari-text-secondary))', textDecoration: 'line-through' }}>{d.was}</span>
                     <span style={{ color: IMPACT_COLOR[d.impact], fontWeight: 700 }}>
-                      {IMPACT_ICON[d.impact]} {d.becomes}
+                      <Glyph>{IMPACT_ICON[d.impact]}</Glyph> {d.becomes}
                     </span>
                   </div>
                 ))}
@@ -277,10 +278,10 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
           {/* Caveats */}
           {result.caveats.length > 0 && (
             <div>
-              <div style={{ fontSize: '0.65rem', fontWeight: 700, color: '#7c3aed', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.375rem' }}>
+              <div style={{ fontSize: '0.65rem', fontWeight: 700, color: 'light-dark(#7c3aed, #c4b5fd)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.375rem' }}>
                 Caveats
               </div>
-              <ul style={{ margin: 0, paddingLeft: '1.125rem', color: '#6d28d9', fontSize: '0.8rem', lineHeight: '1.7' }}>
+              <ul style={{ margin: 0, paddingLeft: '1.125rem', color: 'light-dark(#6d28d9, #c4b5fd)', fontSize: '0.8rem', lineHeight: '1.7' }}>
                 {result.caveats.map((c, i) => <li key={i}>{c}</li>)}
               </ul>
             </div>
@@ -293,9 +294,9 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
         style={{
           marginTop: '0.875rem',
           paddingTop: '0.625rem',
-          borderTop: '1px dashed #c4b5fd',
+          borderTop: '1px dashed light-dark(#c4b5fd, #5b21b6)',
           fontSize: '0.7rem',
-          color: '#7c3aed',
+          color: 'light-dark(#7c3aed, #c4b5fd)',
           fontStyle: 'italic',
         }}
       >
@@ -305,7 +306,7 @@ export function HypotheticalOverlay({ query, onDismiss, bridge, intentSnapshot, 
   );
 }
 
-const IMPACT_COLOR = { positive: '#15803d', negative: '#dc2626', neutral: '#64748b' };
+const IMPACT_COLOR = { positive: 'light-dark(#15803d, var(--hari-success-text))', negative: 'light-dark(#dc2626, var(--hari-danger-text))', neutral: 'light-dark(#64748b, var(--hari-text-secondary))' };
 const IMPACT_ICON  = { positive: '↑', negative: '↓', neutral: '→' };
 
 function Spinner() {

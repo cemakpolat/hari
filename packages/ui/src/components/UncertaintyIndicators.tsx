@@ -1,4 +1,5 @@
 import React from 'react';
+import { Glyph } from './primitives/Glyph';
 import {
   getUncertaintyLevel,
   hasCriticalUncertainty,
@@ -28,17 +29,17 @@ const LEVEL_STYLES: Record<string, {
   icon: string;
   label: string;
 }> = {
-  confident: { color: '#166534', bgColor: '#f0fdf4', icon: '✓', label: 'High Confidence' },
-  moderate:  { color: '#854d0e', bgColor: '#fefce8', icon: '~', label: 'Moderate Confidence' },
-  low:       { color: '#991b1b', bgColor: '#fee2e2', icon: '⚠', label: 'Low Confidence' },
-  unknown:   { color: '#831843', bgColor: '#fdf2f8', icon: '?', label: 'Unknown' },
+  confident: { color: 'light-dark(#166534, var(--hari-success-text))', bgColor: 'light-dark(#f0fdf4, var(--hari-success-subtle))', icon: '✓', label: 'High Confidence' },
+  moderate:  { color: 'light-dark(#854d0e, var(--hari-warning-text))', bgColor: 'light-dark(#fefce8, var(--hari-warning-subtle))', icon: '~', label: 'Moderate Confidence' },
+  low:       { color: 'light-dark(#991b1b, var(--hari-danger-text))', bgColor: 'light-dark(#fee2e2, var(--hari-danger-subtle))', icon: '⚠', label: 'Low Confidence' },
+  unknown:   { color: 'light-dark(#831843, #f9a8d4)', bgColor: 'light-dark(#fdf2f8, #500724)', icon: '?', label: 'Unknown' },
 };
 
 const CRITICALITY_COLORS: Record<string, { color: string; bg: string }> = {
-  low:      { color: '#166534', bg: '#dcfce7' },
-  medium:   { color: '#854d0e', bg: '#fef9c3' },
-  high:     { color: '#9a3412', bg: '#ffedd5' },
-  critical: { color: '#991b1b', bg: '#fee2e2' },
+  low:      { color: 'light-dark(#166534, var(--hari-success-text))', bg: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  medium:   { color: 'light-dark(#854d0e, var(--hari-warning-text))', bg: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  high:     { color: 'light-dark(#9a3412, var(--hari-warning-text))', bg: 'light-dark(#ffedd5, var(--hari-warning-subtle))' },
+  critical: { color: 'light-dark(#991b1b, var(--hari-danger-text))', bg: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
 };
 
 export interface UncertaintyIndicatorsProps {
@@ -72,7 +73,7 @@ export function UncertaintyIndicators({
           gap: '0.25rem',
           backgroundColor: style.bgColor,
           color: style.color,
-          border: `1px solid ${style.color}20`,
+          border: `1px solid color-mix(in srgb, ${style.color} 13%, transparent)`,
           borderRadius: theme.radius.sm,
           padding: '0.15rem 0.5rem',
           fontSize: '0.7rem',
@@ -80,8 +81,8 @@ export function UncertaintyIndicators({
           cursor: 'pointer',
         }}
       >
-        {style.icon} {Math.round(summary.overallConfidence * 100)}%
-        {isCritical && <span style={{ color: '#dc2626' }}>⚠</span>}
+        <Glyph>{style.icon}</Glyph> {Math.round(summary.overallConfidence * 100)}%
+        {isCritical && <span style={{ color: 'light-dark(#dc2626, var(--hari-danger-text))' }}><Glyph>⚠</Glyph></span>}
       </button>
     );
   }
@@ -125,7 +126,7 @@ export function UncertaintyIndicators({
               fontWeight: 600,
               color: style.color,
             }}>
-              {style.icon} {style.label}
+              <Glyph>{style.icon}</Glyph> {style.label}
             </div>
             <div style={{ fontSize: '0.7rem', color: theme.colors.textMuted }}>
               {Math.round(summary.overallConfidence * 100)}% confidence
@@ -143,7 +144,7 @@ export function UncertaintyIndicators({
           transform: expanded ? 'rotate(180deg)' : 'none',
           transition: 'transform 0.15s',
         }}>
-          ▼
+          <Glyph>▼</Glyph>
         </span>
       </div>
 
@@ -171,7 +172,7 @@ export function UncertaintyIndicators({
                     color: theme.colors.text,
                     padding: '0.2rem 0',
                   }}>
-                    <span style={{ color: '#dc2626', flexShrink: 0 }}>?</span>
+                    <span style={{ color: 'light-dark(#dc2626, var(--hari-danger-text))', flexShrink: 0 }}>?</span>
                     <span>{u}</span>
                   </li>
                 ))}
@@ -202,7 +203,7 @@ export function UncertaintyIndicators({
                         fontSize: '0.6rem',
                         fontWeight: 700,
                         padding: '0.1rem 0.35rem',
-                        borderRadius: '3px',
+                        borderRadius: 'var(--hari-radius-sm)',
                         backgroundColor: critStyle.bg,
                         color: critStyle.color,
                         textTransform: 'uppercase',
@@ -244,9 +245,9 @@ export function UncertaintyIndicators({
                   <span key={i} style={{
                     fontSize: '0.7rem',
                     padding: '0.15rem 0.4rem',
-                    borderRadius: '3px',
-                    backgroundColor: '#fdf2f8',
-                    color: '#831843',
+                    borderRadius: 'var(--hari-radius-sm)',
+                    backgroundColor: 'light-dark(#fdf2f8, #500724)',
+                    color: 'light-dark(#831843, #f9a8d4)',
                     border: '1px solid #f9a8d420',
                   }}>
                     {el}

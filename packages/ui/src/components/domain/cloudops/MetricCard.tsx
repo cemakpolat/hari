@@ -29,20 +29,20 @@ export interface MetricData {
 }
 
 const STATUS: Record<string, { bg: string; text: string; border: string; chip: string }> = {
-  normal:   { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', chip: '#dcfce7' },
-  ok:       { bg: '#f0fdf4', text: '#15803d', border: '#bbf7d0', chip: '#dcfce7' }, // LLM alias
-  warning:  { bg: '#fefce8', text: '#a16207', border: '#fde68a', chip: '#fef9c3' },
-  critical: { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', chip: '#fee2e2' },
-  error:    { bg: '#fef2f2', text: '#dc2626', border: '#fecaca', chip: '#fee2e2' }, // LLM alias
+  normal:   { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', text: 'light-dark(#15803d, var(--hari-success-text))', border: 'light-dark(#bbf7d0, #166534)', chip: 'light-dark(#dcfce7, var(--hari-success-subtle))' },
+  ok:       { bg: 'light-dark(#f0fdf4, var(--hari-success-subtle))', text: 'light-dark(#15803d, var(--hari-success-text))', border: 'light-dark(#bbf7d0, #166534)', chip: 'light-dark(#dcfce7, var(--hari-success-subtle))' }, // LLM alias
+  warning:  { bg: 'light-dark(#fefce8, var(--hari-warning-subtle))', text: 'light-dark(#a16207, var(--hari-warning-text))', border: 'light-dark(#fde68a, #854d0e)', chip: 'light-dark(#fef9c3, var(--hari-warning-subtle))' },
+  critical: { bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', text: 'light-dark(#dc2626, var(--hari-danger-text))', border: 'light-dark(#fecaca, #991b1b)', chip: 'light-dark(#fee2e2, var(--hari-danger-subtle))' },
+  error:    { bg: 'light-dark(#fef2f2, var(--hari-danger-subtle))', text: 'light-dark(#dc2626, var(--hari-danger-text))', border: 'light-dark(#fecaca, #991b1b)', chip: 'light-dark(#fee2e2, var(--hari-danger-subtle))' }, // LLM alias
 };
 
 const TREND_LABEL: Record<string, { Icon: LucideIcon; color: string }> = {
-  up:      { Icon: TrendingUp,   color: '#dc2626' },
-  down:    { Icon: TrendingDown, color: '#16a34a' },
-  stable:  { Icon: Minus,        color: '#64748b' },
+  up:      { Icon: TrendingUp,   color: 'light-dark(#dc2626, var(--hari-danger-text))' },
+  down:    { Icon: TrendingDown, color: 'light-dark(#16a34a, var(--hari-success-text))' },
+  stable:  { Icon: Minus,        color: 'light-dark(#64748b, var(--hari-text-secondary))' },
   // LLM aliases
-  flat:    { Icon: Minus,        color: '#64748b' },
-  neutral: { Icon: Minus,        color: '#64748b' },
+  flat:    { Icon: Minus,        color: 'light-dark(#64748b, var(--hari-text-secondary))' },
+  neutral: { Icon: Minus,        color: 'light-dark(#64748b, var(--hari-text-secondary))' },
 };
 
 interface Props {
@@ -60,7 +60,7 @@ export function MetricCard({ metric, density = 'operator', onExplain }: Props) {
       style={{
         backgroundColor: s.bg,
         border: `1px solid ${s.border}`,
-        borderRadius: '0.75rem',
+        borderRadius: 'var(--hari-radius-lg)',
         padding: isCompact ? '0.75rem 1rem' : '1rem 1.25rem',
         position: 'relative',
       }}
@@ -74,7 +74,7 @@ export function MetricCard({ metric, density = 'operator', onExplain }: Props) {
             top: '0.5rem',
             right: '0.5rem',
             padding: '0.1rem 0.4rem',
-            borderRadius: '0.25rem',
+            borderRadius: 'var(--hari-radius-sm)',
             border: `1px solid ${s.border}`,
             backgroundColor: s.chip,
             color: s.text,
@@ -92,10 +92,11 @@ export function MetricCard({ metric, density = 'operator', onExplain }: Props) {
         style={{
           fontSize: '0.7rem',
           fontWeight: 700,
-          color: '#64748b',
+          color: 'light-dark(#64748b, var(--hari-text-secondary))',
           textTransform: 'uppercase',
           letterSpacing: '0.07em',
           marginBottom: '0.25rem',
+          paddingRight: onExplain ? '2.5rem' : undefined, // keep clear of the Why button
         }}
       >
         {metric.label}
@@ -120,7 +121,7 @@ export function MetricCard({ metric, density = 'operator', onExplain }: Props) {
           {metric.value}
         </span>
         {metric.unit && (
-          <span style={{ fontSize: '0.875rem', color: '#64748b' }}>{metric.unit}</span>
+          <span style={{ fontSize: '0.875rem', color: 'light-dark(#64748b, var(--hari-text-secondary))' }}>{metric.unit}</span>
         )}
       </div>
 
@@ -154,7 +155,7 @@ export function MetricCard({ metric, density = 'operator', onExplain }: Props) {
             paddingTop: '0.375rem',
             borderTop: `1px dashed ${s.border}`,
             fontSize: '0.7rem',
-            color: '#94a3b8',
+            color: 'light-dark(#94a3b8, var(--hari-text-muted))',
             display: 'flex',
             gap: '1rem',
             fontFamily: 'monospace',

@@ -584,7 +584,7 @@ describe('DecisionRecordViewer — deliberation formatting', () => {
 
   it('hides deliberation time when not provided', () => {
     wrap(<DecisionRecordViewer records={[makeRecord({ deliberationTimeMs: undefined })]} />);
-    expect(screen.queryByText(/⏱/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+s$/)).not.toBeInTheDocument();
   });
 
   it('shows modifications block in non-compact mode', () => {
@@ -638,8 +638,8 @@ describe('QuestionIntentBar — optional fields edge cases', () => {
 
   it('shows feedback buttons for answered status', () => {
     wrap(<QuestionIntentBar question={makeQuestion()} status="answered" />);
-    expect(screen.getByText(/✓ Adequate/i)).toBeInTheDocument();
-    expect(screen.getByText(/✎ Refine question/i)).toBeInTheDocument();
+    expect(screen.getByText(/^Adequate/i)).toBeInTheDocument();
+    expect(screen.getByText(/Refine question/i)).toBeInTheDocument();
   });
 
   it('shows humanFeedback adequate indicator when already given', () => {
@@ -647,9 +647,9 @@ describe('QuestionIntentBar — optional fields edge cases', () => {
       humanFeedback: { adequate: true, feedbackAt: new Date().toISOString() },
     });
     wrap(<QuestionIntentBar question={question} status="answered" />);
-    expect(screen.getByText(/✓ Marked as adequate/i)).toBeInTheDocument();
+    expect(screen.getByText(/Marked as adequate/i)).toBeInTheDocument();
     // Feedback buttons should not show
-    expect(screen.queryByText(/✓ Adequate/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Adequate/i)).not.toBeInTheDocument();
   });
 
   it('shows humanFeedback refined indicator when question was refined', () => {
@@ -661,16 +661,16 @@ describe('QuestionIntentBar — optional fields edge cases', () => {
       },
     });
     wrap(<QuestionIntentBar question={question} status="answered" />);
-    expect(screen.getByText(/✎ Refined/i)).toBeInTheDocument();
+    expect(screen.getByText(/Refined/i)).toBeInTheDocument();
   });
 
   it('background urgency shows info icon', () => {
     wrap(<QuestionIntentBar question={makeQuestion({ urgency: 'background' })} status={status} />);
-    expect(screen.getByText('ℹ')).toBeInTheDocument();
+    expect(screen.getByLabelText('Urgency: Background').querySelector('svg.lucide-info')).toBeInTheDocument();
   });
 
   it('normal urgency shows dot icon', () => {
     wrap(<QuestionIntentBar question={makeQuestion({ urgency: 'normal' })} status={status} />);
-    expect(screen.getByText('●')).toBeInTheDocument();
+    expect(screen.getByLabelText('Urgency: Normal').querySelector('svg.lucide-circle-dot')).toBeInTheDocument();
   });
 });

@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useCallback, useRef, useEffect } from 'react';
+import { Glyph, glyphIcon } from './primitives/Glyph';
 import {
   MapDataSchema,
   type MapMarker,
@@ -208,7 +209,8 @@ interface SVGMarkerProps {
 }
 
 function SVGMarker({ x, y, color, label, icon, selected, onClick, showLabel }: SVGMarkerProps) {
-  const r = selected ? 10 : 7;
+  const MarkerIcon = icon ? glyphIcon(icon) : null;
+  const r = selected ? 13 : MarkerIcon ? 10 : 7;
   return (
     <g onClick={onClick} style={{ cursor: 'pointer' }}>
       {/* Drop shadow */}
@@ -223,7 +225,8 @@ function SVGMarker({ x, y, color, label, icon, selected, onClick, showLabel }: S
         strokeWidth={selected ? 3 : 2}
       />
       {/* Icon or first letter */}
-      {icon && (
+      {MarkerIcon && <MarkerIcon x={x - 6} y={y - 6} size={12} color="#fff" aria-hidden />}
+      {icon && !MarkerIcon && (
         <text x={x} y={y + 4} textAnchor="middle" fontSize={10} fill="#fff">
           {icon}
         </text>
@@ -290,10 +293,10 @@ function MarkerPopup({ marker, x, y, density, onClose, onExplain, theme }: Marke
             color: theme.colors.textMuted,
           }}
         >
-          ✕
+          <Glyph>✕</Glyph>
         </div>
         <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>
-          {marker.icon && <span style={{ marginRight: '0.35rem' }}>{marker.icon}</span>}
+          {marker.icon && <span style={{ marginRight: '0.35rem' }}><Glyph>{marker.icon}</Glyph></span>}
           {marker.label || marker.id}
         </div>
         {marker.description && (
@@ -582,7 +585,7 @@ export function MapRenderer({ data, density = 'operator', onExplain }: MapRender
   if (!parsed.success) {
     return (
       <div style={{ padding: '1rem', color: theme.colors.danger, fontSize: '0.85rem' }}>
-        ⚠ Invalid map data: {parsed.error.issues.map((i) => i.message).join(', ')}
+        <Glyph>⚠</Glyph> Invalid map data: {parsed.error.issues.map((i) => i.message).join(', ')}
       </div>
     );
   }

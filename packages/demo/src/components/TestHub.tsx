@@ -28,6 +28,9 @@ import {
   Square,
   MessageSquare,
   ListChecks,
+  Check,
+  CircleDashed,
+  X,
 } from 'lucide-react';
 import { IntentRenderer, IntentErrorBoundary } from '@hari/ui';
 import { compileIntent, IntentPayloadSchema, type IntentPayloadInput } from '@hari/core';
@@ -1021,15 +1024,15 @@ Respond with exactly one word: QUESTION or COMPONENT`
         <span style={{ fontWeight:700, fontSize:16, color:'var(--hari-text)' }}>Test Hub</span>
 
         {/* Mode toggle */}
-        <div style={{ display:'flex', gap:2, background:'var(--hari-surface-alt)', borderRadius:6, padding:2, border:'1px solid var(--hari-border)' }}>
+        <div style={{ display:'flex', gap:2, background:'var(--hari-surface-alt)', borderRadius:'var(--hari-radius-md)', padding:2, border:'1px solid var(--hari-border)' }}>
           <button onClick={() => setMode('static')}
-            style={{ display:'flex', alignItems:'center', gap:5, padding:'4px 10px', borderRadius:4, border:'none', cursor:'pointer',
+            style={{ display:'flex', alignItems:'center', gap:5, padding:'4px 10px', borderRadius:'var(--hari-radius-sm)', border:'none', cursor:'pointer',
               background: mode === 'static' ? '#2563eb' : 'transparent',
               color: mode === 'static' ? '#fff' : 'var(--hari-text-secondary)', fontSize:12, fontWeight:600 }}>
             <FlaskConical size={12}/> Static Tests
           </button>
           <button onClick={() => setMode('agent')}
-            style={{ display:'flex', alignItems:'center', gap:5, padding:'4px 10px', borderRadius:4, border:'none', cursor:'pointer',
+            style={{ display:'flex', alignItems:'center', gap:5, padding:'4px 10px', borderRadius:'var(--hari-radius-sm)', border:'none', cursor:'pointer',
               background: mode === 'agent' ? '#7c3aed' : 'transparent',
               color: mode === 'agent' ? '#fff' : 'var(--hari-text-secondary)', fontSize:12, fontWeight:600 }}>
             <Bot size={12}/> Human Agent
@@ -1042,9 +1045,9 @@ Respond with exactly one word: QUESTION or COMPONENT`
 
         {mode === 'static' && (
           <>
-            <StatPill color="#16a34a" label={`✓ ${stats.success}`} />
-            <StatPill color="#dc2626" label={`✗ ${stats.error}`} />
-            <StatPill color="#94a3b8" label={`○ ${stats.pending}`} />
+            <StatPill color="#16a34a" icon={<Check size={12} />} label={`${stats.success}`} />
+            <StatPill color="#dc2626" icon={<X size={12} />} label={`${stats.error}`} />
+            <StatPill color="#94a3b8" icon={<CircleDashed size={12} />} label={`${stats.pending}`} />
             {!isBatchRunning ? (
               <>
                 <TBtn bg="#2563eb" onClick={() => { setIsRunning(true); executeTest(selectedFeature).finally(() => setIsRunning(false)); }}>
@@ -1063,8 +1066,8 @@ Respond with exactly one word: QUESTION or COMPONENT`
         )}
         {mode === 'agent' && (
           <>
-            <StatPill color="#16a34a" label={`✓ ${agentRuns.filter(r => r.status === 'success').length}`} />
-            <StatPill color="#dc2626" label={`✗ ${agentRuns.filter(r => r.status === 'error').length}`} />
+            <StatPill color="#16a34a" icon={<Check size={12} />} label={`${agentRuns.filter(r => r.status === 'success').length}`} />
+            <StatPill color="#dc2626" icon={<X size={12} />} label={`${agentRuns.filter(r => r.status === 'error').length}`} />
             <StatPill color="#94a3b8" label={`${agentRuns.length} runs`} />
             {!isAgentRunning
               ? <TBtn bg="#7c3aed" onClick={runAgentLoop}><Repeat size={13}/> Start Loop</TBtn>
@@ -1085,14 +1088,14 @@ Respond with exactly one word: QUESTION or COMPONENT`
           <label style={{ display:'flex', flexDirection:'column', gap:4 }}>
             <span style={{ fontSize:11, fontWeight:600, color:'var(--hari-text-secondary)', textTransform:'uppercase' }}>Model</span>
             {availableModels.length === 0 ? (
-              <div style={{ padding:'6px 10px', borderRadius:6, border:'1px solid #dc2626', fontSize:13, color:'#dc2626', background:'var(--hari-surface)', width:180 }}>
+              <div style={{ padding:'6px 10px', borderRadius:'var(--hari-radius-md)', border:'1px solid #dc2626', fontSize:13, color:'#dc2626', background:'var(--hari-surface)', width:180 }}>
                 No models available
               </div>
             ) : (
               <select
                 value={settings.model}
                 onChange={(e) => setSettings(s => ({...s, model:e.target.value}))}
-                style={{ width:180, padding:'6px 10px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-surface)', outline:'none', cursor:'pointer' }}>
+                style={{ width:180, padding:'6px 10px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-surface)', outline:'none', cursor:'pointer' }}>
                 {availableModels.map((model) => (
                   <option key={model} value={model}>{model}</option>
                 ))}
@@ -1142,7 +1145,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
               <div style={{ display:'flex', gap:6, alignItems:'center' }}>
                 {!currentTestCase.isDefault && (
                   <button onClick={() => resetPrompt(selectedFeature)}
-                    style={{ fontSize:11, padding:'2px 8px', borderRadius:4, border:'1px solid var(--hari-border)', background:'var(--hari-surface-alt)', color:'var(--hari-text-secondary)', cursor:'pointer' }}>
+                    style={{ fontSize:11, padding:'2px 8px', borderRadius:'var(--hari-radius-sm)', border:'1px solid var(--hari-border)', background:'var(--hari-surface-alt)', color:'var(--hari-text-secondary)', cursor:'pointer' }}>
                     Reset
                   </button>
                 )}
@@ -1153,7 +1156,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
               value={currentTestCase.prompt}
               onChange={(e) => updatePrompt(selectedFeature, e.target.value)}
               disabled={isRunning || isBatchRunning}
-              style={{ flex:1, resize:'none', padding:12, fontSize:13, fontFamily:'monospace', borderRadius:8, border:'1px solid var(--hari-border)', background:'var(--hari-surface)', color:'var(--hari-text)', outline:'none', lineHeight:1.6, opacity: isRunning || isBatchRunning ? 0.5 : 1 }}
+              style={{ flex:1, resize:'none', padding:12, fontSize:13, fontFamily:'monospace', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', background:'var(--hari-surface)', color:'var(--hari-text)', outline:'none', lineHeight:1.6, opacity: isRunning || isBatchRunning ? 0.5 : 1 }}
               placeholder="Enter your test prompt here…"
             />
             <button
@@ -1163,7 +1166,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 setIsRunning(false); 
               }}
               disabled={isRunning || isBatchRunning}
-              style={{ flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'11px 0', borderRadius:8, border:'none', cursor: isRunning || isBatchRunning ? 'not-allowed' : 'pointer', background:'#2563eb', color:'#fff', fontSize:14, fontWeight:600, opacity: isRunning || isBatchRunning ? 0.5 : 1 }}>
+              style={{ flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', gap:8, padding:'11px 0', borderRadius:'var(--hari-radius-md)', border:'none', cursor: isRunning || isBatchRunning ? 'not-allowed' : 'pointer', background:'#2563eb', color:'#fff', fontSize:14, fontWeight:600, opacity: isRunning || isBatchRunning ? 0.5 : 1 }}>
               <Play size={15}/> Run Test
             </button>
           </div>
@@ -1175,9 +1178,9 @@ Respond with exactly one word: QUESTION or COMPONENT`
             <span style={{ fontWeight:700, fontSize:15, color:'var(--hari-text)' }}>
               {currentTestCase.status === 'idle'    && 'Result'}
               {currentTestCase.status === 'running' && 'Classifying & Generating…'}
-              {currentTestCase.status === 'success' && currentTestCase.textAnswer && '💬 Answer'}
-              {currentTestCase.status === 'success' && currentTestCase.result    && '✓ Component'}
-              {currentTestCase.status === 'error'   && '✗ Error'}
+              {currentTestCase.status === 'success' && currentTestCase.textAnswer && 'Answer'}
+              {currentTestCase.status === 'success' && currentTestCase.result    && 'Component'}
+              {currentTestCase.status === 'error'   && 'Error'}
             </span>
             {currentTestCase.generationTime != null && currentTestCase.generationTime > 0 && (
               <span style={{ fontSize:11, color:'var(--hari-text-muted)', fontFamily:'monospace' }}>{currentTestCase.generationTime}ms</span>
@@ -1202,7 +1205,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
               <div style={{ height:'100%', display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', gap:12 }}>
                 <AlertCircle size={40} color="#dc2626" />
                 <p style={{ margin:0, fontSize:14, fontWeight:600, color:'#dc2626' }}>Failed</p>
-                <pre style={{ margin:0, fontSize:11, color:'var(--hari-text-secondary)', wordBreak:'break-word', maxWidth:'100%', whiteSpace:'pre-wrap', background:'#fef2f2', padding:12, borderRadius:6, border:'1px solid #fecaca' }}>{currentTestCase.error}</pre>
+                <pre style={{ margin:0, fontSize:11, color:'var(--hari-text-secondary)', wordBreak:'break-word', maxWidth:'100%', whiteSpace:'pre-wrap', background:'#fef2f2', padding:12, borderRadius:'var(--hari-radius-md)', border:'1px solid #fecaca' }}>{currentTestCase.error}</pre>
               </div>
             )}
             {currentTestCase.status === 'success' && currentTestCase.textAnswer && (
@@ -1210,7 +1213,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 <div style={{ display:'flex', alignItems:'center', gap:6, color:'#0369a1', fontSize:13, fontWeight:600 }}>
                   <CheckCircle size={16} /> Plain text answer
                 </div>
-                <div style={{ background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:8, padding:16, fontSize:14, color:'var(--hari-text)', lineHeight:1.7, whiteSpace:'pre-wrap' }}>
+                <div style={{ background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:'var(--hari-radius-md)', padding:16, fontSize:14, color:'var(--hari-text)', lineHeight:1.7, whiteSpace:'pre-wrap' }}>
                   {currentTestCase.textAnswer}
                 </div>
               </div>
@@ -1221,7 +1224,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                   <div style={{ display:'flex', alignItems:'center', gap:6, color:'#16a34a', fontSize:13, fontWeight:600 }}>
                     <CheckCircle size={16} /> Component generated successfully
                   </div>
-                  <div style={{ borderRadius:8, border:'1px solid var(--hari-border)', padding:16, background:'var(--hari-bg)' }}>
+                  <div style={{ borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', padding:16, background:'var(--hari-bg)' }}>
                     <TestComponentRenderer intent={currentTestCase.result!} />
                   </div>
                 </div>
@@ -1249,7 +1252,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
               <select value={agentConfig.featureType}
                 onChange={e => setAgentConfig(c => ({...c, featureType: e.target.value}))}
                 disabled={isAgentRunning}
-                style={{ padding:'6px 8px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none', cursor:'pointer' }}>
+                style={{ padding:'6px 8px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none', cursor:'pointer' }}>
                 {FEATURES.map(f => <option key={f.name} value={f.name} style={{ textTransform:'capitalize' }}>{f.name}</option>)}
               </select>
             </label>
@@ -1261,7 +1264,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 onChange={e => setAgentConfig(c => ({...c, promptContext: e.target.value}))}
                 disabled={isAgentRunning}
                 rows={4}
-                style={{ resize:'vertical', padding:'8px 10px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:12, fontFamily:'monospace', color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none', lineHeight:1.5, opacity: isAgentRunning ? 0.6 : 1 }}
+                style={{ resize:'vertical', padding:'8px 10px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:12, fontFamily:'monospace', color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none', lineHeight:1.5, opacity: isAgentRunning ? 0.6 : 1 }}
                 placeholder="Describe the domain, team, system, or scenario. The LLM will generate a fresh, unique prompt from this context on every run."
               />
             </label>
@@ -1273,7 +1276,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 onChange={e => setAgentConfig(c => ({...c, expected: e.target.value}))}
                 disabled={isAgentRunning}
                 rows={3}
-                style={{ resize:'vertical', padding:'8px 10px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:12, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none', lineHeight:1.5, opacity: isAgentRunning ? 0.6 : 1 }}
+                style={{ resize:'vertical', padding:'8px 10px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:12, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none', lineHeight:1.5, opacity: isAgentRunning ? 0.6 : 1 }}
                 placeholder="Describe what you expect the LLM to produce…"
               />
             </label>
@@ -1287,7 +1290,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                     setAgentConfig(c => ({...c, iterations: v || 5, infiniteLoop: v === 0}));
                   }}
                   disabled={isAgentRunning}
-                  style={{ padding:'6px 8px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none' }}>
+                  style={{ padding:'6px 8px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none' }}>
                   <option value={1}>1×</option>
                   <option value={3}>3×</option>
                   <option value={5}>5×</option>
@@ -1301,7 +1304,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 <select value={agentConfig.delayMs}
                   onChange={e => setAgentConfig(c => ({...c, delayMs: Number(e.target.value)}))}
                   disabled={isAgentRunning}
-                  style={{ padding:'6px 8px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none' }}>
+                  style={{ padding:'6px 8px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-bg)', outline:'none' }}>
                   <option value={500}>0.5s</option>
                   <option value={1000}>1s</option>
                   <option value={2000}>2s</option>
@@ -1316,7 +1319,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
               : <TBtn bg="#d97706" onClick={stopAgentLoop}><Square size={13}/> Stop Loop</TBtn>
             }
 
-            <div style={{ padding:'8px 10px', borderRadius:6, background:'var(--hari-surface-alt)', border:'1px solid var(--hari-border)', fontSize:11, color:'var(--hari-text-muted)', lineHeight:1.6 }}>
+            <div style={{ padding:'8px 10px', borderRadius:'var(--hari-radius-md)', background:'var(--hari-surface-alt)', border:'1px solid var(--hari-border)', fontSize:11, color:'var(--hari-text-muted)', lineHeight:1.6 }}>
               <strong style={{ color:'var(--hari-text-secondary)' }}>How it works:</strong> Each run asks the LLM to generate a unique, rich, realistic prompt from your context seed. That generated prompt is then used to produce the component or answer — so every iteration is different and non-trivial.
             </div>
           </div>
@@ -1342,25 +1345,25 @@ Respond with exactly one word: QUESTION or COMPONENT`
                   <span style={{ fontSize:11, fontWeight:700, color:'#6366f1', fontFamily:'monospace' }}>#{run.id}</span>
                   <span style={{ fontSize:10, color:'var(--hari-text-muted)' }}>{run.timestamp.toLocaleTimeString()}</span>
                   {run.status === 'running' && <span style={{ fontSize:10, color:'#2563eb', fontWeight:600, animation:'pulse 1s infinite' }}>RUNNING…</span>}
-                  {run.status === 'success' && <span style={{ fontSize:10, color:'#16a34a', fontWeight:600 }}>✓ {run.resultType.toUpperCase()} {run.durationMs}ms</span>}
-                  {run.status === 'error' && <span style={{ fontSize:10, color:'#dc2626', fontWeight:600 }}>✗ ERROR {run.durationMs}ms</span>}
+                  {run.status === 'success' && <span style={{ fontSize:10, color:'#16a34a', fontWeight:600 }}>{run.resultType.toUpperCase()} {run.durationMs}ms</span>}
+                  {run.status === 'error' && <span style={{ fontSize:10, color:'#dc2626', fontWeight:600 }}>ERROR {run.durationMs}ms</span>}
                 </div>
                 <div style={{ marginBottom:6 }}>
                   <div style={{ fontSize:10, fontWeight:600, color:'#7c3aed', textTransform:'uppercase', marginBottom:3 }}>Generated Prompt</div>
-                  <div style={{ fontSize:11, color:'var(--hari-text)', background:'var(--hari-surface-alt)', border:'1px solid var(--hari-border)', padding:'5px 7px', borderRadius:4, lineHeight:1.5, fontStyle: run.generatedPrompt.startsWith('…') ? 'italic' : 'normal', overflow:'hidden', display:'-webkit-box', WebkitLineClamp:4, WebkitBoxOrient:'vertical' as const }}>
+                  <div style={{ fontSize:11, color:'var(--hari-text)', background:'var(--hari-surface-alt)', border:'1px solid var(--hari-border)', padding:'5px 7px', borderRadius:'var(--hari-radius-sm)', lineHeight:1.5, fontStyle: run.generatedPrompt.startsWith('…') ? 'italic' : 'normal', overflow:'hidden', display:'-webkit-box', WebkitLineClamp:4, WebkitBoxOrient:'vertical' as const }}>
                     {run.generatedPrompt}
                   </div>
                 </div>
                 <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
                   <div>
                     <div style={{ fontSize:10, fontWeight:600, color:'var(--hari-text-muted)', textTransform:'uppercase', marginBottom:3 }}>Context Seed</div>
-                    <div style={{ fontSize:11, color:'var(--hari-text-secondary)', background:'var(--hari-surface-alt)', padding:'4px 6px', borderRadius:4, lineHeight:1.5, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' as const }}>
+                    <div style={{ fontSize:11, color:'var(--hari-text-secondary)', background:'var(--hari-surface-alt)', padding:'4px 6px', borderRadius:'var(--hari-radius-sm)', lineHeight:1.5, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' as const }}>
                       {run.seed}
                     </div>
                   </div>
                   <div>
                     <div style={{ fontSize:10, fontWeight:600, color:'var(--hari-text-muted)', textTransform:'uppercase', marginBottom:3 }}>Expected</div>
-                    <div style={{ fontSize:11, color:'var(--hari-text-secondary)', background:'var(--hari-surface-alt)', padding:'4px 6px', borderRadius:4, lineHeight:1.5, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' as const }}>
+                    <div style={{ fontSize:11, color:'var(--hari-text-secondary)', background:'var(--hari-surface-alt)', padding:'4px 6px', borderRadius:'var(--hari-radius-sm)', lineHeight:1.5, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' as const }}>
                       {run.expected}
                     </div>
                   </div>
@@ -1368,7 +1371,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 {run.status === 'success' && run.textAnswer && (
                   <div style={{ marginTop:6 }}>
                     <div style={{ fontSize:10, fontWeight:600, color:'var(--hari-text-muted)', textTransform:'uppercase', marginBottom:3 }}>Actual (Text)</div>
-                    <div style={{ fontSize:11, color:'var(--hari-text)', background:'#f0f9ff', border:'1px solid #bae6fd', padding:'4px 6px', borderRadius:4, lineHeight:1.5, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:4, WebkitBoxOrient:'vertical' as const }}>
+                    <div style={{ fontSize:11, color:'var(--hari-text)', background:'#f0f9ff', border:'1px solid #bae6fd', padding:'4px 6px', borderRadius:'var(--hari-radius-sm)', lineHeight:1.5, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:4, WebkitBoxOrient:'vertical' as const }}>
                       {run.textAnswer}
                     </div>
                   </div>
@@ -1376,13 +1379,13 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 {run.status === 'success' && run.result && (
                   <div style={{ marginTop:6 }}>
                     <div style={{ fontSize:10, fontWeight:600, color:'var(--hari-text-muted)', textTransform:'uppercase', marginBottom:3 }}>Actual (Component Intent)</div>
-                    <div style={{ fontSize:10, color:'var(--hari-text-secondary)', background:'var(--hari-surface-alt)', padding:'4px 6px', borderRadius:4, fontFamily:'monospace', lineHeight:1.4, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical' as const }}>
+                    <div style={{ fontSize:10, color:'var(--hari-text-secondary)', background:'var(--hari-surface-alt)', padding:'4px 6px', borderRadius:'var(--hari-radius-sm)', fontFamily:'monospace', lineHeight:1.4, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:3, WebkitBoxOrient:'vertical' as const }}>
                       type: {run.result.type} | goal: {run.result.primaryGoal?.slice(0,60)}
                     </div>
                   </div>
                 )}
                 {run.status === 'error' && (
-                  <div style={{ marginTop:6, fontSize:11, color:'#dc2626', background:'#fef2f2', border:'1px solid #fecaca', padding:'4px 6px', borderRadius:4 }}>
+                  <div style={{ marginTop:6, fontSize:11, color:'#dc2626', background:'#fef2f2', border:'1px solid #fecaca', padding:'4px 6px', borderRadius:'var(--hari-radius-sm)' }}>
                     {run.error}
                   </div>
                 )}
@@ -1406,7 +1409,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
               </div>
             )}
             {latestAgentResult?.generatedPrompt && (
-              <div style={{ marginBottom:12, padding:'8px 10px', borderRadius:6, background:'var(--hari-surface-alt)', border:'1px solid #c4b5fd', fontSize:11, color:'#7c3aed', lineHeight:1.5 }}>
+              <div style={{ marginBottom:12, padding:'8px 10px', borderRadius:'var(--hari-radius-md)', background:'var(--hari-surface-alt)', border:'1px solid #c4b5fd', fontSize:11, color:'#7c3aed', lineHeight:1.5 }}>
                 <span style={{ fontWeight:700, fontSize:10, textTransform:'uppercase', display:'block', marginBottom:3, color:'#6d28d9' }}>Generated Prompt</span>
                 {latestAgentResult.generatedPrompt}
               </div>
@@ -1416,7 +1419,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                 <div style={{ display:'flex', alignItems:'center', gap:6, color:'#0369a1', fontSize:12, fontWeight:600 }}>
                   <MessageSquare size={14} /> Text Response
                 </div>
-                <div style={{ background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:8, padding:14, fontSize:13, color:'var(--hari-text)', lineHeight:1.7, whiteSpace:'pre-wrap' }}>
+                <div style={{ background:'#f0f9ff', border:'1px solid #bae6fd', borderRadius:'var(--hari-radius-md)', padding:14, fontSize:13, color:'var(--hari-text)', lineHeight:1.7, whiteSpace:'pre-wrap' }}>
                   {latestAgentResult.textAnswer}
                 </div>
               </div>
@@ -1427,7 +1430,7 @@ Respond with exactly one word: QUESTION or COMPONENT`
                   <div style={{ display:'flex', alignItems:'center', gap:6, color:'#16a34a', fontSize:12, fontWeight:600 }}>
                     <CheckCircle size={14} /> Component
                   </div>
-                  <div style={{ borderRadius:8, border:'1px solid var(--hari-border)', padding:14, background:'var(--hari-bg)' }}>
+                  <div style={{ borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', padding:14, background:'var(--hari-bg)' }}>
                     <TestComponentRenderer intent={latestAgentResult.result} />
                   </div>
                 </div>
@@ -1449,16 +1452,16 @@ Respond with exactly one word: QUESTION or COMPONENT`
 
 // ─── tiny helpers ─────────────────────────────────────────────────────────────
 
-function StatPill({ color, label }: { color: string; label: string }) {
+function StatPill({ color, label, icon }: { color: string; label: string; icon?: React.ReactNode }) {
   return (
-    <span style={{ fontSize:12, fontWeight:600, color, background:`${color}1a`, padding:'2px 8px', borderRadius:999 }}>{label}</span>
+    <span style={{ display:'inline-flex', alignItems:'center', gap:4, fontSize:12, fontWeight:600, color, background:`${color}1a`, padding:'2px 8px', borderRadius:999 }}>{icon}{label}</span>
   );
 }
 
 function TBtn({ children, bg, onClick, disabled }: { children: React.ReactNode; bg: string; onClick: () => void; disabled?: boolean }) {
   return (
     <button onClick={onClick} disabled={disabled}
-      style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'6px 12px', borderRadius:6, border:'none', cursor: disabled?'not-allowed':'pointer', background:bg, color:'#fff', fontSize:13, fontWeight:500, opacity: disabled?0.5:1 }}>
+      style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'6px 12px', borderRadius:'var(--hari-radius-md)', border:'none', cursor: disabled?'not-allowed':'pointer', background:bg, color:'#fff', fontSize:13, fontWeight:500, opacity: disabled?0.5:1 }}>
       {children}
     </button>
   );
@@ -1469,7 +1472,7 @@ function SettingsField({ label, value, onChange, width }: { label: string; value
     <label style={{ display:'flex', flexDirection:'column', gap:4 }}>
       <span style={{ fontSize:11, fontWeight:600, color:'var(--hari-text-secondary)', textTransform:'uppercase' }}>{label}</span>
       <input value={value} onChange={(e) => onChange(e.target.value)}
-        style={{ width, padding:'6px 10px', borderRadius:6, border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-surface)', outline:'none' }} />
+        style={{ width, padding:'6px 10px', borderRadius:'var(--hari-radius-md)', border:'1px solid var(--hari-border)', fontSize:13, color:'var(--hari-text)', background:'var(--hari-surface)', outline:'none' }} />
     </label>
   );
 }

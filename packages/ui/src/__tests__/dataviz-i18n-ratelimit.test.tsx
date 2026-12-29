@@ -246,7 +246,7 @@ describe('i18n — FormRenderer locale prop', () => {
     };
     render(<FormRenderer sections={[collapsibleSection]} locale="fr" />);
     // Collapse button should say "Réduire ▲" in French
-    expect(screen.getByText('Réduire ▲')).toBeTruthy();
+    expect(screen.getByText('Réduire')).toBeTruthy();
   });
 
   it('translates section expand/collapse to German', () => {
@@ -255,7 +255,7 @@ describe('i18n — FormRenderer locale prop', () => {
       collapsible: true,
     };
     render(<FormRenderer sections={[collapsibleSection]} locale="de" />);
-    expect(screen.getByText('Einklappen ▲')).toBeTruthy();
+    expect(screen.getByText('Einklappen')).toBeTruthy();
   });
 
   it('sets dir="rtl" for Arabic locale', () => {
@@ -321,7 +321,7 @@ describe('i18n — DocumentRenderer locale prop', () => {
         locale="fr"
       />,
     );
-    expect(screen.getByText('↓ Exporter .md')).toBeTruthy();
+    expect(screen.getByText('Exporter .md')).toBeTruthy();
   });
 
   it('translates print button to German', () => {
@@ -332,7 +332,7 @@ describe('i18n — DocumentRenderer locale prop', () => {
         locale="de"
       />,
     );
-    expect(screen.getByText('⎙ Drucken / PDF')).toBeTruthy();
+    expect(screen.getByText('Drucken / PDF')).toBeTruthy();
   });
 
   it('sets dir="rtl" for Arabic locale', () => {

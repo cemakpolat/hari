@@ -14,6 +14,7 @@
  *   />
  */
 import React from 'react';
+import { Glyph } from './Glyph';
 import { useTheme } from '../../ThemeContext';
 
 export interface DropdownMenuItem {
@@ -219,7 +220,7 @@ export function DropdownMenu({ trigger, items, align = 'left', width = 200 }: Dr
                   opacity: item.disabled ? 0.5 : 1,
                 }}
               >
-                {item.icon && <span aria-hidden="true">{item.icon}</span>}
+                {item.icon && <span aria-hidden="true"><Glyph>{item.icon}</Glyph></span>}
                 {item.label}
               </button>
             );
