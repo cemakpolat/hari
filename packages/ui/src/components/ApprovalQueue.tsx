@@ -3,6 +3,7 @@ import {
   GovernanceAgentBridge,
   GovernanceAuditClient,
   MockAgentBridge,
+  OVERRIDE_DURATION_MS,
   applyAssessment,
   visibleJson,
   visibleText,
@@ -60,7 +61,7 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
   const [loadError, setLoadError] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<{ variant: AlertVariant; text: string } | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
-  const [chosen, setChosen] = React.useState<{ mode: AuthorityMode; justification?: string } | null>(null);
+  const [chosen, setChosen] = React.useState<{ mode: AuthorityMode; justification?: string; expiresAt?: string } | null>(null);
   /** Finished here, but possibly still in a poll response that was already under way */
   const finished = React.useRef(new Set<string>());
 
@@ -96,6 +97,18 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
       clearTimeout(timer);
     };
   }, [audit, pollIntervalMs]);
+
+  // Compares with the clock instead of one long timer, which stands still while the computer sleeps
+  React.useEffect(() => {
+    if (!chosen?.expiresAt) return;
+    const end = Date.parse(chosen.expiresAt);
+    const timer = setInterval(() => {
+      if (Date.now() < end) return;
+      setChosen(null);
+      setNotice({ variant: 'warning', text: 'Override has ended. You are back to approve authority.' });
+    }, 1_000);
+    return () => clearInterval(timer);
+  }, [chosen]);
 
   const maxAuthority = me?.maxAuthority ?? 'observe';
   // Override is never the default: it takes an explicit step with a justification
@@ -173,6 +186,7 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
       <div style={{ fontSize: '0.85rem', color: theme.colors.textSecondary }}>
         <span role="status">{waiting.length === 1 ? '1 request' : `${waiting.length} requests`} waiting</span>
         {' · '}Deciding as <strong>{me.id}</strong> with <strong>{mode}</strong> authority
+        {chosen?.expiresAt && ` · Ends in ${timeLeft(chosen.expiresAt)}`}
       </div>
 
       {loadError && (
@@ -184,7 +198,11 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
         <AuthorityModeSwitch
           authority={authority}
           compact
-          onModeChange={(next, _reason, justification) => setChosen({ mode: next, justification })}
+          onModeChange={(next, _reason, justification) => setChosen({
+            mode: next,
+            justification,
+            expiresAt: next === 'override' ? new Date(Date.now() + OVERRIDE_DURATION_MS).toISOString() : undefined,
+          })}
         />
       )}
 

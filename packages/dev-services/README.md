@@ -122,7 +122,9 @@ await gate.run(governedAction, perception, (approved) => dropDatabase(approved.a
 ```
 
 `perception` is a `SituationalPerception`: the question, evidence, unknowns and
-confidence. The request ends at `perception.view.expiresAt`.
+confidence. The request ends at `perception.view.expiresAt`. If the action counts as
+irreversible, `perception.effects` must say what it changes, measured by your
+service. If you cannot measure it, say why in `perception.effectsUnavailable`.
 
 On the human side, list the waiting requests and open the one that the person
 wants to decide on. Show `request.perception`, the warnings in
@@ -174,7 +176,7 @@ APPROVER_TOKEN=alice-dev-token-0001 pnpm run approve
 ```
 
 It goes through the requests that are waiting, one by one, and then exits. Add
-`--override` to decide with override authority. For another server, set
+`--override` to decide with override authority, which ends after 15 minutes. For another server, set
 `GOVERNANCE_URL`.
 
 `src/approve-cli.ts` is also an example of a client in another medium. It uses

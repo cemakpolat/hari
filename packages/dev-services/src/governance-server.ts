@@ -395,8 +395,9 @@ async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise
         json(res, 400, { error: 'perception.view.expiresAt: is in the past' });
         return;
       }
-      const { requestId } = await approvals.create(action, perception, principal);
-      json(res, 201, { requestId });
+      const created = await approvals.create(action, perception, principal);
+      if ('error' in created) json(res, created.status, { error: created.error });
+      else json(res, 201, { requestId: created.requestId });
       return;
     }
     const parsed = RedeemBodySchema.safeParse(body);

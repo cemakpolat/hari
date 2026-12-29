@@ -9,7 +9,7 @@ import { useTheme } from '../ThemeContext';
  */
 export function PerceptionSummary({ perception }: { perception: SituationalPerception }) {
   const { theme } = useTheme();
-  const { view, evidence, effects, recommendations, originatingQuestion } = perception;
+  const { view, evidence, effects, effectsUnavailable, recommendations, originatingQuestion } = perception;
   const cell: React.CSSProperties = { textAlign: 'left', padding: '0.25rem 0.75rem 0.25rem 0', borderBottom: `1px solid ${theme.colors.border}` };
 
   const confidence = (value: number) => (
@@ -55,7 +55,7 @@ export function PerceptionSummary({ perception }: { perception: SituationalPerce
             ))}
           </tbody>
         </table>
-      ) : section('What changes', [], 'Not measured. You only have the agent\u2019s word for it.')}
+      ) : section('What changes', [], `Not measured${effectsUnavailable ? `. The reason given: \u201C${visibleText(effectsUnavailable)}\u201D` : ''}. You only have the agent\u2019s word for it.`)}
       {section('Evidence', evidence.map((e) => <>{e.claim} <span style={{ color: theme.colors.textSecondary }}>(source: {e.source}, {confidence(e.confidence)})</span></>))}
       {section('Not known', view.unknowns, 'The agent lists no unknowns.')}
       {section('Assumed', view.assumptions)}

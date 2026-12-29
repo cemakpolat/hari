@@ -210,6 +210,12 @@ export const SituationalPerceptionSchema = z.object({
    */
   effects: z.array(EffectSchema).default([]),
 
+  /**
+   * Why `effects` is empty, e.g. "A restart cannot be tried out on a copy".
+   * The server requires one of the two for an action that it treats as irreversible.
+   */
+  effectsUnavailable: z.string().regex(/\S/, 'must not be blank').optional(),
+
   recommendations: z.array(z.object({
     action: z.string(),
     rationale: z.string(),
