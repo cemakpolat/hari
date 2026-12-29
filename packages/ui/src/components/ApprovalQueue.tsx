@@ -4,6 +4,7 @@ import {
   GovernanceAuditClient,
   MockAgentBridge,
   hasAuthority,
+  visibleJson,
   type AuthorityMode,
   type DecisionOutcome,
   type DecisionRecord,
@@ -11,7 +12,6 @@ import {
   type PendingApprovalRequest,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
-import { visibleJson } from '../utils/visibleJson';
 import { AuthorityModeSwitch } from './AuthorityModeSwitch';
 import { GovernedActionPanel } from './GovernedActionPanel';
 import { PerceptionSummary } from './PerceptionSummary';

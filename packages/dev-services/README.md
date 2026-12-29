@@ -154,6 +154,21 @@ AGENT_TOKEN=agent-dev-token-0001 pnpm run dev:agent
 
 These tokens are for local use only. The screen is `ApprovalQueue` in `@hari/ui`.
 
+### Approving in the Terminal
+
+The same requests, without a browser:
+
+```bash
+APPROVER_TOKEN=alice-dev-token-0001 pnpm run approve
+```
+
+It goes through the requests that are waiting, one by one, and then exits. Add
+`--override` to decide with override authority. For another server, set
+`GOVERNANCE_URL`.
+
+`src/approve-cli.ts` is also an example of a client in another medium. It uses
+only `@hari/core`, and the server applies the same rules to it as to the screen.
+
 **Where to put the gate:** in the service that holds the credentials for the
 action, not in the agent. An agent with direct database access can skip the gate.
 
