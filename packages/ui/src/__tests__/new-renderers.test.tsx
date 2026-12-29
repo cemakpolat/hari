@@ -492,6 +492,19 @@ describe('KanbanRenderer', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('CalendarRenderer', () => {
+  it('puts a timed event on its local day, also east of UTC', () => {
+    vi.stubEnv('TZ', 'Europe/Berlin');
+    try {
+      const data = { title: 'T', view: 'month', focusDate: '2026-12-01', events: [
+        { id: 'e', title: 'Standup', start: '2026-12-15T09:00:00', end: '2026-12-15T09:30:00' },
+      ] };
+      render(<CalendarRenderer data={data} density="executive" />);
+      expect(screen.getByText('Standup').closest('[role="gridcell"]')?.textContent).toMatch(/^15/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('renders title', () => {
     render(<CalendarRenderer data={CALENDAR_DATA} density="operator" />);
     expect(screen.getByText('Engineering Schedule')).toBeInTheDocument();

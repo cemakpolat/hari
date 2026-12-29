@@ -54,8 +54,9 @@ function parseDate(iso: string): Date {
   return new Date(iso);
 }
 
+/** Local calendar day as YYYY-MM-DD. toISOString() would give the UTC day, which is off by one elsewhere. */
 function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 }
 
 function addDays(d: Date, n: number): Date {
@@ -180,7 +181,7 @@ function MonthGrid({ events, focus, weekStartsOn, executiveCap, palette, onNavig
       </div>
 
       {/* Day-of-week headers */}
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '2px' }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px', marginBottom: '2px' }}>
         {headers.map((h) => (
           <div key={h} role="columnheader" style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 600, color: theme.colors.textSecondary, padding: '0.25rem 0' }}>
             {h}
@@ -190,7 +191,7 @@ function MonthGrid({ events, focus, weekStartsOn, executiveCap, palette, onNavig
 
       {/* Calendar grid */}
       {weeks.map((week, wi) => (
-        <div key={wi} role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '2px' }}>
+        <div key={wi} role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px', marginBottom: '2px' }}>
           {week.map((day) => {
             const dayEvents = eventsForDay(events, day);
             const shown = dayEvents.slice(0, executiveCap);
@@ -276,7 +277,7 @@ function WeekView({ events, focus, weekStartsOn, palette, onNavigate, onExplain 
       </div>
 
       {/* Day columns */}
-      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '0.375rem' }}>
+      <div role="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '0.375rem' }}>
         {days.map((day) => {
           const ds = isoDate(day);
           const isToday = ds === today;
