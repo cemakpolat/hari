@@ -40,7 +40,8 @@ OPENAI_API_KEY=sk-xxx npx tsx examples/openai/index.ts "Is the database replica 
 ```
 
 **Key patterns:**
-- `buildSystemPrompt()` — the system prompt is the interface contract; changes must be validated
+- The model writes only the answer (`ANSWER_SCHEMA`); `toPerception()` adds IDs, timestamps and expiry.
+  Both are in `shared/perception.ts` and tested together, so prompt and contract cannot drift apart
 - `SituationalPerceptionSchema.parse()` — rejects invalid LLM output (never renders corrupt data)
 - `LLMValidationError` catch → "Insufficient Information" fallback (never swallow and render)
 
@@ -73,6 +74,7 @@ OLLAMA_MODEL=mistral:latest npx tsx examples/ollama/index.ts "Is the API gateway
 
 **Key patterns:**
 - `checkOllama()` health check before burning LLM latency
+- `format: ANSWER_SCHEMA` makes Ollama enforce the schema
 - `extractJSON()` — handles markdown-wrapped JSON from models that ignore instructions
 - Shorter `expiresAt` (10 min vs 15 min) — local models are less reliable, treat outputs as more perishable
 

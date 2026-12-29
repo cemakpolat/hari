@@ -4,7 +4,7 @@
  * This file is the canonical example of how to connect an OpenAI LLM to the
  * HARI perception pipeline. It demonstrates:
  *
- *   1. A system prompt that produces valid SituationalPerception JSON
+ *   1. A system prompt that asks for the answer only; code builds the perception
  *   2. STRICT validation of LLM output (never render unvalidated output)
  *   3. LLMValidationError → insufficientInformation view (the correct fallback)
  *   4. Authority mode surfaces only what the human is authorized to see
@@ -24,7 +24,6 @@
  *   npm install openai
  */
 
-import { randomUUID } from 'crypto';
 import {
   SituationalPerceptionSchema,
   LLMValidationError,
@@ -34,6 +33,7 @@ import {
   assertPerceptionNotExpired,
 } from '@hari/core';
 import type { SituationalPerception, AuthorityMode } from '@hari/core';
+import { ANSWER_SCHEMA, INSTRUCTIONS, toPerception, type Answer } from '../shared/perception.js';
 
 // ── Configuration ────────────────────────────────────────────────────────────
 
@@ -41,80 +41,13 @@ const OPENAI_MODEL = process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
 const AUTHORITY_MODE: AuthorityMode = 'observe'; // Change to 'approve' for approval flows
 
 // ── System prompt ─────────────────────────────────────────────────────────────
-// This prompt is the interface contract between your agent and HARI.
-// Any change here must be validated against the STRICT schema test suite.
+// The schema is in ../shared/perception.ts, together with the code that turns the
+// answer into a perception, so that the two cannot drift apart.
 
-function buildSystemPrompt(question: string): string {
-  const now = new Date().toISOString();
-  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // +15 min
+const SYSTEM_PROMPT = `${INSTRUCTIONS}
 
-  return `You are a system intelligence agent that provides structured, schema-valid
-situational perception to human operators. You must respond with ONLY a JSON object.
-
-CURRENT TIME: ${now}
-
-THE HUMAN'S QUESTION: "${question}"
-
-You must produce a JSON object matching this exact structure. Do NOT add prose before
-or after the JSON. Do NOT wrap in markdown code blocks.
-
-{
-  "perceptionId": "<uuid>",
-  "schemaVersion": "1.0.0",
-  "originatingQuestion": "<the exact question from the human — verbatim>",
-  "generatedAt": "${now}",
-  "agentId": "openai-agent",
-  "view": {
-    "situationId": "<uuid>",
-    "question": "<the exact question — verbatim>",
-    "scope": {
-      "systems": ["<list the systems you examined>"],
-      "timeWindow": "PT15M",
-      "riskLevel": "low|medium|high|critical"
-    },
-    "confidence": <0.0 to 1.0 — reflect real uncertainty, never use 0.99 or 1.0>,
-    "unknowns": ["<what you do NOT know>"],
-    "assumptions": ["<what you are assuming>"],
-    "generatedAt": "${now}",
-    "expiresAt": "${expiresAt}",
-    "status": "active",
-    "renderContract": {
-      "id": "<uuid>",
-      "version": "1.0.0",
-      "domain": "operations",
-      "type": "chat",
-      "confidence": <same as above>,
-      "density": "operator",
-      "primaryGoal": "<one sentence — what should the human understand?>",
-      "data": {
-        "messages": [
-          {
-            "id": "<uuid>",
-            "role": "agent",
-            "content": "<your answer to the question>",
-            "timestamp": "${now}"
-          }
-        ]
-      }
-    }
-  },
-  "evidence": [
-    {
-      "source": "<system name>",
-      "excerpt": "<the raw data that supports your answer>",
-      "timestamp": "${now}",
-      "confidence": <0.0 to 1.0>
-    }
-  ],
-  "recommendations": []
-}
-
-CRITICAL RULES:
-- confidence must reflect true uncertainty. If you don't have real data, use 0.3–0.5.
-- unknowns must be non-empty if you don't have direct system access.
-- evidence must match the systems in scope.
-- Never fabricate metrics you don't have.`;
-}
+Respond with only a JSON object that follows this JSON Schema:
+${JSON.stringify(ANSWER_SCHEMA)}`;
 
 // ── LLM call ─────────────────────────────────────────────────────────────────
 
@@ -132,7 +65,7 @@ async function callOpenAI(question: string): Promise<string> {
   const response = await client.chat.completions.create({
     model: OPENAI_MODEL,
     messages: [
-      { role: 'system', content: buildSystemPrompt(question) },
+      { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: question },
     ],
     temperature: 0.2,    // Low temp: more deterministic JSON
@@ -163,7 +96,9 @@ async function perceive(question: string): Promise<SituationalPerception | null>
   // 3. Validate perception with STRICT schema enforcement
   //    If the LLM produces invalid output, we do NOT render it.
   try {
-    const perception = SituationalPerceptionSchema.parse(json);
+    const perception = SituationalPerceptionSchema.parse(
+      toPerception(json as Answer, { question, agentId: 'openai-agent', expiresInMs: 15 * 60_000 }),
+    );
 
     // 4. Dev-mode misuse checks (fires warnings, never throws)
     checkPerceptionMisuse(
@@ -202,6 +137,7 @@ function render(perception: SituationalPerception, authorityMode: AuthorityMode)
   console.log('\n─────────────────────────────────────────────────────');
   console.log(`QUESTION    : ${perception.originatingQuestion}`);
   console.log(`AUTHORITY   : ${authorityMode.toUpperCase()}`);
+  console.log(`ANSWER      : ${view.answerSummary}`);
   console.log(`CONFIDENCE  : ${(view.confidence * 100).toFixed(0)}%`);
   console.log(`EXPIRES     : ${view.expiresAt ?? `on: ${view.invalidationCondition}`}`);
   console.log(`UNKNOWNS    : ${view.unknowns.join('; ') || 'none declared'}`);

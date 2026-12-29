@@ -3,7 +3,7 @@ import {
   GovernanceAgentBridge,
   GovernanceAuditClient,
   MockAgentBridge,
-  hasAuthority,
+  applyAssessment,
   visibleJson,
   visibleText,
   type AuthorityMode,
@@ -14,6 +14,7 @@ import {
   type PendingApprovalSummary,
 } from '@hari/core';
 import { useTheme } from '../ThemeContext';
+import { AgentView } from './AgentView';
 import { AuthorityModeSwitch } from './AuthorityModeSwitch';
 import { GovernedActionPanel } from './GovernedActionPanel';
 import { PerceptionSummary } from './PerceptionSummary';
@@ -229,19 +230,25 @@ export function ApprovalQueue({ serverUrl, token, pollIntervalMs = 2_000 }: Appr
           );
         }
         const request = opened;
-        const { action, perception, approvableAt } = request;
-        // The server never accepts less than 'approve', whatever the agent claims, so show that
-        const shown = hasAuthority(action.requiredAuthority, 'approve') ? action : { ...action, requiredAuthority: 'approve' as const };
+        const { action, assessment, perception, approvableAt } = request;
         return (
           <section key={requestId} aria-label={`Request: ${action.action.label}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.375rem', fontSize: '0.8rem', color: theme.colors.textSecondary }}>
-              <span>Requested by <strong>{requestedBy}</strong>. Everything below comes from the agent and is not verified.</span>
+              <span>Requested by <strong>{requestedBy}</strong>. Everything below comes from the agent or its service and is not verified by HARI.</span>
               <span>Expires in {timeLeft(expiresAt)}</span>
             </div>
+            {assessment.warnings.length > 0 && (
+              <div style={{ marginBottom: '0.5rem' }}>
+                <Alert variant="warning" title="Before you decide">
+                  <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>{assessment.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+                </Alert>
+              </div>
+            )}
             <PerceptionSummary perception={perception} />
+            <AgentView perception={perception} />
             <fieldset disabled={busyId !== null} style={{ border: 'none', margin: 0, padding: 0, minWidth: 0 }}>
               <GovernedActionPanel
-                governedAction={shown}
+                governedAction={applyAssessment(action, assessment)}
                 currentAuthority={mode}
                 view={perception.view}
                 approvableAt={approvableAt}

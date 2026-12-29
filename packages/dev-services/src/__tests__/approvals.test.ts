@@ -12,6 +12,7 @@ import {
   hashPerception,
   type DecisionRecord,
   type GovernedAction,
+  type RiskAssessment,
   type SituationalPerception,
 } from '@hari/core';
 import { loadIrreversibleDelay, loadSigningKey } from '../approvals.js';
@@ -26,7 +27,7 @@ const TOKENS = JSON.stringify({
   [ALICE]: { id: 'alice', maxAuthority: 'approve' },
   [OLGA]: { id: 'olga', maxAuthority: 'override' },
   [IVAN]: { id: 'ivan', maxAuthority: 'intervene' },
-  [BOT]: { id: 'bot', role: 'agent' },
+  [BOT]: { id: 'bot', role: 'agent', reversible: ['drop-table'] },
   [OTHER_BOT]: { id: 'other-bot', role: 'agent' },
 });
 let url = '';
@@ -280,9 +281,28 @@ test('an agent can ask for a longer wait, also for reversible actions', async ()
   assert.equal(await decide(await submit(base), base, { rationale: undefined }), 201);
 });
 
+test('an agent can raise the risk of its action, but not lower it', async () => {
+  const claimed = makeAction({ reversibility: 'fully_reversible' });
+  const perception = makePerception();
+  // The operator has not confirmed that this agent's action can be undone
+  const requestId = await gate(OTHER_BOT).request(claimed, perception);
+  const { body } = await api('GET', `/api/requests/${requestId}`, ALICE);
+  const assessment = body.assessment as RiskAssessment;
+  assert.equal(assessment.reversibility, 'irreversible');
+  assert.match(assessment.warnings[0], /says this is fully reversible\. Nobody has confirmed/);
+  assert.equal((await bridge().audit.listPendingRequests()).find((r) => r.requestId === requestId)?.reversibility, 'irreversible');
+  assert.equal(await decide({ requestId, perception }, claimed, { rationale: undefined }), 409);
+  assert.equal(await decide({ requestId, perception }, claimed), 201);
+
+  const honest = makeAction();
+  const critical = await submit(honest, makePerception({ perception: { scope: { systems: ['db'], riskLevel: 'critical' } } }));
+  assert.equal(await decide(critical, honest), 403, 'critical takes override');
+  assert.equal(await decide(critical, honest, { deciderId: 'olga', decidedAt: 'override' }, OLGA), 201);
+});
+
 test('a token shows whose it is', async () => {
   assert.deepEqual((await api('GET', '/api/me', ALICE)).body, { id: 'alice', maxAuthority: 'approve' });
-  assert.deepEqual((await api('GET', '/api/me', BOT)).body, { id: 'bot', role: 'agent' });
+  assert.deepEqual((await api('GET', '/api/me', BOT)).body, { id: 'bot', role: 'agent', reversible: ['drop-table'] });
   assert.equal((await fetch(`${url}/api/me`)).status, 401);
 });
 

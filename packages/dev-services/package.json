@@ -26,7 +26,7 @@
     "build": "tsup",
     "dev": "node scripts/dev-all.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test src/__tests__/governance-server.test.ts src/__tests__/approvals.test.ts src/__tests__/approve-cli.test.ts src/__tests__/claude-example.test.ts",
+    "test": "node --import tsx --test src/__tests__/governance-server.test.ts src/__tests__/approvals.test.ts src/__tests__/approve-cli.test.ts src/__tests__/claude-example.test.ts src/__tests__/examples.test.ts",
     "clean": "rm -rf dist",
     "dev:ws": "tsx src/ws-server.ts",
     "dev:sse": "tsx src/sse-server.ts",
